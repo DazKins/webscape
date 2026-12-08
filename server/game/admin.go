@@ -102,5 +102,8 @@ func (g *Game) handleAdminCommand(clientID string, id model.EntityId, command st
 	g.componentManager.RemoveEntity(id)
 	delete(g.offlinePlayers, id)
 	g.componentManager.SetEntityComponents(id, entity.CreatePlayerEntity(id, player.GetName(), g.world.GetPlayerSpawn(), g.currentTick, g.world.GetManaSettings().MaxMana)...)
+	if g.world.MapID != "" && g.world.MapID != "overworld" {
+		g.componentManager.SetEntityComponent(id, &component.CMapLocation{MapID: g.world.MapID})
+	}
 	reply(true, "Character reset to a new player at spawn.")
 }

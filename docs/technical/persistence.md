@@ -60,7 +60,11 @@ endpoint: a session advisory lock prevents two servers writing the same `worldKe
 Transaction-pooling endpoints are unsupported. Use separate keys for previews.
 Stop the old server before its replacement acquires the same key.
 
-Only players persist. `webscape_players` contains one row per `(world_key, player_id)`
+Only players persist. Named shared-map locations are saved with each character.
+Private-instance players are saved at their return destination; their instances
+are abandoned on restart. See [Maps and instances](instances.md).
+
+`webscape_players` contains one row per `(world_key, player_id)`
 with versioned durable components in a `components` JSONB object and an `updated_at`
 timestamp. Inventory, bank, equipment, identity, stats, position, and quest progress
 stay together. Inventory component version 3 also saves each stack’s grid slot.

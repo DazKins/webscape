@@ -140,6 +140,8 @@ export default class EntityRenderSystem {
       case "lantern":
       case "bench":
       case "tavernTable":
+      case "sign":
+      case "caveEntrance":
       case "bookcase":
       case "shopCounter":
       case "archeryTarget":

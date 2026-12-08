@@ -44,6 +44,8 @@ export default class Camera {
     this.cameraTarget = new THREE.Vector3(0, 0, 0);
   }
 
+  snapTo(target: THREE.Vector3) { this.cameraTarget.copy(target); }
+
   getPosition(): THREE.Vector3 {
     return this.camera.position;
   }

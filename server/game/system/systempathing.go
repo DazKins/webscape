@@ -32,6 +32,7 @@ func (s *PathingSystem) Update() {
 		pathToPosition := math.Vec2{}
 		isEntityTarget := false
 		isGroundPickup := false
+		hasApproach := false
 		inCombat := s.ComponentManager.GetEntityComponent(component.ComponentIdCombatState, entityId) != nil
 		isAttackInteraction := false
 		if interacting := s.ComponentManager.GetEntityComponent(component.ComponentIdInteracting, entityId); interacting != nil {
@@ -50,6 +51,12 @@ func (s *PathingSystem) Update() {
 			targetEntityPosition := targetPositionValue.(*component.CPosition)
 			pathToPosition = targetEntityPosition.GetPosition()
 			isEntityTarget = true
+			if c := s.ComponentManager.GetEntityComponent(component.ComponentIdPortal, targetEntityId); c != nil {
+				if offset := c.(*component.CPortal).Approach; offset != nil {
+					pathToPosition = pathToPosition.Add(*offset)
+					hasApproach = true
+				}
+			}
 			if interacting := s.ComponentManager.GetEntityComponent(component.ComponentIdInteracting, entityId); interacting != nil {
 				isGroundPickup = interacting.(*component.CInteracting).GetOption() == component.InteractionOptionLoot &&
 					s.ComponentManager.GetEntityComponent(component.ComponentIdDroppedItem, targetEntityId) != nil
@@ -68,7 +75,7 @@ func (s *PathingSystem) Update() {
 		}
 		distance := dx + dy
 
-		if isEntityTarget && !isGroundPickup && distance == 0 {
+		if isEntityTarget && !isGroundPickup && !hasApproach && distance == 0 {
 			s.resolveOverlap(entityId, pathToPosition)
 			s.ComponentManager.RemoveComponent(component.ComponentIdPathing, entityId)
 			continue
@@ -79,7 +86,7 @@ func (s *PathingSystem) Update() {
 		shouldStop := false
 		stopDistance := 1
 		if isEntityTarget {
-			if isGroundPickup {
+			if isGroundPickup || hasApproach {
 				stopDistance = 0
 			} else if inCombat || isAttackInteraction {
 				if combatStatsComponent := s.ComponentManager.GetEntityComponent(component.ComponentIdCombatStats, entityId); combatStatsComponent != nil {

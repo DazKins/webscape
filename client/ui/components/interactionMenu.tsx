@@ -14,9 +14,20 @@ export default function InteractionMenu({ game }: Props) {
     const onOpen = (event: Event) => {
       if (event instanceof InteractionMenuOpenEvent) setMenu(event);
     };
+    const close = () => setMenu(null);
+    game.addEventListener("worldChanged", close);
     game.addEventListener(InteractionMenuOpenEventName, onOpen);
-    return () => game.removeEventListener(InteractionMenuOpenEventName, onOpen);
+    return () => { game.removeEventListener(InteractionMenuOpenEventName, onOpen); game.removeEventListener("worldChanged", close); };
   }, [game]);
+
+  useEffect(() => {
+    if (!menu) return;
+    const checkTarget = () => {
+      if (!game.canInteractWithEntity(menu.entityId)) setMenu(null);
+    };
+    game.addEventListener("frameRendered", checkTarget);
+    return () => game.removeEventListener("frameRendered", checkTarget);
+  }, [game, menu]);
 
   return menu && (
     <ContextMenu

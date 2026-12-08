@@ -1,3 +1,4 @@
+import { validateMapLinks } from "./mapsFormat";
 import { useMemo, useState } from "react";
 import { MapViewport3D } from "./MapViewport3D.tsx";
 import {
@@ -26,6 +27,9 @@ import {
   type ValidationResult as QuestValidationResult,
 } from "./questFormat.ts";
 import {
+  allChunkPaths,
+  projectMaps,
+  updateMapChunks,
   conversationPathFromFilename,
   createBlankGameProject,
   DEFAULT_WORLD_PATH,
@@ -69,7 +73,7 @@ type Selection =
   | { type: "tile"; x: number; y: number }
   | null;
 
-const WALL_TYPES = ["stone", "wood"];
+const WALL_TYPES = ["stone", "wood", "cave"];
 const ENTITY_TYPES = ["tree", "fishingSpot", "door", "building", "chest", "rock", "human", "banker", "rat", "lantern", "bench", "tavernTable", "bookcase", "shopCounter", "archeryTarget", "fountain"];
 
 function App() {
@@ -110,16 +114,20 @@ function App() {
   const [selectedQuestPath, setSelectedQuestPath] = useState<string | null>(null);
   const [selectedQuestId, setSelectedQuestId] = useState<string | null>(null);
 
+  const activeMapId = Object.entries(projectMaps(project)).find(([, map]) => map.chunks.includes(worldPath))?.[0] ?? "overworld";
+  const activePaths = projectMaps(project)[activeMapId]?.chunks ?? [];
+  const [newMapId, setNewMapId] = useState("");
   const projectValidation = useMemo(() => validateGameProject(project), [project]);
-  const worldValidations = useMemo(() => validateWorldDocuments(worldDocuments), [worldDocuments]);
+  const worldValidations = useMemo(() => Object.values(projectMaps(project)).flatMap(map => validateWorldDocuments(Object.fromEntries(map.chunks.filter(path => worldDocuments[path]).map(path => [path, worldDocuments[path]])))), [worldDocuments, project]);
   const conversationValidations = useMemo(() => validateConversationDocuments(conversationDocuments, questDocuments), [conversationDocuments, questDocuments]);
   const questValidations = useMemo(() => validateQuestDocuments(questDocuments), [questDocuments]);
   const worldPathValid = isValidProjectPath(worldPath);
-  const worldsValid = worldValidations.every((validation) => validation.result.valid);
+  const mapLinksValidation = useMemo(() => validateMapLinks(project, worldDocuments), [project, worldDocuments]);
+  const worldsValid = worldValidations.every((validation) => validation.result.valid) && mapLinksValidation.valid;
   const conversationsValid = conversationValidations.every((validation) => validation.result.valid);
   const questsValid = questValidations.every((validation) => validation.result.valid);
   const canSave = projectValidation.valid && worldsValid && conversationsValid && questsValid && worldPathValid;
-  const mapSummaries = useMemo(() => summarizeWorlds(project, worldDocuments), [project, worldDocuments]);
+  const mapSummaries = useMemo(() => summarizeWorlds(project, worldDocuments).filter(summary => activePaths.includes(summary.path)), [project, worldDocuments, activeMapId]);
   const chunkGridBounds = useMemo(() => {
     const xs = mapSummaries.map((summary) => summary.coordinate.x);
     const ys = mapSummaries.map((summary) => summary.coordinate.y);
@@ -130,9 +138,9 @@ function App() {
   }, [mapSummaries]);
   const neighborWorlds = useMemo(
     () => Object.entries(worldDocuments)
-      .filter(([path, candidate]) => path !== worldPath && Math.abs(candidate.coordinate.x - world.coordinate.x) <= 1 && Math.abs(candidate.coordinate.y - world.coordinate.y) <= 1)
+      .filter(([path, candidate]) => activePaths.includes(path) && path !== worldPath && Math.abs(candidate.coordinate.x - world.coordinate.x) <= 1 && Math.abs(candidate.coordinate.y - world.coordinate.y) <= 1)
       .map(([path, candidate]) => ({ path, world: candidate })),
-    [worldDocuments, worldPath, world]
+    [worldDocuments, worldPath, world, project]
   );
   const currentMapName = world.displayName || world.id || "Untitled Map";
   const conversationSummaries = useMemo(() => summarizeConversations(project, conversationDocuments), [project, conversationDocuments]);
@@ -267,9 +275,20 @@ function App() {
     setDirty(true);
   }
 
+  function createNamedMap() {
+    const id = newMapId.trim();
+    if (!/^[a-z0-9][a-z0-9_-]*$/.test(id) || projectMaps(project)[id]) { setStatus("choose a unique map id using lowercase letters, numbers, dashes or underscores"); return; }
+    const path = `maps/${id}/0-0.json`;
+    const next = createBlankWorld(project.world.chunkSize);
+    next.entities.push({ id: "entrance", components: { position: { x: 1, y: 1 }, arrival: {} } });
+    setProject(current => ({ ...current, files: { ...current.files, chunks: [] }, maps: { ...projectMaps(current), [id]: { displayName: id, chunks: [path] } } }));
+    setWorldDocuments(current => ({ ...current, [path]: next }));
+    setWorldPath(path); setWorld(next); setSelection(null); setDirty(true); setNewMapId("");
+  }
+
   function createMap() {
     const coordinate = { x: Math.trunc(newChunkX), y: Math.trunc(newChunkY) };
-    if (Object.values(worldDocuments).some((candidate) => candidate.coordinate.x === coordinate.x && candidate.coordinate.y === coordinate.y)) {
+    if (activePaths.map(path => worldDocuments[path]).some((candidate) => candidate.coordinate.x === coordinate.x && candidate.coordinate.y === coordinate.y)) {
       setStatus("chunk coordinate already exists");
       return;
     }
@@ -280,8 +299,8 @@ function App() {
       setStatus("map name is invalid");
       return;
     }
-    const path = mapPathFromFilename(filename);
-    if (project.files.chunks.includes(path)) {
+    const path = project.maps ? `maps/${activeMapId}/${filename}` : mapPathFromFilename(filename);
+    if (allChunkPaths(project).includes(path)) {
       setStatus("map already exists");
       return;
     }
@@ -294,13 +313,7 @@ function App() {
       size: { ...project.world.chunkSize },
       entities: [],
     };
-    setProject((current) => ({
-      ...current,
-      files: {
-        ...current.files,
-        chunks: [...current.files.chunks, path],
-      },
-    }));
+    setProject(current => updateMapChunks(current, activeMapId, [...activePaths, path]));
     setWorldDocuments((current) => ({
       ...current,
       [path]: nextWorld,
@@ -326,19 +339,13 @@ function App() {
   }
 
   function deleteMap(path: string) {
-    if (project.files.chunks.length <= 1) {
+    if (activePaths.length <= 1) {
       setStatus("project must have at least one map");
       return;
     }
 
-    const nextPath = project.files.chunks.find((candidate) => candidate !== path);
-    setProject((current) => ({
-      ...current,
-      files: {
-        ...current.files,
-        chunks: current.files.chunks.filter((candidate) => candidate !== path),
-      },
-    }));
+    const nextPath = activePaths.find((candidate) => candidate !== path);
+    setProject(current => updateMapChunks(current, activeMapId, activePaths.filter(candidate => candidate !== path)));
     setWorldDocuments((current) => {
       const next = { ...current };
       delete next[path];
@@ -1058,7 +1065,7 @@ function App() {
             {projectFolderName} / {currentMapName}
             {dirty ? " *" : ""}
             {" | "}
-            chunks {project.files.chunks.length}
+            chunks {allChunkPaths(project).length}
             {" | "}
             conversations {project.files.conversations.length}
             {" | "}
@@ -1096,6 +1103,24 @@ function App() {
       <main className="workspace">
         <aside className="panel">
           <section>
+            <h2>Map</h2>
+            {mapLinksValidation.errors.map(error => <p key={error} role="alert">{error}</p>)}
+            <select aria-label="Map" value={activeMapId} onChange={event => selectMap(projectMaps(project)[event.target.value].chunks[0])}>
+              {Object.entries(projectMaps(project)).map(([id, map]) => <option key={id} value={id}>{map.displayName || id}</option>)}
+            </select>
+            <label>New map id<input value={newMapId} onChange={event => setNewMapId(event.target.value)} placeholder="old-mine" /></label>
+            <label>Environment
+              <select value={projectMaps(project)[activeMapId]?.environment ?? "outdoor"} onChange={event => {
+                const environment = event.target.value === "dungeon" ? "dungeon" : "outdoor";
+                setProject(current => ({ ...current, files: { ...current.files, chunks: [] }, maps: {
+                  ...projectMaps(current), [activeMapId]: { ...projectMaps(current)[activeMapId], environment },
+                } }));
+              }}>
+                <option value="outdoor">Outdoor — day and night</option>
+                <option value="dungeon">Dungeon — dark and foggy</option>
+              </select>
+            </label>
+            <button type="button" onClick={createNamedMap}>Create map</button>
             <h2>Chunk Grid</h2>
             <label>
               Label
@@ -2078,7 +2103,7 @@ type QuestValidationEntry = {
 };
 
 function summarizeWorlds(project: GameProject, worlds: WorldDocuments): WorldSummary[] {
-  return project.files.chunks.flatMap((path) => {
+  return allChunkPaths(project).flatMap((path) => {
     const world = worlds[path];
     if (!world) {
       return [];

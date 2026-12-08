@@ -1,0 +1,28 @@
+.mapLoading {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+  background: radial-gradient(ellipse at 50% 45%, #26342f, #101816 75%);
+  color: #e9e3cf;
+  text-align: center;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 350ms ease, visibility 350ms;
+}
+.mapLoadingActive {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: none !important;
+}
+.mapLoading span { color: #b3ad8c; font-size: 11px; letter-spacing: 0.28em; }
+.mapLoading h1 { margin: 0; font-family: Georgia, serif; font-size: clamp(24px, 4vw, 38px); font-weight: normal; }
+.mapLoading p { margin: 0; color: #a6b4a9; font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { .mapLoading { transition-duration: 0s !important; } }

@@ -1,0 +1,61 @@
+{
+  "formatVersion": 1,
+  "id": "old_mine",
+  "displayName": "Hollow Lantern Mine",
+  "conversations": [
+    {
+      "id": "mine_notice",
+      "startNodeId": "start",
+      "nodes": [
+        {
+          "id": "start",
+          "messages": [
+            {
+              "text": "HOLLOW LANTERN MINE — Lantern Ridge. Follow the north trail from the east meadow."
+            },
+            {
+              "text": "Closed by order of the Willowbrook survey office. Reports of lamplight in the abandoned workings remain unexplained."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        }
+      ]
+    },
+    {
+      "id": "mine_briefing",
+      "startNodeId": "start",
+      "nodes": [
+        {
+          "id": "start",
+          "messages": [
+            {
+              "text": "I’m Nell. I surveyed these tunnels before the flood. We left our lamps hanging when we pulled out. Someone has been keeping them lit."
+            },
+            {
+              "text": "Garrick was the last foreman here. He wouldn’t come back to town with us. Said a mine wasn’t empty while there were still men unaccounted for."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        }
+      ]
+    },
+    {
+      "id": "mine_ledger",
+      "startNodeId": "start",
+      "nodes": [
+        {
+          "id": "start",
+          "messages": [
+            {
+              "text": "The weathered sign reads: “EAST PUMP LOST TO FLOOD. The night crew never came back. Leave a lantern burning for them. — Garrick”"
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        }
+      ]
+    }
+  ]
+}

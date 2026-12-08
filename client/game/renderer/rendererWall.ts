@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { sharedGeometry, sharedMaterial } from "../models/assetCache";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { addCaveWall } from "./rendererCaveWall";
 
 export type WorldWall = {
   id: string;
@@ -28,6 +29,10 @@ export function addWallGeometry(
 
   for (const wall of walls) {
     const material = getWallMaterial(materials, wall.type, textured);
+    if (wall.type === "cave") {
+      addCaveWall(scene, material, wall.x, wall.y, terrainHeightSampler);
+      continue;
+    }
     const neighbours = {
       north: hasWallTile(wallTiles, wall.x, wall.y - 1, wall.type),
       east: hasWallTile(wallTiles, wall.x + 1, wall.y, wall.type),
@@ -296,8 +301,9 @@ function wallColor(type: string): number {
 export function wallMaterial(type: string, textured = true) {
   return sharedMaterial(`wall:${type}:${textured}`, () => {
     const material = new THREE.MeshStandardMaterial({
-      color: 0xffffff, map: textured ? createWallTexture(type) : null,
-      roughness: 0.78, metalness: 0,
+      color: 0xffffff, map: textured && type !== "cave" ? createWallTexture(type) : null,
+      vertexColors: type === "cave", flatShading: type === "cave",
+      roughness: type === "cave" ? 1 : 0.78, metalness: 0,
     });
     material.userData.wallType = type;
     return material;

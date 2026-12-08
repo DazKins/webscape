@@ -17,6 +17,7 @@ type Event struct {
 }
 
 const (
+	EventIdEntityDefeated           = "entity:defeated"
 	EventIdChatSpoken               = "chat:spoken"
 	EventIdCombatResolved           = "combat:resolved"
 	EventIdCombatProjectileLaunched = "combat:projectile-launched"
@@ -144,4 +145,14 @@ func NormalizeToken(value string) string {
 		}
 	}
 	return strings.Trim(builder.String(), "_")
+}
+
+// EntityDefeatedPayload marks the authoritative death boundary before removal or respawn.
+type EntityDefeatedPayload struct{}
+
+func NewEntityDefeated(id model.EntityId) Event {
+	event := New(EventIdEntityDefeated, id)
+	event.TargetEntityId = id
+	event.Payload = EntityDefeatedPayload{}
+	return event
 }

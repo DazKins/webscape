@@ -4,6 +4,7 @@ type InteractionOption string
 
 const (
 	InteractionOptionTalk   = "talk"
+	InteractionOptionRead   = "read"
 	InteractionOptionBank   = "bank"
 	InteractionOptionTrade  = "trade"
 	InteractionOptionAttack = "attack"

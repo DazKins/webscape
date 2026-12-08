@@ -13,6 +13,8 @@ export class WebSocketClient {
   private ws?: WebSocket;
   private timer?: number;
   private generation = 0;
+  private streamId = "";
+  private worldReady = false;
   private stopped = true;
   private connecting = false;
   private attempts = 0;
@@ -41,13 +43,19 @@ export class WebSocketClient {
       };
       ws.onmessage = (event) => {
         if (!current()) return;
-        try { this.options.onMessage?.(JSON.parse(event.data)); }
+        try {
+          const message = JSON.parse(event.data);
+          if (message.metadata?.type === "world") { this.streamId = message.streamId ?? ""; this.worldReady = false; }
+          if (message.metadata?.type === "gameUpdate") this.worldReady = true;
+          this.options.onMessage?.(message);
+        }
         catch (error) { console.error("Invalid game message", error); }
       };
       ws.onclose = (event) => {
         if (!current()) return;
         this.ws = undefined;
         this.isConnected = false;
+        this.worldReady = false;
         // Intentional game-session endings require a user action to reconnect.
         if (event.code === 4001 || event.code === 4002 || event.code === 4003) this.stopped = true;
         this.options.onDisconnect?.(event);
@@ -71,10 +79,12 @@ export class WebSocketClient {
   }
 
   sendMessage(message: any) {
-    if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(message));
+    if (!this.worldReady && message.type !== "register" && message.type !== "activity") return;
+    if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify({ ...message, streamId: this.streamId }));
   }
 
   disconnect() {
+    this.worldReady = false;
     this.stopped = true;
     this.generation++;
     this.connecting = false;

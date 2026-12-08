@@ -25,8 +25,9 @@ const (
 )
 
 type Command struct {
-	Type CommandType    `json:"type"`
-	Data map[string]any `json:"data"`
+	StreamID string         `json:"streamId"`
+	Type     CommandType    `json:"type"`
+	Data     map[string]any `json:"data"`
 }
 
 func Unmarshal(data string) (Command, error) {

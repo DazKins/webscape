@@ -135,7 +135,7 @@ func (h *ClientCommandHandler) handleMoveCommand(clientID string, cmd command.Co
 		return
 	}
 
-	h.game.HandleMove(clientID, int(x), int(y))
+	h.game.HandleMove(clientID, int(x), int(y), cmd.StreamID)
 }
 
 func (h *ClientCommandHandler) handleChatCommand(clientID string, cmd command.Command) {
@@ -144,7 +144,7 @@ func (h *ClientCommandHandler) handleChatCommand(clientID string, cmd command.Co
 		return
 	}
 
-	h.game.HandleChat(clientID, message)
+	h.game.HandleChat(clientID, message, cmd.StreamID)
 }
 
 func (h *ClientCommandHandler) handleInteractCommand(clientID string, cmd command.Command) {
@@ -160,7 +160,7 @@ func (h *ClientCommandHandler) handleInteractCommand(clientID string, cmd comman
 		return
 	}
 
-	h.game.HandleInteract(clientID, model.EntityId(uuid), component.InteractionOption(option))
+	h.game.HandleInteract(clientID, model.EntityId(uuid), component.InteractionOption(option), cmd.StreamID)
 }
 
 func (h *ClientCommandHandler) handleDropCommand(clientID string, cmd command.Command) {
@@ -172,7 +172,7 @@ func (h *ClientCommandHandler) handleDropCommand(clientID string, cmd command.Co
 	if err != nil {
 		return
 	}
-	h.game.HandleDrop(clientID, model.ItemId(id))
+	h.game.HandleDrop(clientID, model.ItemId(id), cmd.StreamID)
 }
 
 func (h *ClientCommandHandler) handleEquipCommand(clientID string, cmd command.Command) {
@@ -186,7 +186,7 @@ func (h *ClientCommandHandler) handleEquipCommand(clientID string, cmd command.C
 		return
 	}
 
-	h.game.HandleEquip(clientID, model.ItemId(uuidValue))
+	h.game.HandleEquip(clientID, model.ItemId(uuidValue), cmd.StreamID)
 }
 
 func (h *ClientCommandHandler) handleUnequipCommand(clientID string, cmd command.Command) {
@@ -202,7 +202,7 @@ func (h *ClientCommandHandler) handleUnequipCommand(clientID string, cmd command
 		return
 	}
 
-	h.game.HandleUnequip(clientID, slot)
+	h.game.HandleUnequip(clientID, slot, cmd.StreamID)
 }
 
 func (h *ClientCommandHandler) handleConversationOptionCommand(clientID string, cmd command.Command) {
@@ -222,7 +222,7 @@ func (h *ClientCommandHandler) handleConversationOptionCommand(clientID string, 
 		return
 	}
 
-	h.game.HandleConversationOption(clientID, conversationId, nodeId, optionId)
+	h.game.HandleConversationOption(clientID, conversationId, nodeId, optionId, cmd.StreamID)
 }
 
 func (h *ClientCommandHandler) handleTradeCommand(clientID string, cmd command.Command) {
@@ -235,7 +235,7 @@ func (h *ClientCommandHandler) handleTradeCommand(clientID string, cmd command.C
 		return
 	}
 	if cmd.Type == command.CommandTypeTradeClose {
-		h.game.HandleTradeClose(clientID, model.EntityId(id))
+		h.game.HandleTradeClose(clientID, model.EntityId(id), cmd.StreamID)
 		return
 	}
 	action, ok := cmd.Data["action"].(string)
@@ -246,7 +246,7 @@ func (h *ClientCommandHandler) handleTradeCommand(clientID string, cmd command.C
 	if !ok || itemID == "" {
 		return
 	}
-	h.game.HandleTrade(clientID, model.EntityId(id), action, itemID)
+	h.game.HandleTrade(clientID, model.EntityId(id), action, itemID, cmd.StreamID)
 }
 
 func (h *ClientCommandHandler) handleBankCommand(clientID string, cmd command.Command) {
@@ -259,7 +259,7 @@ func (h *ClientCommandHandler) handleBankCommand(clientID string, cmd command.Co
 		return
 	}
 	if cmd.Type == command.CommandTypeBankClose {
-		h.game.HandleBankClose(clientID, model.EntityId(id))
+		h.game.HandleBankClose(clientID, model.EntityId(id), cmd.StreamID)
 		return
 	}
 	item, ok := cmd.Data["itemId"].(string)
@@ -274,7 +274,7 @@ func (h *ClientCommandHandler) handleBankCommand(clientID string, cmd command.Co
 	if !ok || !(quantity >= 1 && quantity <= model.MaxStackQuantity) || quantity != float64(int(quantity)) {
 		return
 	}
-	h.game.HandleBankTransfer(clientID, model.EntityId(id), cmd.Type == command.CommandTypeBankDeposit, model.ItemId(itemID), int(quantity))
+	h.game.HandleBankTransfer(clientID, model.EntityId(id), cmd.Type == command.CommandTypeBankDeposit, model.ItemId(itemID), int(quantity), cmd.StreamID)
 }
 
 func (h *ClientCommandHandler) handleInventoryMoveCommand(clientID string, cmd command.Command) {
@@ -294,5 +294,5 @@ func (h *ClientCommandHandler) handleInventoryMoveCommand(clientID string, cmd c
 	if !ok || !(sequence >= 1 && sequence <= 9007199254740991) || sequence != math.Trunc(sequence) {
 		return
 	}
-	h.game.HandleInventoryMove(clientID, model.ItemId(id), int(slot), uint64(sequence))
+	h.game.HandleInventoryMove(clientID, model.ItemId(id), int(slot), uint64(sequence), cmd.StreamID)
 }

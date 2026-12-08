@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"regexp"
 	"sort"
 	"strings"
 	"webscape/server/game/component"
@@ -27,7 +28,18 @@ type Chunk struct {
 	Walls      []WorldWall
 }
 
+type MapDefinition struct {
+	DisplayName string   `json:"displayName,omitempty"`
+	Environment string   `json:"environment,omitempty"`
+	Chunks      []string `json:"chunks"`
+}
+
 type World struct {
+	MapID         string
+	DisplayName   string
+	Environment   string
+	Maps          map[string]*World
+	Arrivals      map[string]math.Vec2
 	manaSettings  model.ManaSettings
 	chunkSize     ChunkCoord
 	chunks        map[ChunkCoord]*Chunk
@@ -38,12 +50,13 @@ type World struct {
 }
 
 type gameFormat struct {
-	Mana          model.ManaSettings `json:"mana"`
-	FormatVersion int                `json:"formatVersion"`
-	Id            string             `json:"id"`
-	DisplayName   string             `json:"displayName"`
-	World         gameWorldFormat    `json:"world"`
-	Files         gameFormatFiles    `json:"files"`
+	Maps          map[string]MapDefinition `json:"maps,omitempty"`
+	Mana          model.ManaSettings       `json:"mana"`
+	FormatVersion int                      `json:"formatVersion"`
+	Id            string                   `json:"id"`
+	DisplayName   string                   `json:"displayName"`
+	World         gameWorldFormat          `json:"world"`
+	Files         gameFormatFiles          `json:"files"`
 }
 
 type gameWorldFormat struct {
@@ -106,7 +119,35 @@ func LoadFromGameFS(gameFS fs.FS) (*World, error) {
 		return nil, err
 	}
 
+	definitions := format.Maps
+	if len(definitions) == 0 {
+		definitions = map[string]MapDefinition{"overworld": {DisplayName: format.DisplayName, Chunks: format.Files.Chunks}}
+	}
+	maps := make(map[string]*World)
+	for id, definition := range definitions {
+		w, err := loadMap(gameFS, format, definition.Chunks, conversations, quests)
+		if err != nil {
+			return nil, fmt.Errorf("map %q: %w", id, err)
+		}
+		w.MapID, w.DisplayName = id, definition.DisplayName
+		w.Environment = definition.Environment
+		if w.Environment == "" {
+			w.Environment = "outdoor"
+		}
+		maps[id] = w
+	}
+	for _, w := range maps {
+		w.Maps = maps
+	}
+	if err := validateMapLinks(maps); err != nil {
+		return nil, err
+	}
+	return maps["overworld"], nil
+}
+
+func loadMap(gameFS fs.FS, format gameFormat, paths []string, conversations *ConversationRegistry, quests *QuestRegistry) (*World, error) {
 	w := &World{
+		Arrivals:      make(map[string]math.Vec2),
 		manaSettings:  format.Mana,
 		chunkSize:     format.World.ChunkSize,
 		chunks:        make(map[ChunkCoord]*Chunk),
@@ -116,7 +157,7 @@ func LoadFromGameFS(gameFS fs.FS) (*World, error) {
 	chunkIDs := make(map[string]string)
 	entityIDs := make(map[string]string)
 	spawnCount := 0
-	for _, chunkPath := range format.Files.Chunks {
+	for _, chunkPath := range paths {
 		chunkData, err := fs.ReadFile(gameFS, chunkPath)
 		if err != nil {
 			return nil, fmt.Errorf("read chunk %q: %w", chunkPath, err)
@@ -153,6 +194,9 @@ func LoadFromGameFS(gameFS fs.FS) (*World, error) {
 			positionComponent := authoredEntity.Components["position"].(map[string]any)
 			positionComponent["x"] = global.X
 			positionComponent["y"] = global.Y
+			if hasComponent(authoredEntity, "arrival") {
+				w.Arrivals[authoredEntity.Id] = global
+			}
 			if hasComponent(authoredEntity, "playerSpawn") {
 				spawnCount++
 				w.playerSpawn = global
@@ -339,7 +383,7 @@ func validateGameFormat(format gameFormat) error {
 	if format.World.ChunkSize.X < 1 || format.World.ChunkSize.Y < 1 {
 		return errors.New("world.chunkSize must be positive")
 	}
-	if len(format.Files.Chunks) == 0 {
+	if len(format.Files.Chunks) == 0 && len(format.Maps) == 0 {
 		return errors.New("game must include at least one chunk")
 	}
 	seen := make(map[string]bool)
@@ -354,6 +398,25 @@ func validateGameFormat(format gameFormat) error {
 			seen[path] = true
 		}
 		return nil
+	}
+	if len(format.Maps) > 0 {
+		if len(format.Files.Chunks) > 0 {
+			return errors.New("use maps or files.chunks, not both")
+		}
+		if _, ok := format.Maps["overworld"]; !ok {
+			return errors.New("maps must include overworld")
+		}
+		for id, definition := range format.Maps {
+			if definition.Environment != "" && definition.Environment != "outdoor" && definition.Environment != "dungeon" {
+				return fmt.Errorf("map %q environment must be outdoor or dungeon", id)
+			}
+			if !regexp.MustCompile(`^[a-z0-9][a-z0-9_-]*$`).MatchString(id) || len(definition.Chunks) == 0 {
+				return fmt.Errorf("invalid map %q", id)
+			}
+			if err := validatePaths("map chunk", definition.Chunks); err != nil {
+				return err
+			}
+		}
 	}
 	if err := validatePaths("chunk", format.Files.Chunks); err != nil {
 		return err
@@ -603,6 +666,19 @@ func validateEquippedComponent(id string, components map[string]any) error {
 }
 
 func validateNPCCapabilities(id string, components map[string]any) error {
+	if raw, exists := components["aggressive"]; exists {
+		if _, err := component.ParseAggressive(raw); err != nil {
+			return fmt.Errorf("entity %s: %w", id, err)
+		}
+		if components["health"] == nil || components["combatstats"] == nil {
+			return fmt.Errorf("entity %s: aggressive requires health and combatstats", id)
+		}
+	}
+	if raw, ok := components["conversation"].(map[string]any); ok {
+		if v, exists := raw["interaction"]; exists && v != "talk" && v != "read" {
+			return fmt.Errorf("entity %s: conversation.interaction must be talk or read", id)
+		}
+	}
 	if raw, exists := components["banker"]; exists {
 		if _, err := component.ParseBanker(raw); err != nil {
 			return fmt.Errorf("entity %q: %w", id, err)

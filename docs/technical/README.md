@@ -8,6 +8,7 @@ Implementation, infrastructure, tooling, and validation notes.
 - [Authentication](authentication.md): provider configuration, development modes, sessions, and saved characters.
 - [Items](items.md): shared definitions, instance properties, content references and save migration.
 - [World content](world-content.md): authored equipment and world validation.
+- [Maps and instances](instances.md): shared maps, private instances, portal authoring, lifecycle, and saves.
 - [Persistence](persistence.md): PostgreSQL setup, snapshots, restore behavior, migrations, and integration tests.
 - [Deployment](deployment.md): published Docker images and Coolify deployment automation.
 - [Licensing](licensing.md): project license, deployment source obligations, and third-party notices.

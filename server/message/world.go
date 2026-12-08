@@ -7,6 +7,10 @@ import (
 )
 
 type worldData struct {
+	MapID          string           `json:"mapId"`
+	DisplayName    string           `json:"displayName"`
+	Environment    string           `json:"environment"`
+	InstanceID     string           `json:"instanceId"`
 	TickIntervalMs int64            `json:"tickIntervalMs"`
 	DayCycle       dayCycleData     `json:"dayCycle"`
 	ChunkSize      world.ChunkCoord `json:"chunkSize"`
@@ -64,6 +68,7 @@ func NewWorldMessage(world *world.World, intervals ...time.Duration) Message {
 	return newMessage(
 		MessageTypeWorld,
 		worldData{
+			Environment:    world.Environment,
 			TickIntervalMs: interval.Milliseconds(),
 			DayCycle:       dayCycleData{DayTicks: gametime.DayTicks, CycleTicks: gametime.CycleTicks},
 			ChunkSize:      world.GetChunkSize(),
@@ -112,4 +117,12 @@ func serializeQuestRewardItems(items []world.QuestRewardItem) []questRewardItemD
 		}
 	}
 	return result
+}
+
+func NewInstanceWorldMessage(w *world.World, interval time.Duration, instanceID string) Message {
+	msg := NewWorldMessage(w, interval)
+	data := msg.Data.(worldData)
+	data.MapID, data.DisplayName, data.InstanceID = w.MapID, w.DisplayName, instanceID
+	msg.Data = data
+	return msg
 }

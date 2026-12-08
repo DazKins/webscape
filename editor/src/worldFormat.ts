@@ -167,6 +167,7 @@ export function validateWorld(world: WorldFormat): ValidationResult {
       }
     }
 
+    validateBehavior(entity.id, entity.components, errors);
     validateNamedMetadata(entity.id, entity.components, errors);
     validateWoodcuttable(entity.id, entity.components, errors);
     validateFishable(entity.id, entity.components, errors);
@@ -182,6 +183,7 @@ export function validateWorld(world: WorldFormat): ValidationResult {
       validateNamedMetadata(`${entity.id} child template`, templateComponents, errors);
       validateWoodcuttable(`${entity.id} child template`, templateComponents, errors);
       validateFishable(`${entity.id} child template`, templateComponents, errors);
+      validateBehavior(`${entity.id} child template`, templateComponents, errors);
       validateAppearance(`${entity.id} child template`, templateComponents, errors);
       validateEquipped(`${entity.id} child template`, templateComponents, errors);
       validateShop(`${entity.id} child template`, templateComponents, errors);
@@ -418,5 +420,20 @@ function validateNamedMetadata(id: string, components: Record<string, unknown>, 
     errors.push(`entity "${id}" metadata.named must be a boolean`);
   } else if (metadata.named && (typeof metadata.name !== "string" || !metadata.name.trim())) {
     errors.push(`entity "${id}" named metadata requires a non-empty name`);
+  }
+}
+
+function validateBehavior(id: string, components: Record<string, unknown>, errors: string[]) {
+  if (isObject(components.conversation) && "interaction" in components.conversation && !["talk", "read"].includes(String(components.conversation.interaction))) {
+    errors.push(`entity ${id}: conversation.interaction must be talk or read`);
+  }
+  if ("aggressive" in components) {
+    const value = components.aggressive;
+    if (!isObject(value) || Object.keys(value).some(key => !["radius", "leashRadius"].includes(key)) ||
+        !Number.isInteger(value.radius) || Number(value.radius) < 1 || Number(value.radius) > 16 ||
+        !Number.isInteger(value.leashRadius) || Number(value.leashRadius) < Number(value.radius) || Number(value.leashRadius) > 32) {
+      errors.push(`entity ${id}: aggressive requires radius 1–16 and leashRadius between radius and 32`);
+    }
+    if (!components.health || !components.combatstats) errors.push(`entity ${id}: aggressive requires health and combatstats`);
   }
 }

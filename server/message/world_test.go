@@ -36,6 +36,29 @@ func TestWorldMessageContainsOnlyMetadataAndRegistries(t *testing.T) {
 	}
 }
 
+func TestWorldMessageIncludesMapEnvironment(t *testing.T) {
+	root, err := world.LoadFromGameFolder("../../game-project")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{"overworld", "old-mine"} {
+		w := root.Maps[id]
+		for _, msg := range []Message{NewWorldMessage(w), NewInstanceWorldMessage(w, 500*time.Millisecond, "test-instance")} {
+			var payload struct {
+				Data struct {
+					Environment string `json:"environment"`
+				} `json:"data"`
+			}
+			if err := json.Unmarshal([]byte(msg.Marshal()), &payload); err != nil {
+				t.Fatal(err)
+			}
+			if payload.Data.Environment != w.Environment {
+				t.Fatalf("map %s omitted environment", id)
+			}
+		}
+	}
+}
+
 func TestWorldMessageIncludesQuestRewards(t *testing.T) {
 	testWorld, err := world.LoadFromGameFolder("../../game-project")
 	if err != nil {

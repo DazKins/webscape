@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { isObjectVisible, isPointWithinClipDepth } from "./fogVisibility.ts";
 
 // CSS pixels keep the extra tolerance consistent across zoom and device pixel ratios.
 const PICK_PADDING_PX = 12;
@@ -11,15 +12,17 @@ export function pickEntityAtScreenPoint(
   objects: THREE.Object3D[],
 ): string | null {
   const raycaster = new THREE.Raycaster();
+  camera.updateMatrixWorld();
   const pick = (x: number, y: number) => {
     raycaster.setFromCamera(new THREE.Vector2(
       (x / viewport.width) * 2 - 1,
       -(y / viewport.height) * 2 + 1,
     ), camera);
-    const hit = raycaster.intersectObjects(objects, true)[0];
+    const hit = raycaster.intersectObjects(objects, true).find(hit =>
+      isObjectVisible(hit.object) && isPointWithinClipDepth(hit.point, camera));
     let object: THREE.Object3D | null = hit?.object ?? null;
     while (object && !object.userData.entityId) object = object.parent;
-    return object ? { id: object.userData.entityId as string, distance: hit.distance } : null;
+    return object && hit ? { id: object.userData.entityId as string, distance: hit.distance } : null;
   };
 
   // Exact hits always win. Only sample nearby geometry when the pointer misses.

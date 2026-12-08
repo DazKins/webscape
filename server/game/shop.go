@@ -52,9 +52,13 @@ func (g *Game) StartTradingFor(player, target model.EntityId) bool {
 	return true
 }
 
-func (g *Game) HandleTradeClose(client string, target model.EntityId) {
+func (g *Game) HandleTradeClose(client string, target model.EntityId, streamIDs ...string) {
 	g.stateMutex.Lock()
 	defer g.stateMutex.Unlock()
+	g = g.clientInstance(client)
+	if !g.acceptStream(client, streamIDs) {
+		return
+	}
 	player, ok := g.clientIdToEntityId.Get(client)
 	if !ok {
 		return
@@ -66,9 +70,13 @@ func (g *Game) HandleTradeClose(client string, target model.EntityId) {
 }
 
 // A request carries ids and intent only. All price/quantity decisions use server state.
-func (g *Game) HandleTrade(client string, target model.EntityId, action, itemID string) {
+func (g *Game) HandleTrade(client string, target model.EntityId, action, itemID string, streamIDs ...string) {
 	g.stateMutex.Lock()
 	defer g.stateMutex.Unlock()
+	g = g.clientInstance(client)
+	if !g.acceptStream(client, streamIDs) {
+		return
+	}
 	player, ok := g.clientIdToEntityId.Get(client)
 	if !ok {
 		return

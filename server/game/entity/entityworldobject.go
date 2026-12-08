@@ -9,6 +9,16 @@ import (
 
 func CreateAuthoredEntity(entity world.WorldEntity) []component.Component {
 	components := []component.Component{}
+	if raw, ok := entity.Components["portal"]; ok {
+		if c, err := component.ParsePortal(raw); err == nil {
+			components = append(components, c)
+		}
+	}
+	if raw, ok := entity.Components["requiresDefeated"]; ok {
+		if c, err := component.ParseRequiresDefeated(raw); err == nil {
+			components = append(components, c)
+		}
+	}
 	if raw, exists := entity.Components["banker"]; exists {
 		if banker, err := component.ParseBanker(raw); err == nil {
 			components = append(components, banker)
@@ -22,6 +32,12 @@ func CreateAuthoredEntity(entity world.WorldEntity) []component.Component {
 	position := createPositionComponent(entity.Components)
 	if position != nil {
 		components = append(components, position)
+	}
+	if raw, ok := entity.Components["aggressive"]; ok && position != nil {
+		if c, err := component.ParseAggressive(raw); err == nil {
+			c.Origin = position.GetPosition()
+			components = append(components, c)
+		}
 	}
 	if spawn := createSpawnComponent(entity.Id, entity.Components, position); spawn != nil {
 		components = append(components, spawn)
@@ -255,7 +271,11 @@ func createConversationComponent(components map[string]any) *component.CConversa
 	if conversationId == "" {
 		return nil
 	}
-	return component.NewCConversation(conversationId)
+	c := component.NewCConversation(conversationId)
+	if raw["interaction"] == "read" {
+		c.Interaction = component.InteractionOptionRead
+	}
+	return c
 }
 
 func createRandomWalkComponent(components map[string]any, position *component.CPosition) *component.CRandomWalk {

@@ -39,7 +39,7 @@ func main() {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	if err := server.Start(
+	if err := server.StartWithInstances(
 		ctx,
 		os.DirFS(runtimeConfig.Client.Folder),
 		gameWorld,
@@ -50,6 +50,7 @@ func main() {
 		runtimeConfig.Persistence,
 		runtimeConfig.Auth,
 		runtimeConfig.AdminCommands,
+		runtimeConfig.Instances,
 		runtimeConfig.Server.Connections,
 	); err != nil {
 		log.Fatal(err)

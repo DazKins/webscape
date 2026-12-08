@@ -30,12 +30,19 @@ export default class EnvironmentLighting {
   private readonly lights = Array.from({ length: 8 }, () => new THREE.PointLight(0xffbd70, 0, 7, 2));
   private readonly sources = new Set<LightSource>();
   private readonly glowTexture = createGlowTexture();
+  private dungeon = false;
+  private readonly dungeonFog = new THREE.Fog(0x10171b, 10, 21);
 
-  constructor(scene: THREE.Scene) {
+  constructor(private readonly scene: THREE.Scene) {
     scene.background = this.sky;
     this.sun.position.set(10, 10, 10);
     scene.add(this.ambient, this.sun, ...this.lights);
     this.update(0, new THREE.Vector3());
+  }
+
+  setEnvironment(environment: "outdoor" | "dungeon") {
+    this.dungeon = environment === "dungeon";
+    this.scene.fog = this.dungeon ? this.dungeonFog : null;
   }
 
   // Models opt in using a lightSource socket on their luminous mesh. Materials
@@ -65,7 +72,7 @@ export default class EnvironmentLighting {
     };
   }
 
-  update(cycleProgress: number, focus: THREE.Vector3) {
+  update(cycleProgress: number, focus: THREE.Vector3, camera?: THREE.Camera) {
     const upper = palettes.findIndex(palette => palette.phase > cycleProgress);
     const next = palettes[upper < 0 ? palettes.length - 1 : Math.max(1, upper)];
     const previous = palettes[upper < 0 ? palettes.length - 2 : Math.max(0, upper - 1)];
@@ -75,7 +82,19 @@ export default class EnvironmentLighting {
     this.sun.color.lerpColors(previous.sun, next.sun, blend);
     this.ambient.intensity = THREE.MathUtils.lerp(previous.ambientPower, next.ambientPower, blend);
     this.sun.intensity = THREE.MathUtils.lerp(previous.sunPower, next.sunPower, blend);
-    const night = THREE.MathUtils.lerp(previous.night, next.night, blend);
+    const night = this.dungeon ? 1 : THREE.MathUtils.lerp(previous.night, next.night, blend);
+    if (this.dungeon) {
+      this.sky.copy(this.dungeonFog.color);
+      this.ambient.color.set(0x9aa5b3);
+      this.ambient.intensity = 0.16;
+      this.sun.intensity = 0;
+      // Fog uses camera-space depth. Keep the player clear when orbiting,
+      // zooming for a conversation, or raising the camera.
+      camera?.updateMatrixWorld();
+      const depth = camera ? -focus.clone().applyMatrix4(camera.matrixWorldInverse).z : 7;
+      this.dungeonFog.near = Math.max(1, depth + 2);
+      this.dungeonFog.far = this.dungeonFog.near + 11;
+    }
 
     for (const source of this.sources) {
       source.anchor.getWorldPosition(source.position);
@@ -87,7 +106,8 @@ export default class EnvironmentLighting {
       .sort((a, b) => a.distance - b.distance).slice(0, this.lights.length);
     this.lights.forEach((light, index) => {
       const source = nearest[index];
-      light.intensity = source ? night * 13 * (1 - THREE.MathUtils.smoothstep(source.distance, 18, 24)) : 0;
+      light.distance = this.dungeon ? 9 : 7;
+      light.intensity = source ? night * (this.dungeon ? 24 : 13) * (1 - THREE.MathUtils.smoothstep(source.distance, 18, 24)) : 0;
       if (source) light.position.copy(source.position);
     });
   }

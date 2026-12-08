@@ -348,10 +348,11 @@ function addBlockerMarker(root: THREE.Group, x: number, y: number, height: numbe
 
 function addWallMarker(root: THREE.Group, world: WorldFormat, wall: WorldWall, selected: boolean) {
   const height = tileVisualHeight(world, wall.x, wall.y);
-  const geometry = new THREE.BoxGeometry(0.86, 0.56, 0.16);
-  const material = new THREE.MeshLambertMaterial({ color: wall.type === "wood" ? 0x8a5a34 : 0x6b6f76 });
+  const cave = wall.type === "cave";
+  const geometry = cave ? new THREE.DodecahedronGeometry(0.62, 0) : new THREE.BoxGeometry(0.86, 0.56, 0.16);
+  const material = new THREE.MeshLambertMaterial({ color: cave ? 0x7b8072 : wall.type === "wood" ? 0x8a5a34 : 0x6b6f76 });
   const mesh = new THREE.Mesh(geometry, material);
-  mesh.position.set(wall.x + 0.5, height + 0.28, wall.y + 0.5);
+  mesh.position.set(wall.x + 0.5, height + (cave ? 0.5 : 0.28), wall.y + 0.5);
   mesh.userData = { wallId: wall.id };
   root.add(mesh);
 

@@ -1,5 +1,7 @@
 import {
   ensureProjectMapPath,
+  allChunkPaths,
+  projectMaps,
   normalizeGameProject,
   serializeGameProject,
   type GameProject,
@@ -67,12 +69,12 @@ export async function openGameProjectFolder(): Promise<OpenedGameProject> {
 
   const handle = await window.showDirectoryPicker({ mode: "readwrite" });
   const project = normalizeGameProject(JSON.parse(await readTextFile(handle, MANIFEST_PATH)));
-  const worldPath = project.files.chunks[0];
+  const worldPath = projectMaps(project).overworld.chunks[0];
   if (!worldPath) {
     throw new Error("project must include at least one chunk");
   }
 
-  const worlds = await readWorldDocuments(handle, project.files.chunks, project.world.chunkSize);
+  const worlds = await readWorldDocuments(handle, allChunkPaths(project), project.world.chunkSize);
   const world = worlds[worldPath];
   const conversations = await readConversationDocuments(handle, project.files.conversations);
   const quests = await readQuestDocuments(handle, project.files.quests);
@@ -93,7 +95,7 @@ export async function saveGameProjectFolder(
   const projectToSave = ensureProjectMapPath(project, worldPath);
   await writeTextFile(handle, MANIFEST_PATH, serializeGameProject(projectToSave));
   await Promise.all(
-    projectToSave.files.chunks.map(async (path) => {
+    allChunkPaths(projectToSave).map(async (path) => {
       const world = worlds[path];
       if (world) {
         await writeTextFile(handle, path, serializeWorld(world));

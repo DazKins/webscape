@@ -1,3 +1,5 @@
+import { createSignModel } from "./definitions/sign";
+import { createCaveEntranceModel } from "./definitions/caveEntrance";
 import { AssetCache } from "./assetCache";
 import { setTreeDamageStage } from "./definitions/tree";
 import {
@@ -31,6 +33,8 @@ import {
 } from "./definitions/items";
 
 export const modelRegistry = {
+  sign: createSignModel,
+  caveEntrance: createCaveEntranceModel,
   lantern: createLanternModel,
   bench: createBenchModel,
   tavernTable: createTavernTableModel,

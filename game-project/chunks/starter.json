@@ -5197,6 +5197,28 @@
           "type": "bench"
         }
       }
+    },
+    {
+      "id": "mine_notice",
+      "components": {
+        "position": {
+          "x": 22,
+          "y": 16
+        },
+        "metadata": {
+          "name": "Trail to the Hollow Lantern Mine",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "sign"
+        },
+        "conversation": {
+          "conversationId": "mine_notice",
+          "interaction": "read"
+        }
+      }
     }
   ]
 }

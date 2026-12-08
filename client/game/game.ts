@@ -1,3 +1,4 @@
+import MapLoading from "./mapLoading";
 import InventoryPrediction, { type InventoryLayoutItem } from "./inventoryPrediction.ts";
 import { BankUpdateEventName, BankResultEvent, type BankResultPayload } from "../events/bank";
 import { ShopUpdateEventName, TradeResultEvent, type TradeResultPayload } from "../events/shop";
@@ -8,6 +9,7 @@ import EnvironmentLighting from "./environmentLighting";
 import World, { type ChunkUpdate } from "./world/world.ts";
 import Input from "../input.ts";
 import { pickEntityAtScreenPoint } from "./entityPicking.ts";
+import { applyFogClipping, isObjectBeforeFarPlane } from "./fogVisibility.ts";
 import addReferenceGeometry from "./referenceGeometry.ts";
 import { createCommand } from "../command/command.ts";
 import * as THREE from "three";
@@ -74,6 +76,12 @@ export type CombatResolvedPayload = {
 const SERVER_TICK_MILLISECONDS = 500;
 
 class Game extends EventTarget {
+  private readonly mapLoading = new MapLoading();
+  private loadingWorld = false;
+  private receivedWorldState = false;
+  private registrationBlocked = true;
+  private readyFrames = 0;
+  private loadingStarted = 0;
   wsClient!: WebSocketClient;
   private inventoryPrediction = new InventoryPrediction();
   myPlayerId!: string;
@@ -183,7 +191,8 @@ class Game extends EventTarget {
   }
 
   setRegistrationBlocked(blocked: boolean) {
-    this.input.setWorldBlocked(blocked);
+    this.registrationBlocked = blocked;
+    this.input.setWorldBlocked(blocked || this.loadingWorld);
   }
 
   setMenuBlocked(blocked: boolean) {
@@ -262,6 +271,7 @@ class Game extends EventTarget {
   }
 
   private openInteractionMenu(entity: Entity, clientX: number, clientY: number) {
+    if (!this.canInteractWithEntity(entity.getId())) return false;
     const interactionOptions = entity.getAvailableInteractions();
     if (interactionOptions.length === 0) {
       return false;
@@ -351,6 +361,7 @@ class Game extends EventTarget {
       this.serverTickReceivedAtMilliseconds = performance.now();
       this.dayCycle.receive(gameUpdate.serverTick, this.serverTickReceivedAtMilliseconds);
     }
+    this.receivedWorldState = true;
     const entityComponentsUpdates = gameUpdate.entities;
     let inventoryChanged = false;
     let vitalsChanged = false;
@@ -407,6 +418,7 @@ class Game extends EventTarget {
   }
 
   update(deltaSeconds: number) {
+    if (this.loadingWorld) this.camera.snapTo(this.getEntityFocusPoint(this.myPlayerId) ?? new THREE.Vector3(this.observerFocus.x, 0, this.observerFocus.y));
     this.updateCamera(deltaSeconds);
     if (this.world) {
       this.world.update(this.camera, deltaSeconds, this.deviceProfile);
@@ -416,7 +428,20 @@ class Game extends EventTarget {
 
     this.lightingFocus.copy(this.getEntityFocusPoint(this.myPlayerId) ??
       this.lightingFocus.set(this.observerFocus.x, 0, this.observerFocus.y));
-    this.lighting.update(this.dayCycle.read()?.cycleProgress ?? 0, this.lightingFocus);
+    this.lighting.update(this.dayCycle.read()?.cycleProgress ?? 0, this.lightingFocus, this.camera.getInnerCamera());
+    applyFogClipping(this.camera.getInnerCamera(), this.scene.fog instanceof THREE.Fog ? this.scene.fog : null);
+
+    if (this.loadingWorld) {
+      const ready = this.receivedWorldState && (this.registrationBlocked || !!this.getMyEntity()?.getComponent("position")) &&
+        this.world?.isReady() && this.entities.every(entity => !entity.getComponent("renderable") || !!this.entityRenderSystem.getRenderers()[entity.getId()]);
+      this.readyFrames = ready ? this.readyFrames + 1 : 0;
+      if (!ready) {
+        if (this.world?.hasBuildError()) this.mapLoading.fail();
+        // The opaque cover is already visible. Avoid uploading and drawing an
+        // incomplete scene on every construction frame, especially on slow GPUs.
+        return;
+      }
+    }
 
     this.renderTiming?.begin();
     try {
@@ -425,6 +450,11 @@ class Game extends EventTarget {
       this.renderTiming?.end();
     }
     this.cssRenderer2d.render(this.scene, this.camera.getInnerCamera());
+    if (this.loadingWorld && this.readyFrames >= 2 && performance.now() - this.loadingStarted >= 300) {
+      this.loadingWorld = false;
+      this.input.setWorldBlocked(this.registrationBlocked);
+      this.mapLoading.hide();
+    }
     this.dispatchEvent(new Event("frameRendered"));
   }
 
@@ -466,6 +496,8 @@ class Game extends EventTarget {
   }
 
   clearSession() {
+    this.loadingWorld = false;
+    this.mapLoading.hide(true);
     this.prepareForReconnect();
     this.world?.dispose();
     this.world = undefined;
@@ -484,11 +516,22 @@ class Game extends EventTarget {
     this.dispatchEvent(new Event(PlayerVitalsUpdateEventName));
     this.dispatchEvent(new Event(ShopUpdateEventName));
     this.dispatchEvent(new Event(BankUpdateEventName));
-    this.activeConversation = null;
+    this.closeActiveConversation();
     this.resetServerClock();
   }
 
   registerWorld(worldUpdate: any) {
+    this.loadingWorld = true;
+    this.receivedWorldState = false;
+    this.readyFrames = 0;
+    this.loadingStarted = performance.now();
+    this.mapLoading.show(worldUpdate.displayName ?? "Entering the world");
+    this.input.setWorldBlocked(true);
+    this.dispatchEvent(new Event("worldChanged"));
+    this.touchInteractionTargetId = null;
+    const playerId = this.myPlayerId;
+    this.prepareForReconnect();
+    this.myPlayerId = playerId;
     this.serverTickMilliseconds =
       typeof worldUpdate.tickIntervalMs === "number" &&
       Number.isFinite(worldUpdate.tickIntervalMs) && worldUpdate.tickIntervalMs > 0
@@ -503,6 +546,7 @@ class Game extends EventTarget {
     this.observerFocus = worldUpdate.playerSpawn ?? { x: 0, y: 0 };
     this.world = new World(this.scene, chunkSize, this.input);
     this.dayCycle.configure(worldUpdate.dayCycle, this.serverTickMilliseconds);
+    this.lighting.setEnvironment(worldUpdate.environment === "dungeon" ? "dungeon" : "outdoor");
   }
 
   handleChunkUpdate(update: ChunkUpdate) {
@@ -590,7 +634,14 @@ class Game extends EventTarget {
     return typeof name === "string" && name.length > 0 ? name : fallback;
   }
 
+  canInteractWithEntity(entityId: string): boolean {
+    if (this.loadingWorld) return false;
+    const object = this.entityRenderSystem.getRenderers()[entityId]?.getObject3D();
+    return !!object && isObjectBeforeFarPlane(object, this.camera.getInnerCamera());
+  }
+
   handleInteractionOptionClick(entityId: string, option: string) {
+    if (!this.canInteractWithEntity(entityId)) return;
     // Only an explicit new Bank interaction may reopen a locally dismissed panel.
     if (option === "bank") this.dismissedBankTargetId = null;
     this.wsClient.sendMessage(
@@ -602,6 +653,7 @@ class Game extends EventTarget {
   }
 
   handleMoveClick(x: number, y: number) {
+    if (this.loadingWorld) return;
     this.closeActiveConversation();
     this.wsClient.sendMessage(
       createCommand("move", {

@@ -31,7 +31,12 @@ type FishingStarter interface {
 	StartFishingFor(playerEntityId model.EntityId, targetEntityId model.EntityId) bool
 }
 
+type PortalTraveler interface {
+	TravelFor(model.EntityId, model.EntityId)
+}
+
 type InteractionSystem struct {
+	PortalTraveler PortalTraveler
 	SystemBase
 	TickSource          TickSource
 	ConversationStarter ConversationStarter
@@ -47,8 +52,15 @@ func (s *InteractionSystem) processInteraction(
 	entityId model.EntityId,
 	interacting *component.CInteracting,
 ) {
+	if gate := s.ComponentManager.GetEntityComponent(component.ComponentIdRequiresDefeated, interacting.GetTargetEntityId()); gate != nil && !gate.(*component.CRequiresDefeated).Satisfied {
+		return
+	}
 	switch interacting.GetOption() {
-	case component.InteractionOptionTalk:
+	case component.InteractionOptionTravel:
+		if s.PortalTraveler != nil {
+			s.PortalTraveler.TravelFor(entityId, interacting.GetTargetEntityId())
+		}
+	case component.InteractionOptionTalk, component.InteractionOptionRead:
 		s.ConversationStarter.StartConversationFor(
 			entityId, interacting.GetTargetEntityId())
 
@@ -137,6 +149,13 @@ func (s *InteractionSystem) Update() {
 		// Calculate Manhattan distance
 		positionPos := position.GetPosition()
 		targetPos := targetPosition.GetPosition()
+		hasApproach := false
+		if c := s.ComponentManager.GetEntityComponent(component.ComponentIdPortal, interacting.GetTargetEntityId()); c != nil {
+			if offset := c.(*component.CPortal).Approach; offset != nil {
+				targetPos = targetPos.Add(*offset)
+				hasApproach = true
+			}
+		}
 		dx := targetPos.X - positionPos.X
 		if dx < 0 {
 			dx = -dx
@@ -148,6 +167,9 @@ func (s *InteractionSystem) Update() {
 		distance := dx + dy
 
 		interactionRange := 1
+		if hasApproach {
+			interactionRange = 0
+		}
 		if interacting.GetOption() == component.InteractionOptionLoot &&
 			s.ComponentManager.GetEntityComponent(component.ComponentIdDroppedItem, interacting.GetTargetEntityId()) != nil {
 			interactionRange = 0

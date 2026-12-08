@@ -10,12 +10,20 @@ const ComponentIdActiveConversation = ComponentId("activeconversation")
 
 type CConversation struct {
 	conversationId string
+	Interaction    InteractionOption
 }
 
 func NewCConversation(conversationId string) *CConversation {
 	return &CConversation{
 		conversationId: conversationId,
 	}
+}
+
+func (c *CConversation) GetInteraction() InteractionOption {
+	if c.Interaction == InteractionOptionRead {
+		return InteractionOptionRead
+	}
+	return InteractionOptionTalk
 }
 
 func (c *CConversation) GetId() ComponentId {

@@ -10,7 +10,12 @@ import (
 	"os"
 )
 
+type InstancesConfig struct {
+	ReconnectGraceSeconds int `json:"reconnectGraceSeconds"`
+}
+
 type Config struct {
+	Instances     InstancesConfig     `json:"instances"`
 	AdminCommands AdminCommandsConfig `json:"adminCommands"`
 	Auth          AuthConfig          `json:"auth"`
 	Persistence   PersistenceConfig   `json:"persistence"`
@@ -57,7 +62,7 @@ func LoadFromFS(configFS fs.FS, path string) (Config, error) {
 }
 
 func load(data []byte) (Config, error) {
-	result := Config{Server: ServerConfig{TickIntervalMs: 500, Connections: DefaultConnections()}, Persistence: defaultPersistence()}
+	result := Config{Instances: InstancesConfig{ReconnectGraceSeconds: 120}, Server: ServerConfig{TickIntervalMs: 500, Connections: DefaultConnections()}, Persistence: defaultPersistence()}
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&result); err != nil {
@@ -84,6 +89,9 @@ func ensureEndOfJSON(decoder *json.Decoder) error {
 }
 
 func (c Config) Validate() error {
+	if c.Instances.ReconnectGraceSeconds < 0 || c.Instances.ReconnectGraceSeconds > 86400 {
+		return errors.New("instances.reconnectGraceSeconds must be between 0 and 86400")
+	}
 	if err := c.AdminCommands.Validate(); err != nil {
 		return err
 	}

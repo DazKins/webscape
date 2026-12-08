@@ -5,11 +5,13 @@ import (
 )
 
 type Message struct {
+	StreamID string          `json:"streamId,omitempty"`
 	Metadata MessageMetadata `json:"metadata"`
 	Data     any             `json:"data"`
 }
 
 type messageDto struct {
+	StreamID string             `json:"streamId,omitempty"`
 	Metadata messageMetadataDto `json:"metadata"`
 	Data     any                `json:"data"`
 }
@@ -23,6 +25,7 @@ func newMessage(typ MessageType, data any) Message {
 
 func (m *Message) ToDto() messageDto {
 	return messageDto{
+		StreamID: m.StreamID,
 		Metadata: m.Metadata.ToDto(),
 		Data:     m.Data,
 	}

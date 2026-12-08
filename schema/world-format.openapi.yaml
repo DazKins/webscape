@@ -118,12 +118,58 @@ components:
       properties:
         metadata:
           $ref: "#/components/schemas/MetadataComponent"
+        arrival:
+          type: object
+          additionalProperties: false
+          description: Named portal destination using this entity's authored ID. Not instantiated as an entity.
+        portal:
+          type: object
+          additionalProperties: false
+          required: [mode]
+          properties:
+            mode: { enum: [shared, newInstance, return] }
+            mapId: { type: string }
+            arrivalId: { type: string }
+            approach:
+              type: object
+              additionalProperties: false
+              required: [x, y]
+              description: Tile offset from the entity position; must be walkable and directly beside its footprint. Travel starts only on this tile.
+              properties:
+                x: { type: integer }
+                y: { type: integer }
+          oneOf:
+            - properties: { mode: { const: return } }
+              not:
+                anyOf: [{ required: [mapId] }, { required: [arrivalId] }]
+            - properties: { mode: { enum: [shared, newInstance] } }
+              required: [mapId, arrivalId]
+        requiresDefeated:
+          type: object
+          additionalProperties: false
+          required: [entityId]
+          properties:
+            entityId: { type: string, description: Direct health entity in the same map; unlocks interactions on death. }
         renderable:
           $ref: "#/components/schemas/RenderableComponent"
         appearance:
           $ref: "#/components/schemas/AppearanceComponent"
         openable:
           $ref: "#/components/schemas/OpenableComponent"
+        conversation:
+          type: object
+          required: [conversationId]
+          properties:
+            conversationId: { type: string }
+            interaction: { enum: [talk, read], default: talk }
+        aggressive:
+          type: object
+          additionalProperties: false
+          required: [radius, leashRadius]
+          description: NPC detects living players in sight within radius; returns home beyond leashRadius. Requires health and combatstats. Leash radius must be at least radius.
+          properties:
+            radius: { type: integer, minimum: 1, maximum: 16 }
+            leashRadius: { type: integer, minimum: 1, maximum: 32 }
         randomwalk:
           $ref: "#/components/schemas/RandomWalkComponent"
         woodcuttable:
@@ -345,7 +391,7 @@ components:
             - wall_001
         type:
           type: string
-          description: Freeform wall type identifier, such as `stone` or `wood`.
+          description: Freeform wall type identifier. Built-in styles are `stone` (masonry), `wood`, and `cave` (thick, irregular natural rock). All wall styles block their tile equally.
         x:
           type: integer
           minimum: 0
@@ -551,6 +597,9 @@ components:
                       tunicColor: mustard
                       trousersColor: umber
                       shoeColor: charcoal
+                    aggressive:
+                      radius: 4
+                      leashRadius: 8
                     randomwalk:
                       walkTimer: 10
                       maxDistance: 5

@@ -2,7 +2,10 @@ import { ID_PATTERN, isObject, serializeJson, type ValidationResult } from "./fo
 
 export type { ValidationResult } from "./formatUtils";
 
+export type MapDefinition = { displayName?: string; environment?: "outdoor" | "dungeon"; chunks: string[] };
+
 export type GameProject = {
+  maps?: Record<string, MapDefinition>;
   formatVersion: 2;
   id: string;
   displayName?: string;
@@ -59,7 +62,18 @@ export function normalizeGameProject(value: unknown): GameProject {
   const files = isObject(value.files) ? value.files : {};
   const worldValue = isObject(value.world) ? value.world : {};
   const chunkSizeValue = isObject(worldValue.chunkSize) ? worldValue.chunkSize : {};
+  let maps: Record<string, MapDefinition> | undefined;
+  if (value.maps !== undefined) {
+    if (!isObject(value.maps)) throw new Error("maps must be an object");
+    maps = {};
+    for (const [id, raw] of Object.entries(value.maps)) {
+      if (!isObject(raw) || !Array.isArray(raw.chunks)) throw new Error(`invalid map ${id}`);
+      if (raw.environment !== undefined && raw.environment !== "outdoor" && raw.environment !== "dungeon") throw new Error(`map ${id}: environment must be outdoor or dungeon`);
+      maps[id] = { displayName: typeof raw.displayName === "string" ? raw.displayName : undefined, environment: raw.environment, chunks: normalizePathList(raw.chunks) };
+    }
+  }
   const project: GameProject = {
+    maps,
     formatVersion: 2,
     id: typeof value.id === "string" ? value.id : "untitled_game",
     displayName: typeof value.displayName === "string" ? value.displayName : undefined,
@@ -99,7 +113,17 @@ export function validateGameProject(project: GameProject): ValidationResult {
   validatePathList(errors, "conversation", project.files.conversations);
   validatePathList(errors, "quest", project.files.quests);
 
-  if (project.files.chunks.length === 0) {
+  if (project.maps) {
+    if (!project.maps.overworld) errors.push("maps must include overworld");
+    if (project.files.chunks.length) errors.push("use maps or files.chunks, not both");
+    for (const [id, map] of Object.entries(project.maps)) {
+      if (map.environment !== undefined && map.environment !== "outdoor" && map.environment !== "dungeon") errors.push(`map ${id}: environment must be outdoor or dungeon`);
+      if (!ID_PATTERN.test(id) || !map.chunks.length) errors.push(`invalid map ${id}`);
+      validatePathList(errors, `map ${id}`, map.chunks);
+    }
+  }
+  validatePathList(errors, "project", [...allChunkPaths(project), ...project.files.conversations, ...project.files.quests]);
+  if (allChunkPaths(project).length === 0) {
     errors.push("project must include at least one chunk");
   }
 
@@ -107,14 +131,19 @@ export function validateGameProject(project: GameProject): ValidationResult {
 }
 
 export function serializeGameProject(project: GameProject): string {
+  if (project.maps) {
+    const { chunks: _chunks, ...files } = project.files;
+    return serializeJson({ ...project, files });
+  }
   return serializeJson(project);
 }
 
 export function ensureProjectMapPath(project: GameProject, mapPath: string): GameProject {
-  if (!isValidProjectPath(mapPath) || project.files.chunks.includes(mapPath)) {
+  if (!isValidProjectPath(mapPath) || allChunkPaths(project).includes(mapPath)) {
     return project;
   }
 
+  if (project.maps) throw new Error("selected chunk must belong to a named map");
   return {
     ...project,
     files: {
@@ -129,6 +158,11 @@ export function setProjectMapPath(project: GameProject, previousPath: string, ne
     return project;
   }
 
+  if (project.maps) {
+    const owner = Object.entries(project.maps).find(([, map]) => map.chunks.includes(previousPath));
+    if (!owner) throw new Error("chunk must belong to a named map");
+    return updateMapChunks(project, owner[0], owner[1].chunks.map(path => path === previousPath ? nextPath : path));
+  }
   const maps = project.files.chunks.length > 0 ? project.files.chunks : [nextPath];
   const nextMaps = maps.map((path, index) => {
     if (path === previousPath || (index === 0 && !maps.includes(previousPath))) {
@@ -230,4 +264,15 @@ function validateManaSettings(value: unknown): string[] {
     return ["mana staffCastCost and regenAmount must not exceed maxMana"];
   }
   return [];
+}
+
+export function projectMaps(project: GameProject): Record<string, MapDefinition> {
+  return project.maps ?? { overworld: { displayName: project.displayName, chunks: project.files.chunks } };
+}
+export function allChunkPaths(project: GameProject): string[] {
+  return Object.values(projectMaps(project)).flatMap(map => map.chunks);
+}
+export function updateMapChunks(project: GameProject, mapId: string, chunks: string[]): GameProject {
+  if (!project.maps) return { ...project, files: { ...project.files, chunks } };
+  return { ...project, maps: { ...project.maps, [mapId]: { ...project.maps[mapId], chunks } } };
 }

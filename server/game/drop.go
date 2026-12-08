@@ -8,9 +8,13 @@ import (
 	"webscape/server/util"
 )
 
-func (g *Game) HandleDrop(clientID string, itemID model.ItemId) {
+func (g *Game) HandleDrop(clientID string, itemID model.ItemId, streamIDs ...string) {
 	g.stateMutex.Lock()
 	defer g.stateMutex.Unlock()
+	g = g.clientInstance(clientID)
+	if !g.acceptStream(clientID, streamIDs) {
+		return
+	}
 
 	playerID, ok := g.clientIdToEntityId.Get(clientID)
 	if !ok {

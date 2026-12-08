@@ -35,6 +35,11 @@ components:
                   publicUrl:
                     pattern: '^https://'
       properties:
+        instances:
+          type: object
+          additionalProperties: false
+          properties:
+            reconnectGraceSeconds: { type: integer, minimum: 0, maximum: 86400, default: 120 }
         formatVersion:
           type: integer
           const: 1

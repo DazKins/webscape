@@ -13,7 +13,7 @@ import (
 
 func (g *Game) decodeSnapshotPlayers(s gameSnapshot) (map[model.EntityId][]component.Component, error) {
 	w := g.world
-	checker := collision.Checker{World: w, ComponentManager: g.componentManager}
+
 	result := map[model.EntityId][]component.Component{}
 	claims := map[model.ItemId]bool{}
 	for key, saved := range s.Players {
@@ -34,11 +34,30 @@ func (g *Game) decodeSnapshotPlayers(s gameSnapshot) (map[model.EntityId][]compo
 				components = append(components, component.NewCMana(maximum, maximum))
 			}
 		}
+		w = g.world
+		for _, c := range components {
+			if location, ok := c.(*component.CMapLocation); ok {
+				if target := g.world.Maps[location.MapID]; target != nil {
+					w = target
+				} else {
+					location.MapID = "overworld"
+					for _, v := range components {
+						if pos, ok := v.(*component.CPosition); ok {
+							pos.SetPosition(w.GetPlayerSpawn())
+						}
+					}
+				}
+			}
+		}
+		checker := collision.Checker{World: w}
+		if w == g.world {
+			checker.ComponentManager = g.componentManager
+		}
 		components = component.IdleComponents(components, 0)
 		for _, c := range components {
 			if position, ok := c.(*component.CPosition); ok {
 				pos := position.GetPosition()
-				if checker.IsBlocked(pos.X, pos.Y) {
+				if checker.IsBlocked(pos.X, pos.Y) || w.IsAuthoredBlocked(pos) {
 					position.SetPosition(w.GetPlayerSpawn())
 				}
 			}

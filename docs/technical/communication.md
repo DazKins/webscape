@@ -27,3 +27,14 @@ The initial `world` metadata includes `dayCycle: { dayTicks: 1200, cycleTicks: 2
 One-shot occurrences use the server's typed domain-event dispatcher instead. Registered subscribers can independently advance quests or project a safe event DTO to interested clients. Client events are sent after that tick's state deltas, so rendering reacts to the latest authoritative state. Chat bubbles, hit splats, and transient combat animations are client-owned effects. Ongoing fishing and woodcutting animations are selected from their replicated phase and phase-start tick.
 
 Internal domain events and WebSocket messages are intentionally different contracts: the server explicitly chooses recipients and maps approved fields into a wire DTO. Events are not replayed after a disconnect. Specialized `conversation` and `questCompleted` notifications are also non-state messages, although they currently use their own targeted flows. Session-control responses such as `registered` and `registrationFailed` handle connection setup rather than gameplay state.
+
+## Map transfers
+
+State envelopes also carry a `streamId` when a world stream has been rotated.
+The client echoes the current value on commands; an omitted initial value is the
+empty string. Server handlers validate it under the simulation mutex, preventing
+old movement or interactions from reaching a new map. A transfer sends `world`
+(with `mapId`, `displayName`, and opaque `instanceId`), then `chunkUpdate`, then a
+complete `gameUpdate` baseline. It preserves registration and player identity.
+Old queued events for the transferring client are discarded. See
+[Maps and instances](instances.md) for content and lifecycle behavior.

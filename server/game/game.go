@@ -21,16 +21,31 @@ import (
 	"webscape/server/math"
 	"webscape/server/message"
 	"webscape/server/util"
+
+	"github.com/google/uuid"
 )
 
 type MessageBroadcaster func(message message.Message)
 type MessageSender func(clientID string, message message.Message)
 
 type Game struct {
-	adminCommands config.AdminCommandsConfig
-	devMode       bool
+	// A Game owns one isolated simulation. Only the root owns the instance registry and loop.
+	root           *Game
+	instances      map[string]*Game
+	instanceID     string
+	temporary      bool
+	returns        map[model.EntityId]returnLocation
+	abandonedAt    time.Time
+	reconnectGrace time.Duration
+	now            func() time.Time
+	transfers      map[model.EntityId]instanceTransfer
+	authoredIDs    map[string]model.EntityId
+	transport      MessageSender
+	combatSystem   *system.CombatSystem
+	adminCommands  config.AdminCommandsConfig
+	devMode        bool
 	// stateMutex serializes update ticks with commands arriving from WebSocket goroutines.
-	stateMutex          sync.Mutex
+	stateMutex          *sync.Mutex
 	world               *world.World
 	clientIdToEntityId  *util.BiMap[string, model.EntityId]
 	tickInterval        time.Duration
@@ -57,6 +72,7 @@ type Game struct {
 }
 
 type clientStreamState struct {
+	streamID string
 	// Session-scoped acknowledgement travels with the authoritative tick snapshot.
 	inventoryMoveSequence uint64
 	loadedChunks          map[world.ChunkCoord]bool
@@ -77,6 +93,10 @@ func NewGameWithWorldAndChunkRadius(world *world.World, chunkRadius int) *Game {
 		chunkRadius = 0
 	}
 	game := &Game{
+		stateMutex: &sync.Mutex{},
+		instanceID: "overworld", instances: make(map[string]*Game),
+		returns: make(map[model.EntityId]returnLocation), transfers: make(map[model.EntityId]instanceTransfer),
+		authoredIDs: make(map[string]model.EntityId), reconnectGrace: 120 * time.Second, now: time.Now,
 		clientIdToEntityId: util.NewBiMap[string, model.EntityId](),
 		world:              world,
 		done:               make(chan bool),
@@ -88,6 +108,8 @@ func NewGameWithWorldAndChunkRadius(world *world.World, chunkRadius int) *Game {
 		clients:          make(map[string]*clientStreamState),
 		eventDispatcher:  gameevent.NewDispatcher(),
 	}
+	game.root = game
+	game.RegisterGameEventHandlerFor(gameevent.EventIdEntityDefeated, gameevent.HandlerFunc(game.handleEntityDefeated))
 	questHandler := gameevent.HandlerFunc(game.handleQuestEvent)
 	for eventId := range game.questEventIds() {
 		game.RegisterGameEventHandlerFor(eventId, questHandler)
@@ -131,6 +153,7 @@ func NewGameWithWorldAndChunkRadius(world *world.World, chunkRadius int) *Game {
 		SystemBase:          systemBase,
 		TickSource:          game,
 		ConversationStarter: game,
+		PortalTraveler:      game,
 		TradingStarter:      game,
 		BankingStarter:      game,
 		EventEmitter:        game,
@@ -146,15 +169,19 @@ func NewGameWithWorldAndChunkRadius(world *world.World, chunkRadius int) *Game {
 		World:      world, SpatialIndex: game.spatialIndex,
 		EventEmitter: game, TickSource: game,
 	}
+	game.combatSystem = combatSystem
+	game.RegisterSystem(&system.AggressionSystem{SystemBase: systemBase, World: world, SpatialIndex: game.spatialIndex, TickSource: game})
 	game.RegisterSystem(combatSystem)
 	game.RegisterSystem(&system.RandomWalkSystem{
 		SystemBase: systemBase,
 		World:      world, SpatialIndex: game.spatialIndex, TickSource: game,
 	})
 	game.RegisterSystem(&system.HealthSystem{
+		RespawnPosition:         world.GetPlayerSpawn(),
 		SystemBase:              systemBase,
 		TickSource:              game,
 		CombatImpactInvalidator: combatSystem,
+		DeathHandler:            game,
 	})
 	game.RegisterSystem(&system.LocomotionSystem{
 		SystemBase: systemBase,
@@ -176,7 +203,7 @@ func NewGameWithWorldAndChunkRadius(world *world.World, chunkRadius int) *Game {
 }
 
 func (g *Game) loadWorldEntities() {
-	for _, authoredEntity := range g.world.GetEntities() {
+	for _, authoredEntity := range g.world.CloneEntities() {
 		if _, ok := authoredEntity.Components["playerSpawn"]; ok {
 			continue
 		}
@@ -192,8 +219,11 @@ func (g *Game) loadWorldEntities() {
 				continue
 			}
 		}
+		if _, ok := authoredEntity.Components["arrival"]; ok {
+			continue
+		}
 		components := entity.CreateAuthoredEntity(authoredEntity)
-		g.componentManager.CreateNewEntity(components...)
+		g.authoredIDs[authoredEntity.Id] = g.componentManager.CreateNewEntity(components...)
 	}
 }
 
@@ -235,23 +265,32 @@ func (g *Game) update() tickTimings {
 	g.currentTick++
 	timings.tick = g.currentTick
 	systemsStarted := time.Now()
-	for _, system := range g.systems {
-		systemStarted := time.Now()
-		system.Update()
-		duration := time.Since(systemStarted)
-		if duration > timings.slowestSystemDuration {
-			timings.slowestSystemDuration = duration
-			timings.slowestSystem = system
+	g.expireInstances()
+	for _, instance := range g.allInstances() {
+		instance.currentTick = g.currentTick
+		for _, system := range instance.systems {
+			systemStarted := time.Now()
+			system.Update()
+			duration := time.Since(systemStarted)
+			if duration > timings.slowestSystemDuration {
+				timings.slowestSystemDuration = duration
+				timings.slowestSystem = system
+			}
 		}
 	}
+	g.applyTransfers()
 	timings.systems = time.Since(systemsStarted)
 	syncStarted := time.Now()
-	for clientID := range g.clients {
-		g.syncClient(clientID)
+	for _, instance := range g.allInstances() {
+		for clientID := range instance.clients {
+			instance.syncClient(clientID)
+		}
 	}
 	timings.sync = time.Since(syncStarted)
 	eventsStarted := time.Now()
-	g.flushPendingClientEvents()
+	for _, instance := range g.allInstances() {
+		instance.flushPendingClientEvents()
+	}
 	timings.events = time.Since(eventsStarted)
 	return timings
 }
@@ -276,7 +315,13 @@ func (g *Game) RegisterBroadcaster(messageBroadcaster MessageBroadcaster) {
 }
 
 func (g *Game) RegisterSender(messageSender MessageSender) {
-	g.sendMessage = messageSender
+	g.transport = messageSender
+	g.sendMessage = func(clientID string, msg message.Message) {
+		if state := g.clients[clientID]; state != nil {
+			msg.StreamID = state.streamID
+		}
+		messageSender(clientID, msg)
+	}
 }
 
 func questCompletedEventId(questId string) string {
@@ -635,6 +680,31 @@ func (g *Game) handleRegister(clientID string, id model.EntityId, name string, p
 	g.stateMutex.Lock()
 	defer g.stateMutex.Unlock()
 
+	g.expireInstances()
+	if values := g.offlinePlayers[id]; values != nil {
+		for _, c := range values {
+			if location, ok := c.(*component.CMapLocation); ok && location.MapID != "overworld" && location.MapID != "" {
+				if destination := g.getInstance(location.MapID, false); destination != nil && destination != g {
+					destination.offlinePlayers[id] = values
+					delete(g.offlinePlayers, id)
+				}
+			}
+		}
+	}
+	for _, candidate := range g.allInstances() {
+		if _, active := candidate.clientIdToEntityId.GetKey(id); active {
+			g.sendMessage(clientID, message.NewRegistrationFailedMessage("this player is already active"))
+			return
+		}
+	}
+	for _, candidate := range g.allInstances() {
+		if candidate.offlinePlayers[id] != nil && candidate != g {
+			delete(g.clients, clientID)
+			g = candidate
+			break
+		}
+	}
+
 	if id == (model.EntityId{}) {
 		g.sendMessage(clientID, message.NewRegistrationFailedMessage("invalid player id"))
 		return
@@ -700,10 +770,14 @@ func (g *Game) handleRegister(clientID string, id model.EntityId, name string, p
 	g.componentManager.SetEntityComponents(id, components...)
 
 	g.clientIdToEntityId.Put(clientID, id)
+	g.abandonedAt = time.Time{}
 	state := g.clients[clientID]
 	hadViewerStream := state != nil
 	if state == nil {
 		state = newClientStreamState()
+		if g != g.root {
+			state.streamID = uuid.NewString()
+		}
 		g.clients[clientID] = state
 	}
 	// Re-send the visible snapshot after admission so private player components
@@ -712,13 +786,14 @@ func (g *Game) handleRegister(clientID string, id model.EntityId, name string, p
 
 	g.sendMessage(clientID, message.NewRegisteredMessage(id.String(), normalizedName))
 	if !hadViewerStream {
-		g.sendMessage(clientID, message.NewWorldMessage(g.world, g.tickInterval))
+		g.sendMessage(clientID, message.NewInstanceWorldMessage(g.world, g.tickInterval, g.instanceID))
 	}
 	g.syncClient(clientID)
 }
 
 func newClientStreamState() *clientStreamState {
 	return &clientStreamState{
+		streamID:     "",
 		loadedChunks: make(map[world.ChunkCoord]bool),
 		baseline:     make(map[component.ComponentId]map[model.EntityId]util.Json),
 	}
@@ -732,7 +807,7 @@ func (g *Game) HandleConnect(clientID string) {
 		return
 	}
 	g.clients[clientID] = newClientStreamState()
-	g.sendMessage(clientID, message.NewWorldMessage(g.world, g.tickInterval))
+	g.sendMessage(clientID, message.NewInstanceWorldMessage(g.world, g.tickInterval, g.instanceID))
 	g.syncClient(clientID)
 }
 
@@ -745,6 +820,7 @@ func (g *Game) RejectRegistration(clientID string, reason string) {
 func (g *Game) IsRegistered(clientID string) bool {
 	g.stateMutex.Lock()
 	defer g.stateMutex.Unlock()
+	g = g.clientInstance(clientID)
 	_, ok := g.clientIdToEntityId.Get(clientID)
 	return ok
 }
@@ -972,9 +1048,13 @@ func (g *Game) serializedComponentsSnapshot() map[component.ComponentId]map[mode
 	return result
 }
 
-func (g *Game) HandleMove(clientID string, x int, y int) {
+func (g *Game) HandleMove(clientID string, x int, y int, streamIDs ...string) {
 	g.stateMutex.Lock()
 	defer g.stateMutex.Unlock()
+	g = g.clientInstance(clientID)
+	if !g.acceptStream(clientID, streamIDs) {
+		return
+	}
 
 	entityId, ok := g.clientIdToEntityId.Get(clientID)
 	if !ok {
@@ -1000,6 +1080,7 @@ func (g *Game) HandleMove(clientID string, x int, y int) {
 func (g *Game) HandleLeave(clientID string) bool {
 	g.stateMutex.Lock()
 	defer g.stateMutex.Unlock()
+	g = g.clientInstance(clientID)
 
 	entityId, ok := g.clientIdToEntityId.Get(clientID)
 	if ok {
@@ -1013,16 +1094,24 @@ func (g *Game) HandleLeave(clientID string) bool {
 			// Clear session activity without serializing or performing storage I/O.
 			g.offlinePlayers[entityId] = component.IdleComponents(components, g.currentTick)
 		}
+		g.clearPlayerTargets(entityId)
 		g.componentManager.RemoveEntity(entityId)
 		g.clientIdToEntityId.Delete(clientID)
 	}
 	delete(g.clients, clientID)
+	if g.temporary && len(g.clients) == 0 {
+		g.abandonedAt = g.root.now()
+	}
 	return ok
 }
 
-func (g *Game) HandleChat(clientID string, chatMessage string) {
+func (g *Game) HandleChat(clientID string, chatMessage string, streamIDs ...string) {
 	g.stateMutex.Lock()
 	defer g.stateMutex.Unlock()
+	g = g.clientInstance(clientID)
+	if !g.acceptStream(clientID, streamIDs) {
+		return
+	}
 
 	entityId, ok := g.clientIdToEntityId.Get(clientID)
 	if !ok {
@@ -1036,9 +1125,13 @@ func (g *Game) HandleChat(clientID string, chatMessage string) {
 	g.EmitGameEvent(gameevent.NewChatSpoken(entityId, chatMessage))
 }
 
-func (g *Game) HandleInteract(clientID string, entityId model.EntityId, option component.InteractionOption) {
+func (g *Game) HandleInteract(clientID string, entityId model.EntityId, option component.InteractionOption, streamIDs ...string) {
 	g.stateMutex.Lock()
 	defer g.stateMutex.Unlock()
+	g = g.clientInstance(clientID)
+	if !g.acceptStream(clientID, streamIDs) {
+		return
+	}
 
 	if !g.entityVisibleToClient(clientID, entityId) {
 		return
@@ -1053,13 +1146,26 @@ func (g *Game) HandleInteract(clientID string, entityId model.EntityId, option c
 	if !optionAllowed {
 		return
 	}
-	if option == component.InteractionOptionTalk &&
+	if (option == component.InteractionOptionTalk || option == component.InteractionOptionRead) &&
 		g.componentManager.GetEntityComponent(component.ComponentIdConversation, entityId) == nil {
 		return
 	}
 
 	interactingEntityId, ok := g.clientIdToEntityId.Get(clientID)
 	if !ok {
+		return
+	}
+	if !g.interactionUnlocked(entityId) {
+		gate := g.componentManager.GetEntityComponent(component.ComponentIdRequiresDefeated, entityId).(*component.CRequiresDefeated)
+		name := "the guardian"
+		if c := g.componentManager.GetEntityComponent(component.ComponentIdMetadata, g.authoredIDs[gate.EntityID]); c != nil {
+			if metadata, ok := c.(*component.CMetadata).GetMetadata().(util.JObject); ok {
+				if value, ok := metadata["name"].(util.JString); ok {
+					name = string(value)
+				}
+			}
+		}
+		g.EmitGameEvent(gameevent.NewChatSpoken(interactingEntityId, "I need to defeat "+name+" first."))
 		return
 	}
 	// Set pathing component to path to the target entity
@@ -1089,6 +1195,9 @@ func (g *Game) entityVisibleToClient(clientID string, entityID model.EntityId) b
 }
 
 func (g *Game) LootEntityFor(playerEntityId model.EntityId, targetEntityId model.EntityId) {
+	if !g.interactionUnlocked(targetEntityId) {
+		return
+	}
 	if drop := g.componentManager.GetEntityComponent(component.ComponentIdDroppedItem, targetEntityId); drop != nil {
 		g.pickUpDroppedItem(playerEntityId, targetEntityId, drop.(*component.CDroppedItem))
 		return
@@ -1215,10 +1324,13 @@ func (g *Game) HandleConversationOption(
 	clientID string,
 	conversationId string,
 	nodeId string,
-	optionId string,
-) {
+	optionId string, streamIDs ...string) {
 	g.stateMutex.Lock()
 	defer g.stateMutex.Unlock()
+	g = g.clientInstance(clientID)
+	if !g.acceptStream(clientID, streamIDs) {
+		return
+	}
 
 	entityId, ok := g.clientIdToEntityId.Get(clientID)
 	if !ok {
@@ -1302,9 +1414,13 @@ func (g *Game) sendConversationNode(
 	}
 }
 
-func (g *Game) HandleEquip(clientID string, itemId model.ItemId) {
+func (g *Game) HandleEquip(clientID string, itemId model.ItemId, streamIDs ...string) {
 	g.stateMutex.Lock()
 	defer g.stateMutex.Unlock()
+	g = g.clientInstance(clientID)
+	if !g.acceptStream(clientID, streamIDs) {
+		return
+	}
 
 	entityId, ok := g.clientIdToEntityId.Get(clientID)
 	if !ok {
@@ -1344,9 +1460,13 @@ func (g *Game) HandleEquip(clientID string, itemId model.ItemId) {
 	g.restartCombatAfterWeaponChange(entityId, slot, combatStats)
 }
 
-func (g *Game) HandleUnequip(clientID string, slot model.EquipmentSlot) {
+func (g *Game) HandleUnequip(clientID string, slot model.EquipmentSlot, streamIDs ...string) {
 	g.stateMutex.Lock()
 	defer g.stateMutex.Unlock()
+	g = g.clientInstance(clientID)
+	if !g.acceptStream(clientID, streamIDs) {
+		return
+	}
 
 	entityId, ok := g.clientIdToEntityId.Get(clientID)
 	if !ok {
@@ -1398,6 +1518,9 @@ func (g *Game) restartCombatAfterWeaponChange(
 
 func (g *Game) getInteractionOptionsForEntity(entityId model.EntityId) []component.InteractionOption {
 	options := []component.InteractionOption{}
+	if g.componentManager.GetEntityComponent(component.ComponentIdPortal, entityId) != nil {
+		options = append(options, component.InteractionOptionTravel)
+	}
 	if g.componentManager.GetEntityComponent(component.ComponentIdBanker, entityId) != nil {
 		options = append(options, component.InteractionOptionBank)
 	}
@@ -1405,8 +1528,8 @@ func (g *Game) getInteractionOptionsForEntity(entityId model.EntityId) []compone
 		options = append(options, component.InteractionOptionTrade)
 	}
 
-	if g.componentManager.GetEntityComponent(component.ComponentIdConversation, entityId) != nil {
-		options = append(options, component.InteractionOptionTalk)
+	if c := g.componentManager.GetEntityComponent(component.ComponentIdConversation, entityId); c != nil {
+		options = append(options, c.(*component.CConversation).GetInteraction())
 	}
 
 	lootable := g.componentManager.GetEntityComponent(component.ComponentIdLootable, entityId)

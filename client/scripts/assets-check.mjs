@@ -36,6 +36,52 @@ try {
     const { default: World } = await import("/game/world/world.ts");
     const errors = [];
     const check = (ok, message) => { if (!ok) errors.push(message); };
+    const { default: EnvironmentLighting } = await import("/game/environmentLighting.ts");
+    const lightingScene = new THREE.Scene();
+    const lighting = new EnvironmentLighting(lightingScene);
+    const lantern = createModel("lantern");
+    lightingScene.add(lantern.root);
+    const removeSource = lighting.registerSource(lantern.getSocket("lightSource"));
+    const focus = new THREE.Vector3();
+    const camera = new THREE.PerspectiveCamera();
+    camera.position.set(0, 5, 5); camera.lookAt(focus);
+    lighting.setEnvironment("dungeon");
+    lighting.update(0.25, focus, camera);
+    const ambient = lightingScene.children.find(child => child.isAmbientLight);
+    const sun = lightingScene.children.find(child => child.isDirectionalLight);
+    const lamps = lightingScene.children.filter(child => child.isPointLight);
+    const noon = { ambient: ambient.intensity, sun: sun.intensity, lamp: lamps[0].intensity };
+    check(lightingScene.fog?.isFog && noon.sun === 0 && noon.ambient < 0.2 && noon.lamp > 0, "dungeon must be foggy and lamp-lit at noon");
+    lighting.update(0.75, focus, camera);
+    check(noon.ambient === ambient.intensity && noon.sun === sun.intensity && noon.lamp === lamps[0].intensity, "dungeon lighting followed the outdoor clock");
+    const originalNear = lightingScene.fog.near;
+    camera.position.set(0, 10, 10); camera.lookAt(focus);
+    lighting.update(0.75, focus, camera);
+    check(lightingScene.fog.near > originalNear && lightingScene.fog.far - lightingScene.fog.near === 11, "camera zoom swallowed player in fog");
+    lighting.setEnvironment("outdoor"); lighting.update(0.25, focus, camera);
+    check(lightingScene.fog === null && ambient.intensity === 1 && sun.intensity > 0 && lamps[0].intensity === 0, "dungeon environment leaked into overworld");
+    removeSource(); lantern.dispose();
+    lighting.setEnvironment("dungeon"); lighting.update(0.25, focus, camera);
+    check(lamps.every(light => light.intensity === 0), "unloaded lamps still emit light");
+    const { applyFogClipping } = await import("/game/fogVisibility.ts");
+    const { CSS2DRenderer, CSS2DObject } = await import("/node_modules/three/examples/jsm/renderers/CSS2DRenderer.js");
+    const clippingScene = new THREE.Scene();
+    const clippingCamera = new THREE.PerspectiveCamera(60, 1, 0.1, 100);
+    const distant = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial());
+    distant.position.z = -20;
+    const label = new CSS2DObject(document.createElement("div"));
+    label.element.textContent = "Hidden enemy";
+    distant.add(label); clippingScene.add(distant);
+    const clippingRenderer = new THREE.WebGLRenderer(); clippingRenderer.setSize(16, 16);
+    const labelRenderer = new CSS2DRenderer(); labelRenderer.setSize(16, 16);
+    for (const fog of [null, new THREE.Fog(0, 5, 10), null]) {
+      applyFogClipping(clippingCamera, fog);
+      clippingRenderer.render(clippingScene, clippingCamera);
+      labelRenderer.render(clippingScene, clippingCamera);
+      check(clippingRenderer.info.render.calls === (fog ? 0 : 1), "fog cutoff did not cull distant model draws or restore them");
+      check((label.element.style.display === "none") === Boolean(fog), "distant label leaked through fog or did not restore");
+    }
+    clippingRenderer.dispose(); distant.geometry.dispose(); distant.material.dispose();
     await prepareModelAssets();
     check(constructionClient.worker instanceof Worker, "construction did not run in a worker");
     const a = createModel("tree"), b = createModel("tree");
@@ -99,6 +145,19 @@ try {
       check(Math.abs(color.r / base.r - 1) <= 0.0451, "tile colour outside subtle variation range");
     }
     check(JSON.stringify(local.surfaces.walls) === JSON.stringify(remote.surfaces.walls), "worker wall placement mismatch");
+    const caveChunk = { ...flat, walls: Array.from({ length: 16 }, (_, i) => ({ id: `cave_${i}`, type: "cave", x: i % 4, y: Math.floor(i / 4) })) };
+    const caveLocal = construct({ kind: "chunk", chunk: caveChunk }).surfaces;
+    const caveRemote = (await constructionClient.run({ kind: "chunk", chunk: caveChunk })).surfaces;
+    check(serialize(caveLocal) === serialize(caveRemote), "cave geometry changed across worker transfer");
+    check(caveRemote.walls.length === 16 && caveRemote.wallGeometries.length <= 12, "cave walls exceeded mesh or geometry budget");
+    for (const [, geometry] of caveRemote.wallGeometries) {
+      const { position, normal, color } = geometry.attributes;
+      check(position.array.length === color.array.length, "cave lost its vertex colours");
+      check([position, normal, color].every(attribute => [...attribute.array].every(Number.isFinite)), "invalid cave geometry");
+      check(position.array.length / 9 < 300, "cave tile exceeded triangle budget");
+    }
+    const caveAgain = (await constructionClient.run({ kind: "chunk", chunk: caveChunk })).surfaces;
+    check(serialize(caveRemote) === serialize(caveAgain), "cave geometry changed on reload");
     // Duplicate vertices must agree across tile colors, water, and chunk seams.
     const normalsByPosition = new Map();
     for (let chunkY = 0; chunkY < 2; chunkY++) {

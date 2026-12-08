@@ -7,6 +7,7 @@ import Input from "../../input";
 import Camera from "../camera";
 import type { DeviceProfile, ViewportSize } from "../../responsive";
 import { wallMaterial, type WorldWall } from "../renderer/rendererWall";
+import { isPointWithinClipDepth } from "../fogVisibility";
 import {
   createTileHighlightGeometry,
   getTileHeight,
@@ -54,6 +55,7 @@ class World {
   private pointerTileValid = false;
   private disposed = false;
   private building = false;
+  private buildError = false;
   private dirty = new Set<string>();
   private completed = new Map<string, { visual: ChunkVisual; revision: number; surfaces: ChunkSurfaces }>();
 
@@ -69,6 +71,12 @@ class World {
     this.highlightMesh.visible = false;
     scene.add(this.highlightMesh);
   }
+
+  isReady() {
+    return !this.disposed && !this.buildError && this.chunks.size > 0 && !this.building && this.dirty.size === 0 && this.completed.size === 0;
+  }
+
+  hasBuildError() { return this.buildError; }
 
   applyChunkUpdate(update: ChunkUpdate) {
     this.pointerTileValid = false;
@@ -128,7 +136,7 @@ class World {
     this.pointerRaycaster.setFromCamera(this.pointerNdc, innerCamera);
     const hits = this.pointerRaycaster.intersectObjects([...this.chunks.values()].map((chunk) => chunk.terrainMesh), false);
     this.pointerTile = undefined;
-    if (hits.length > 0) {
+    if (hits.length > 0 && isPointWithinClipDepth(hits[0].point, innerCamera)) {
       const x = Math.floor(hits[0].point.x);
       const y = Math.floor(hits[0].point.z);
       const converted = this.globalToChunk(x, y);
@@ -245,7 +253,7 @@ class World {
         if (!this.disposed && this.chunks.get(key) === visual && visual.revision === revision && result.kind === "chunk") {
           this.completed.set(key, { visual, revision, surfaces: result.surfaces });
         }
-      }).catch(error => console.error("Chunk construction failed", error)).finally(() => {
+      }).catch(error => { this.buildError = true; console.error("Chunk construction failed", error); }).finally(() => {
         this.building = false;
         this.startNextBuild();
       });

@@ -18,9 +18,13 @@ func (g *Game) StartBankingFor(player, target model.EntityId) bool {
 	return true
 }
 
-func (g *Game) HandleBankClose(client string, target model.EntityId) {
+func (g *Game) HandleBankClose(client string, target model.EntityId, streamIDs ...string) {
 	g.stateMutex.Lock()
 	defer g.stateMutex.Unlock()
+	g = g.clientInstance(client)
+	if !g.acceptStream(client, streamIDs) {
+		return
+	}
 	player, ok := g.clientIdToEntityId.Get(client)
 	if !ok {
 		return
@@ -31,9 +35,13 @@ func (g *Game) HandleBankClose(client string, target model.EntityId) {
 	}
 }
 
-func (g *Game) HandleBankTransfer(client string, target model.EntityId, deposit bool, itemID model.ItemId, quantity int) {
+func (g *Game) HandleBankTransfer(client string, target model.EntityId, deposit bool, itemID model.ItemId, quantity int, streamIDs ...string) {
 	g.stateMutex.Lock()
 	defer g.stateMutex.Unlock()
+	g = g.clientInstance(client)
+	if !g.acceptStream(client, streamIDs) {
+		return
+	}
 	player, ok := g.clientIdToEntityId.Get(client)
 	if !ok {
 		return

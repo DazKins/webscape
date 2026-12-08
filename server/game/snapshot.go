@@ -26,8 +26,10 @@ func (g *Game) Snapshot() ([]byte, error) {
 	defer g.stateMutex.Unlock()
 	s := gameSnapshot{Version: 2, Players: map[string]map[string]component.SavedComponent{}}
 	add := func(id model.EntityId, c component.Component) error {
-		if g.guestPlayers[id] {
-			return nil
+		for _, instance := range g.allInstances() {
+			if instance.guestPlayers[id] {
+				return nil
+			}
 		}
 		saved, err := component.SaveComponent(c)
 		if err != nil {
@@ -43,20 +45,21 @@ func (g *Game) Snapshot() ([]byte, error) {
 		s.Players[key][string(c.GetId())] = saved
 		return nil
 	}
-	for id := range g.componentManager.GetComponent(component.ComponentIdPlayer) {
-		for _, entities := range g.componentManager.GetAllComponents() {
-			if c := entities[id]; c != nil {
+	for _, instance := range g.allInstances() {
+		g := instance
+		for id := range g.componentManager.GetComponent(component.ComponentIdPlayer) {
+			for _, c := range g.snapshotComponents(id, g.playerComponents(id)) {
 				if err := add(id, c); err != nil {
 					return nil, err
 				}
 			}
 		}
-	}
 
-	for id, components := range g.offlinePlayers {
-		for _, c := range components {
-			if err := add(id, c); err != nil {
-				return nil, err
+		for id, components := range g.offlinePlayers {
+			for _, c := range g.snapshotComponents(id, components) {
+				if err := add(id, c); err != nil {
+					return nil, err
+				}
 			}
 		}
 	}
@@ -85,4 +88,12 @@ func (g *Game) RestoreSnapshot(data []byte) error {
 	}
 	g.offlinePlayers = entities
 	return nil
+}
+
+func (g *Game) snapshotComponents(id model.EntityId, values []component.Component) []component.Component {
+	if !g.temporary {
+		return values
+	}
+	back := g.returnFor(id)
+	return setLocation(values, back.MapID, back.Position)
 }

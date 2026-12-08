@@ -5,9 +5,13 @@ import (
 	"webscape/server/game/model"
 )
 
-func (g *Game) HandleInventoryMove(clientID string, itemID model.ItemId, slot int, sequence uint64) {
+func (g *Game) HandleInventoryMove(clientID string, itemID model.ItemId, slot int, sequence uint64, streamIDs ...string) {
 	g.stateMutex.Lock()
 	defer g.stateMutex.Unlock()
+	g = g.clientInstance(clientID)
+	if !g.acceptStream(clientID, streamIDs) {
+		return
+	}
 	playerID, ok := g.clientIdToEntityId.Get(clientID)
 	if !ok {
 		return
