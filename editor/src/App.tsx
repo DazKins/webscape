@@ -74,7 +74,7 @@ type Selection =
   | null;
 
 const WALL_TYPES = ["stone", "wood", "cave"];
-const ENTITY_TYPES = ["tree", "fishingSpot", "door", "building", "chest", "rock", "human", "banker", "rat", "lantern", "bench", "tavernTable", "bookcase", "shopCounter", "archeryTarget", "fountain"];
+const ENTITY_TYPES = ["tree", "fishingSpot", "door", "building", "chest", "rock", "human", "banker", "rat", "lantern", "bench", "tavernTable", "bookcase", "shopCounter", "archeryTarget", "fountain", "sign", "caveEntrance", "fir", "maple", "palm", "crystal", "beacon", "bell", "marketStall"];
 
 function App() {
   const defaultWorld = createBlankWorld();
@@ -2258,14 +2258,15 @@ function createEntity(
     id = `${idType}_${String(nextNumber).padStart(3, "0")}`;
   }
 
+  const large = ["fountain", "caveEntrance", "beacon", "bell"].includes(type);
   const components: Record<string, unknown> = {
     position: { x, y },
     metadata: {
       name: id,
       type,
-      width: type === "fountain" ? 2 : 1,
-      height: type === "fountain" ? 2 : 1,
-      blocksMovement: type === "fishingSpot" || type === "fountain" ? true : blocksMovement,
+      width: large ? 2 : 1,
+      height: large ? 2 : 1,
+      blocksMovement: type === "fishingSpot" || large ? true : blocksMovement,
     },
     renderable: type === "door" ? { type, orientation: "north" } : { type },
   };

@@ -70,15 +70,19 @@ func TestMapLinksRejectInvalidReferences(t *testing.T) {
 	}
 }
 
-func TestHollowLanternRoomsAndInteractionsReachable(t *testing.T) {
+func TestDungeonRoomsAndInteractionsReachable(t *testing.T) {
 	root, err := LoadFromGameFolder("../../../game-project")
 	if err != nil {
 		t.Fatal(err)
 	}
-	w := root.Maps["old-mine"]
-	if w == nil {
-		t.Fatal("missing dungeon")
+	for id, w := range root.Maps {
+		if w.Environment == "dungeon" {
+			t.Run(id, func(t *testing.T) { checkDungeon(t, w) })
+		}
 	}
+}
+
+func checkDungeon(t *testing.T, w *World) {
 	visited := map[math.Vec2]bool{w.playerSpawn: true}
 	queue := []math.Vec2{w.playerSpawn}
 	dirs := []math.Vec2{{X: 1}, {X: -1}, {Y: 1}, {Y: -1}}

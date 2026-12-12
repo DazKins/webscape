@@ -1,7 +1,7 @@
 {
   "formatVersion": 2,
   "id": "streaming_checkpoint",
-  "displayName": "Streaming Checkpoint",
+  "displayName": "Eastgate Toll",
   "coordinate": {
     "x": 2,
     "y": 0
@@ -22,9 +22,9 @@
     "grass",
     "grass",
     "grass",
-    "grass",
-    "grass",
-    "grass",
+    "road",
+    "road",
+    "road",
     "grass",
     "grass",
     "grass",
@@ -54,10 +54,10 @@
     "grass",
     "grass",
     "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
+    "road",
+    "road",
+    "road",
+    "road",
     "grass",
     "grass",
     "grass",
@@ -75,8 +75,6 @@
     "stone",
     "stone",
     "stone",
-    "grass",
-    "grass",
     "grass",
     "grass",
     "grass",
@@ -88,8 +86,10 @@
     "grass",
     "grass",
     "grass",
-    "grass",
-    "grass",
+    "road",
+    "road",
+    "road",
+    "road",
     "grass",
     "grass",
     "grass",
@@ -107,7 +107,6 @@
     "stone",
     "stone",
     "stone",
-    "grass",
     "grass",
     "grass",
     "grass",
@@ -120,8 +119,9 @@
     "grass",
     "grass",
     "grass",
-    "grass",
-    "grass",
+    "road",
+    "road",
+    "road",
     "grass",
     "grass",
     "grass",
@@ -139,8 +139,6 @@
     "stone",
     "stone",
     "stone",
-    "grass",
-    "grass",
     "grass",
     "grass",
     "grass",
@@ -153,7 +151,9 @@
     "grass",
     "grass",
     "grass",
-    "grass",
+    "road",
+    "road",
+    "road",
     "grass",
     "grass",
     "grass",
@@ -171,30 +171,7 @@
     "stone",
     "stone",
     "stone",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
     "grass",
-    "grass",
-    "grass",
-    "grass",
     "stone",
     "stone",
     "stone",
@@ -203,21 +180,13 @@
     "stone",
     "stone",
     "stone",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
     "grass",
     "grass",
     "grass",
-    "grass",
-    "grass",
+    "road",
+    "road",
+    "road",
+    "road",
     "grass",
     "grass",
     "grass",
@@ -226,6 +195,14 @@
     "grass",
     "grass",
     "grass",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
     "grass",
     "stone",
     "stone",
@@ -238,6 +215,10 @@
     "grass",
     "grass",
     "grass",
+    "road",
+    "road",
+    "road",
+    "road",
     "grass",
     "grass",
     "grass",
@@ -246,11 +227,30 @@
     "grass",
     "grass",
     "grass",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
     "grass",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
     "grass",
     "grass",
     "grass",
     "grass",
+    "road",
+    "road",
+    "road",
     "grass",
     "grass",
     "grass",
@@ -267,22 +267,22 @@
     "stone",
     "stone",
     "stone",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
     "grass",
-    "dirt",
-    "dirt",
-    "dirt",
-    "dirt",
-    "dirt",
-    "dirt",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
     "dirt",
     "dirt",
     "dirt",
     "dirt",
+    "road",
+    "road",
+    "road",
     "dirt",
     "dirt",
     "grass",
@@ -299,23 +299,23 @@
     "stone",
     "stone",
     "stone",
-    "grass",
-    "grass",
-    "grass",
     "grass",
-    "grass",
-    "grass",
-    "dirt",
-    "dirt",
-    "dirt",
-    "dirt",
-    "dirt",
-    "dirt",
-    "dirt",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
     "dirt",
     "dirt",
     "dirt",
     "dirt",
+    "road",
+    "road",
+    "road",
+    "road",
     "dirt",
     "grass",
     "grass",
@@ -331,23 +331,23 @@
     "stone",
     "stone",
     "stone",
-    "grass",
-    "grass",
     "grass",
-    "grass",
-    "grass",
-    "grass",
-    "dirt",
-    "dirt",
-    "dirt",
-    "dirt",
-    "dirt",
-    "dirt",
-    "dirt",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
     "dirt",
     "dirt",
     "dirt",
     "dirt",
+    "road",
+    "road",
+    "road",
+    "road",
     "dirt",
     "grass",
     "grass",
@@ -363,23 +363,23 @@
     "stone",
     "stone",
     "stone",
-    "grass",
-    "grass",
     "grass",
-    "grass",
-    "grass",
-    "grass",
-    "dirt",
-    "dirt",
-    "dirt",
-    "dirt",
-    "dirt",
-    "dirt",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
     "dirt",
     "dirt",
     "dirt",
     "dirt",
     "dirt",
+    "road",
+    "road",
+    "road",
     "dirt",
     "grass",
     "grass",
@@ -395,23 +395,23 @@
     "stone",
     "stone",
     "stone",
-    "grass",
     "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "dirt",
-    "dirt",
-    "dirt",
-    "dirt",
-    "dirt",
-    "dirt",
-    "dirt",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
     "dirt",
     "dirt",
     "dirt",
     "dirt",
+    "road",
+    "road",
+    "road",
+    "road",
     "dirt",
     "grass",
     "grass",
@@ -433,10 +433,6 @@
     "grass",
     "grass",
     "grass",
-    "dirt",
-    "dirt",
-    "dirt",
-    "dirt",
     "dirt",
     "dirt",
     "dirt",
@@ -444,6 +440,10 @@
     "dirt",
     "dirt",
     "dirt",
+    "road",
+    "road",
+    "road",
+    "road",
     "dirt",
     "grass",
     "grass",
@@ -451,16 +451,14 @@
     "grass",
     "grass",
     "grass",
-    "stone",
     "stone",
     "stone",
     "stone",
     "stone",
-    "stone",
+    "road",
+    "road",
     "stone",
     "stone",
-    "grass",
-    "grass",
     "grass",
     "grass",
     "grass",
@@ -474,7 +472,9 @@
     "grass",
     "grass",
     "grass",
-    "grass",
+    "road",
+    "road",
+    "road",
     "grass",
     "grass",
     "grass",
@@ -487,14 +487,10 @@
     "stone",
     "stone",
     "stone",
-    "stone",
-    "stone",
-    "stone",
-    "stone",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
+    "road",
+    "road",
+    "road",
+    "road",
     "grass",
     "grass",
     "grass",
@@ -507,6 +503,10 @@
     "grass",
     "grass",
     "grass",
+    "road",
+    "road",
+    "road",
+    "road",
     "grass",
     "grass",
     "grass",
@@ -515,20 +515,16 @@
     "grass",
     "grass",
     "grass",
-    "stone",
-    "stone",
-    "stone",
-    "stone",
     "stone",
     "stone",
     "stone",
     "stone",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
+    "road",
+    "road",
+    "road",
+    "road",
+    "road",
+    "road",
     "grass",
     "grass",
     "grass",
@@ -539,6 +535,10 @@
     "grass",
     "grass",
     "grass",
+    "road",
+    "road",
+    "road",
+    "road",
     "grass",
     "grass",
     "grass",
@@ -547,21 +547,18 @@
     "grass",
     "grass",
     "grass",
-    "stone",
-    "stone",
-    "stone",
-    "stone",
     "stone",
     "stone",
     "stone",
     "stone",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
+    "road",
+    "road",
+    "road",
+    "road",
+    "road",
+    "road",
+    "road",
+    "road",
     "grass",
     "grass",
     "grass",
@@ -570,6 +567,9 @@
     "grass",
     "grass",
     "grass",
+    "road",
+    "road",
+    "road",
     "grass",
     "grass",
     "grass",
@@ -579,29 +579,29 @@
     "grass",
     "grass",
     "grass",
-    "stone",
     "stone",
     "stone",
     "stone",
     "stone",
     "stone",
     "stone",
-    "stone",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
+    "road",
+    "road",
+    "road",
+    "road",
+    "road",
+    "road",
+    "road",
+    "road",
     "grass",
     "grass",
     "grass",
     "grass",
     "grass",
+    "road",
+    "road",
+    "road",
+    "road",
     "grass",
     "grass",
     "grass",
@@ -615,38 +615,16 @@
     "stone",
     "stone",
     "stone",
-    "stone",
-    "stone",
-    "stone",
-    "stone",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
     "stone",
     "stone",
     "stone",
     "stone",
+    "road",
+    "road",
+    "road",
+    "road",
+    "road",
+    "road",
     "road",
     "road",
     "road",
@@ -711,11 +689,32 @@
     "road",
     "road",
     "road",
+    "road",
+    "road",
+    "road",
+    "road",
+    "road",
+    "road",
+    "road",
+    "road",
+    "road",
+    "road",
+    "road",
+    "road",
+    "road",
+    "road",
+    "road",
+    "road",
+    "road",
+    "road",
+    "road",
+    "road",
+    "road",
+    "road",
     "stone",
     "stone",
     "stone",
     "stone",
-    "grass",
     "grass",
     "grass",
     "grass",
@@ -727,8 +726,9 @@
     "grass",
     "grass",
     "grass",
-    "grass",
-    "grass",
+    "road",
+    "road",
+    "road",
     "grass",
     "grass",
     "grass",
@@ -747,8 +747,6 @@
     "stone",
     "stone",
     "stone",
-    "grass",
-    "grass",
     "grass",
     "grass",
     "grass",
@@ -760,7 +758,9 @@
     "grass",
     "grass",
     "grass",
-    "grass",
+    "road",
+    "road",
+    "road",
     "grass",
     "grass",
     "grass",
@@ -779,8 +779,6 @@
     "stone",
     "stone",
     "stone",
-    "grass",
-    "grass",
     "grass",
     "grass",
     "grass",
@@ -792,7 +790,9 @@
     "grass",
     "grass",
     "grass",
-    "grass",
+    "road",
+    "road",
+    "road",
     "grass",
     "grass",
     "grass",
@@ -822,9 +822,9 @@
     "grass",
     "grass",
     "grass",
-    "grass",
-    "grass",
-    "grass",
+    "road",
+    "road",
+    "road",
     "grass",
     "grass",
     "grass",
@@ -843,7 +843,6 @@
     "stone",
     "stone",
     "stone",
-    "grass",
     "grass",
     "grass",
     "grass",
@@ -855,8 +854,9 @@
     "grass",
     "grass",
     "grass",
-    "grass",
-    "grass",
+    "road",
+    "road",
+    "road",
     "grass",
     "grass",
     "grass",
@@ -875,8 +875,6 @@
     "stone",
     "stone",
     "stone",
-    "grass",
-    "grass",
     "grass",
     "grass",
     "grass",
@@ -888,7 +886,9 @@
     "grass",
     "grass",
     "grass",
-    "grass",
+    "road",
+    "road",
+    "road",
     "grass",
     "grass",
     "grass",
@@ -907,9 +907,6 @@
     "stone",
     "stone",
     "stone",
-    "grass",
-    "grass",
-    "grass",
     "grass",
     "grass",
     "grass",
@@ -921,6 +918,9 @@
     "grass",
     "grass",
     "grass",
+    "road",
+    "road",
+    "road",
     "grass",
     "grass",
     "grass",
@@ -950,9 +950,9 @@
     "grass",
     "grass",
     "grass",
-    "grass",
-    "grass",
-    "grass",
+    "road",
+    "road",
+    "road",
     "grass",
     "grass",
     "grass",
@@ -971,7 +971,6 @@
     "stone",
     "stone",
     "stone",
-    "grass",
     "grass",
     "grass",
     "grass",
@@ -983,8 +982,9 @@
     "grass",
     "grass",
     "grass",
-    "grass",
-    "grass",
+    "road",
+    "road",
+    "road",
     "grass",
     "grass",
     "grass",
@@ -1003,8 +1003,6 @@
     "stone",
     "stone",
     "stone",
-    "grass",
-    "grass",
     "grass",
     "grass",
     "grass",
@@ -1016,7 +1014,9 @@
     "grass",
     "grass",
     "grass",
-    "grass",
+    "road",
+    "road",
+    "road",
     "grass",
     "grass",
     "grass",
@@ -1198,14 +1198,14 @@
     3,
     3,
     3,
-    3,
-    3,
-    3,
-    3,
-    3,
-    2,
-    0,
-    0,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
     0,
     0,
     0,
@@ -1230,14 +1230,14 @@
     3,
     3,
     3,
-    3,
-    3,
-    3,
-    3,
-    3,
-    2,
-    0,
-    0,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
     0,
     0,
     0,
@@ -1262,14 +1262,14 @@
     3,
     3,
     3,
-    3,
-    3,
-    3,
-    3,
-    3,
-    2,
-    0,
-    0,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
     0,
     0,
     0,
@@ -1294,14 +1294,14 @@
     3,
     3,
     3,
-    3,
-    3,
-    3,
-    3,
-    3,
-    2,
-    0,
-    0,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
     0,
     0,
     0,
@@ -1326,14 +1326,14 @@
     3,
     3,
     3,
-    3,
-    3,
-    3,
-    3,
-    3,
-    2,
-    0,
-    0,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
     0,
     0,
     0,
@@ -1358,14 +1358,14 @@
     3,
     3,
     3,
-    3,
-    3,
-    3,
-    3,
-    3,
-    2,
-    0,
-    0,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
     0,
     0,
     0,
@@ -1390,14 +1390,14 @@
     3,
     3,
     3,
-    3,
-    3,
-    3,
-    3,
-    3,
-    2,
-    0,
-    0,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
     0,
     0,
     0,
@@ -1422,14 +1422,14 @@
     3,
     3,
     3,
-    3,
-    3,
-    3,
-    3,
-    3,
-    2,
-    0,
-    0,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
     0,
     0,
     0,
@@ -3108,6 +3108,168 @@
       "type": "stone",
       "x": 17,
       "y": 9
+    },
+    {
+      "id": "streaming_checkpoint_wall_5_5",
+      "type": "stone",
+      "x": 5,
+      "y": 5
+    },
+    {
+      "id": "streaming_checkpoint_wall_5_6",
+      "type": "stone",
+      "x": 5,
+      "y": 6
+    },
+    {
+      "id": "streaming_checkpoint_wall_5_7",
+      "type": "stone",
+      "x": 5,
+      "y": 7
+    },
+    {
+      "id": "streaming_checkpoint_wall_5_8",
+      "type": "stone",
+      "x": 5,
+      "y": 8
+    },
+    {
+      "id": "streaming_checkpoint_wall_5_9",
+      "type": "stone",
+      "x": 5,
+      "y": 9
+    },
+    {
+      "id": "streaming_checkpoint_wall_5_10",
+      "type": "stone",
+      "x": 5,
+      "y": 10
+    },
+    {
+      "id": "streaming_checkpoint_wall_5_11",
+      "type": "stone",
+      "x": 5,
+      "y": 11
+    },
+    {
+      "id": "streaming_checkpoint_wall_5_12",
+      "type": "stone",
+      "x": 5,
+      "y": 12
+    },
+    {
+      "id": "streaming_checkpoint_wall_6_5",
+      "type": "stone",
+      "x": 6,
+      "y": 5
+    },
+    {
+      "id": "streaming_checkpoint_wall_6_12",
+      "type": "stone",
+      "x": 6,
+      "y": 12
+    },
+    {
+      "id": "streaming_checkpoint_wall_7_5",
+      "type": "stone",
+      "x": 7,
+      "y": 5
+    },
+    {
+      "id": "streaming_checkpoint_wall_7_12",
+      "type": "stone",
+      "x": 7,
+      "y": 12
+    },
+    {
+      "id": "streaming_checkpoint_wall_8_5",
+      "type": "stone",
+      "x": 8,
+      "y": 5
+    },
+    {
+      "id": "streaming_checkpoint_wall_8_12",
+      "type": "stone",
+      "x": 8,
+      "y": 12
+    },
+    {
+      "id": "streaming_checkpoint_wall_9_5",
+      "type": "stone",
+      "x": 9,
+      "y": 5
+    },
+    {
+      "id": "streaming_checkpoint_wall_10_5",
+      "type": "stone",
+      "x": 10,
+      "y": 5
+    },
+    {
+      "id": "streaming_checkpoint_wall_10_12",
+      "type": "stone",
+      "x": 10,
+      "y": 12
+    },
+    {
+      "id": "streaming_checkpoint_wall_11_5",
+      "type": "stone",
+      "x": 11,
+      "y": 5
+    },
+    {
+      "id": "streaming_checkpoint_wall_11_12",
+      "type": "stone",
+      "x": 11,
+      "y": 12
+    },
+    {
+      "id": "streaming_checkpoint_wall_12_5",
+      "type": "stone",
+      "x": 12,
+      "y": 5
+    },
+    {
+      "id": "streaming_checkpoint_wall_12_6",
+      "type": "stone",
+      "x": 12,
+      "y": 6
+    },
+    {
+      "id": "streaming_checkpoint_wall_12_7",
+      "type": "stone",
+      "x": 12,
+      "y": 7
+    },
+    {
+      "id": "streaming_checkpoint_wall_12_8",
+      "type": "stone",
+      "x": 12,
+      "y": 8
+    },
+    {
+      "id": "streaming_checkpoint_wall_12_9",
+      "type": "stone",
+      "x": 12,
+      "y": 9
+    },
+    {
+      "id": "streaming_checkpoint_wall_12_10",
+      "type": "stone",
+      "x": 12,
+      "y": 10
+    },
+    {
+      "id": "streaming_checkpoint_wall_12_11",
+      "type": "stone",
+      "x": 12,
+      "y": 11
+    },
+    {
+      "id": "streaming_checkpoint_wall_12_12",
+      "type": "stone",
+      "x": 12,
+      "y": 12
     }
   ],
   "entities": [
@@ -3154,6 +3316,744 @@
         },
         "renderable": {
           "type": "rock"
+        }
+      }
+    },
+    {
+      "id": "streaming_checkpoint_lantern_11_18",
+      "components": {
+        "position": {
+          "x": 11,
+          "y": 18
+        },
+        "metadata": {
+          "name": "Lantern",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "lantern"
+        }
+      }
+    },
+    {
+      "id": "streaming_checkpoint_lantern_11_22",
+      "components": {
+        "position": {
+          "x": 11,
+          "y": 22
+        },
+        "metadata": {
+          "name": "Lantern",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "lantern"
+        }
+      }
+    },
+    {
+      "id": "streaming_checkpoint_lantern_21_18",
+      "components": {
+        "position": {
+          "x": 21,
+          "y": 18
+        },
+        "metadata": {
+          "name": "Lantern",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "lantern"
+        }
+      }
+    },
+    {
+      "id": "streaming_checkpoint_lantern_21_22",
+      "components": {
+        "position": {
+          "x": 21,
+          "y": 22
+        },
+        "metadata": {
+          "name": "Lantern",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "lantern"
+        }
+      }
+    },
+    {
+      "id": "streaming_checkpoint_marketStall_23_16",
+      "components": {
+        "position": {
+          "x": 23,
+          "y": 16
+        },
+        "metadata": {
+          "name": "Market stall",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "marketStall"
+        }
+      }
+    },
+    {
+      "id": "streaming_checkpoint_marketStall_26_16",
+      "components": {
+        "position": {
+          "x": 26,
+          "y": 16
+        },
+        "metadata": {
+          "name": "Market stall",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "marketStall"
+        }
+      }
+    },
+    {
+      "id": "streaming_checkpoint_bench_25_18",
+      "components": {
+        "position": {
+          "x": 25,
+          "y": 18
+        },
+        "metadata": {
+          "name": "Bench",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "bench"
+        }
+      }
+    },
+    {
+      "id": "dell",
+      "components": {
+        "position": {
+          "x": 23,
+          "y": 18
+        },
+        "metadata": {
+          "name": "Dell",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true,
+          "named": true,
+          "entityType": "npc"
+        },
+        "renderable": {
+          "type": "human"
+        },
+        "conversation": {
+          "conversationId": "dell"
+        },
+        "randomwalk": {
+          "walkTimer": 9,
+          "maxDistance": 1
+        }
+      }
+    },
+    {
+      "id": "streaming_checkpoint_door_9_12",
+      "components": {
+        "position": {
+          "x": 9,
+          "y": 12
+        },
+        "metadata": {
+          "name": "Door",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "door",
+          "orientation": "west"
+        },
+        "openable": {
+          "isOpen": false
+        }
+      }
+    },
+    {
+      "id": "streaming_checkpoint_bookcase_6_6",
+      "components": {
+        "position": {
+          "x": 6,
+          "y": 6
+        },
+        "metadata": {
+          "name": "Bookshelves",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "bookcase"
+        }
+      }
+    },
+    {
+      "id": "streaming_checkpoint_bookcase_7_6",
+      "components": {
+        "position": {
+          "x": 7,
+          "y": 6
+        },
+        "metadata": {
+          "name": "Bookshelves",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "bookcase"
+        }
+      }
+    },
+    {
+      "id": "streaming_checkpoint_shopCounter_8_9",
+      "components": {
+        "position": {
+          "x": 8,
+          "y": 9
+        },
+        "metadata": {
+          "name": "Counter",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "shopCounter"
+        }
+      }
+    },
+    {
+      "id": "streaming_checkpoint_shopCounter_9_9",
+      "components": {
+        "position": {
+          "x": 9,
+          "y": 9
+        },
+        "metadata": {
+          "name": "Counter",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "shopCounter"
+        }
+      }
+    },
+    {
+      "id": "streaming_checkpoint_chest_11_6",
+      "components": {
+        "position": {
+          "x": 11,
+          "y": 6
+        },
+        "metadata": {
+          "name": "Lost property",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "chest"
+        },
+        "lootable": {
+          "once": true,
+          "items": [
+            {
+              "definitionId": "apple",
+              "count": 2
+            },
+            {
+              "definitionId": "bread",
+              "count": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "streaming_checkpoint_rock_13_18",
+      "components": {
+        "position": {
+          "x": 13,
+          "y": 18
+        },
+        "metadata": {
+          "name": "Boulder",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "rock"
+        }
+      }
+    },
+    {
+      "id": "streaming_checkpoint_tree_4_14",
+      "components": {
+        "position": {
+          "x": 4,
+          "y": 14
+        },
+        "metadata": {
+          "name": "Tree",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "tree"
+        },
+        "woodcuttable": {
+          "maxDurability": 5,
+          "respawnTicks": 60,
+          "yield": {
+            "definitionId": "logs",
+            "count": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "streaming_checkpoint_maple_20_5",
+      "components": {
+        "position": {
+          "x": 20,
+          "y": 5
+        },
+        "metadata": {
+          "name": "Copper maple",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "maple"
+        }
+      }
+    },
+    {
+      "id": "streaming_checkpoint_rock_4_27",
+      "components": {
+        "position": {
+          "x": 4,
+          "y": 27
+        },
+        "metadata": {
+          "name": "Boulder",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "rock"
+        }
+      }
+    },
+    {
+      "id": "streaming_checkpoint_maple_25_13",
+      "components": {
+        "position": {
+          "x": 25,
+          "y": 13
+        },
+        "metadata": {
+          "name": "Copper maple",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "maple"
+        }
+      }
+    },
+    {
+      "id": "streaming_checkpoint_tree_24_5",
+      "components": {
+        "position": {
+          "x": 24,
+          "y": 5
+        },
+        "metadata": {
+          "name": "Tree",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "tree"
+        },
+        "woodcuttable": {
+          "maxDurability": 5,
+          "respawnTicks": 60,
+          "yield": {
+            "definitionId": "logs",
+            "count": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "streaming_checkpoint_tree_10_15",
+      "components": {
+        "position": {
+          "x": 10,
+          "y": 15
+        },
+        "metadata": {
+          "name": "Tree",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "tree"
+        },
+        "woodcuttable": {
+          "maxDurability": 5,
+          "respawnTicks": 60,
+          "yield": {
+            "definitionId": "logs",
+            "count": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "streaming_checkpoint_tree_26_27",
+      "components": {
+        "position": {
+          "x": 26,
+          "y": 27
+        },
+        "metadata": {
+          "name": "Tree",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "tree"
+        },
+        "woodcuttable": {
+          "maxDurability": 5,
+          "respawnTicks": 60,
+          "yield": {
+            "definitionId": "logs",
+            "count": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "streaming_checkpoint_tree_26_10",
+      "components": {
+        "position": {
+          "x": 26,
+          "y": 10
+        },
+        "metadata": {
+          "name": "Tree",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "tree"
+        },
+        "woodcuttable": {
+          "maxDurability": 5,
+          "respawnTicks": 60,
+          "yield": {
+            "definitionId": "logs",
+            "count": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "streaming_checkpoint_maple_22_29",
+      "components": {
+        "position": {
+          "x": 22,
+          "y": 29
+        },
+        "metadata": {
+          "name": "Copper maple",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "maple"
+        }
+      }
+    },
+    {
+      "id": "streaming_checkpoint_tree_23_30",
+      "components": {
+        "position": {
+          "x": 23,
+          "y": 30
+        },
+        "metadata": {
+          "name": "Tree",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "tree"
+        },
+        "woodcuttable": {
+          "maxDurability": 5,
+          "respawnTicks": 60,
+          "yield": {
+            "definitionId": "logs",
+            "count": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "streaming_checkpoint_tree_15_15",
+      "components": {
+        "position": {
+          "x": 15,
+          "y": 15
+        },
+        "metadata": {
+          "name": "Tree",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "tree"
+        },
+        "woodcuttable": {
+          "maxDurability": 5,
+          "respawnTicks": 60,
+          "yield": {
+            "definitionId": "logs",
+            "count": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "streaming_checkpoint_rock_7_23",
+      "components": {
+        "position": {
+          "x": 7,
+          "y": 23
+        },
+        "metadata": {
+          "name": "Boulder",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "rock"
+        }
+      }
+    },
+    {
+      "id": "streaming_checkpoint_rock_27_22",
+      "components": {
+        "position": {
+          "x": 27,
+          "y": 22
+        },
+        "metadata": {
+          "name": "Boulder",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "rock"
+        }
+      }
+    },
+    {
+      "id": "streaming_checkpoint_rock_22_13",
+      "components": {
+        "position": {
+          "x": 22,
+          "y": 13
+        },
+        "metadata": {
+          "name": "Boulder",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "rock"
+        }
+      }
+    },
+    {
+      "id": "streaming_checkpoint_maple_24_25",
+      "components": {
+        "position": {
+          "x": 24,
+          "y": 25
+        },
+        "metadata": {
+          "name": "Copper maple",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "maple"
+        }
+      }
+    },
+    {
+      "id": "streaming_checkpoint_tree_27_8",
+      "components": {
+        "position": {
+          "x": 27,
+          "y": 8
+        },
+        "metadata": {
+          "name": "Tree",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "tree"
+        },
+        "woodcuttable": {
+          "maxDurability": 5,
+          "respawnTicks": 60,
+          "yield": {
+            "definitionId": "logs",
+            "count": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "streaming_checkpoint_maple_7_26",
+      "components": {
+        "position": {
+          "x": 7,
+          "y": 26
+        },
+        "metadata": {
+          "name": "Copper maple",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "maple"
+        }
+      }
+    },
+    {
+      "id": "streaming_checkpoint_rock_11_26",
+      "components": {
+        "position": {
+          "x": 11,
+          "y": 26
+        },
+        "metadata": {
+          "name": "Boulder",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "rock"
+        }
+      }
+    },
+    {
+      "id": "streaming_checkpoint_maple_21_15",
+      "components": {
+        "position": {
+          "x": 21,
+          "y": 15
+        },
+        "metadata": {
+          "name": "Copper maple",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "maple"
+        }
+      }
+    },
+    {
+      "id": "streaming_checkpoint_rock_7_29",
+      "components": {
+        "position": {
+          "x": 7,
+          "y": 29
+        },
+        "metadata": {
+          "name": "Boulder",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "rock"
+        }
+      }
+    },
+    {
+      "id": "streaming_checkpoint_maple_6_3",
+      "components": {
+        "position": {
+          "x": 6,
+          "y": 3
+        },
+        "metadata": {
+          "name": "Copper maple",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "maple"
         }
       }
     }

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import WorldMap from "./worldMap";
 import type Game from "../../game/game";
 import type { ChunkLoad } from "../../game/world/world";
 import styles from "./minimap.module.css";
@@ -11,6 +12,7 @@ const TILE_SCALE = 4;
 const inks: Record<string, string> = {
   grass: "#728450", grassShort: "#849258", grassLong: "#576e44", stone: "#aba28b",
   dirt: "#986f50", road: "#ddc391", water: "#427982",
+  snow: "#d8e3de", shale: "#747e88", clay: "#c97e55", sand: "#e5c58c", meadow: "#c4b463", planks: "#cc915d",
 };
 
 export default function Minimap({ game }: { game: Game }) {
@@ -73,6 +75,18 @@ export default function Minimap({ game }: { game: Game }) {
             terrainImages.set(data, terrainImage);
           }
           context.drawImage(terrainImage, x, y, world.chunkSize.x, world.chunkSize.y);
+        }
+        const target = game.waypoint;
+        if (target && target.mapId === world.atlas[0]?.id) {
+          const dx = target.x + 0.5 - focus.x, dy = target.y + 0.5 - focus.z;
+          const clamp = Math.min(1, (radius - 2) / Math.max(1, Math.hypot(dx, dy)));
+          context.translate(focus.x + dx * clamp, focus.z + dy * clamp);
+          context.rotate(Math.PI / 4 - rotation);
+          context.fillStyle = "#ffbb40";
+          context.strokeStyle = "#492517";
+          context.lineWidth = 0.4;
+          context.fillRect(-1, -1, 2, 2);
+          context.strokeRect(-1, -1, 2, 2);
         }
       }
       context.restore();
@@ -155,6 +169,7 @@ export default function Minimap({ game }: { game: Game }) {
       />
       {location && <div className={styles.location}>{location}</div>}
       <DayCycleIndicator game={game} />
+      <WorldMap game={game} />
     </div>
   );
 }

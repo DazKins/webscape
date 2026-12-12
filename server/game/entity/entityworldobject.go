@@ -363,7 +363,7 @@ func createCombatStatsComponent(
 	attackSpeedTicks, _ := numberToInt(raw["attackSpeedTicks"])
 	critChance, _ := numberToFloat(raw["critChance"])
 	critMultiplier, _ := numberToFloat(raw["critMultiplier"])
-	return component.NewCCombatStats(
+	stats := component.NewCCombatStats(
 		minDamage,
 		maxDamage,
 		accuracy,
@@ -374,6 +374,11 @@ func createCombatStatsComponent(
 		attackRange,
 		attackSpeedTicks,
 	)
+	// Authored numeric overrides tune the encounter, while the equipped
+	// weapon still determines the attack animation and projectile timing.
+	profile := component.CalculateCombatStats(baseStats, equipped)
+	stats.SetAttackProfile(profile.GetAttackMethod(), profile.GetWindUpTicks(), profile.GetTravelTicks(), profile.GetProjectileType())
+	return stats
 }
 
 func jsonToUtil(value any) util.Json {

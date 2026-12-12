@@ -94,7 +94,7 @@ components:
 
     TerrainType:
       type: string
-      description: Freeform tile terrain identifier. Built-in appearances are `grass` (short grass), `grassShort`, `grassLong`, `stone`, `dirt`, `road`, and `water`. Grass length and scattered stones are cosmetic and do not change movement.
+      description: Freeform tile terrain identifier. Built-in appearances are `grass` (short grass), `grassShort`, `grassLong`, `stone`, `dirt`, `road`, `snow`, `shale`, `clay`, `sand`, `meadow`, `planks`, and `water`. Grass length and scattered stones are cosmetic and do not change movement.
 
     WorldEntity:
       type: object
@@ -269,7 +269,7 @@ components:
       properties:
         type:
           type: string
-          description: Renderer type, such as `door`, `chest`, or `human`. Village scenery supports `lantern`, `bench`, `tavernTable`, `bookcase`, `shopCounter`, `archeryTarget`, and `fountain`; author a 2 by 2 metadata footprint for the fountain.
+          description: Renderer type, such as `door`, `chest`, or `human`. Village scenery supports `lantern`, `bench`, `tavernTable`, `bookcase`, `shopCounter`, `archeryTarget`, `fir`, `maple`, `palm`, `crystal`, `marketStall` and `sign`. Use a 2 by 2 metadata footprint for `fountain`, `caveEntrance`, `beacon` and `bell`.
         orientation:
           type: string
           enum:

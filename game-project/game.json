@@ -18,10 +18,12 @@
     "conversations": [
       "conversations/new_conversation.json",
       "conversations/willowbrook.json",
-      "conversations/old-mine.json"
+      "conversations/old-mine.json",
+      "conversations/roads.json"
     ],
     "quests": [
-      "quests/first_errand.json"
+      "quests/first_errand.json",
+      "quests/roads.json"
     ]
   },
   "maps": {
@@ -34,7 +36,27 @@
         "chunks/east_meadow.json",
         "chunks/streaming_checkpoint.json",
         "chunks/far_plaza.json",
-        "chunks/lantern_ridge.json"
+        "chunks/lantern_ridge.json",
+        "chunks/amberfold.json",
+        "chunks/honeybank.json",
+        "chunks/foxtrail.json",
+        "chunks/mirror_lake.json",
+        "chunks/frostwick.json",
+        "chunks/bell_pass.json",
+        "chunks/white_spine.json",
+        "chunks/kilns.json",
+        "chunks/prism_field.json",
+        "chunks/saffron_cut.json",
+        "chunks/cinderstep.json",
+        "chunks/willow_fen.json",
+        "chunks/reed_delta.json",
+        "chunks/saltmere.json",
+        "chunks/shell_strand.json",
+        "chunks/red_bluffs.json",
+        "chunks/redwatch.json",
+        "chunks/oyster_beds.json",
+        "chunks/beacon_isle.json",
+        "chunks/choir_reef.json"
       ]
     },
     "old-mine": {
@@ -43,6 +65,30 @@
       "chunks": [
         "maps/old-mine/workings.json",
         "maps/old-mine/depths.json"
+      ]
+    },
+    "bell-vaults": {
+      "displayName": "Bell Vaults",
+      "environment": "dungeon",
+      "chunks": [
+        "maps/bell-vaults/vestry.json",
+        "maps/bell-vaults/belfry.json"
+      ]
+    },
+    "glassworks": {
+      "displayName": "Glassworks",
+      "environment": "dungeon",
+      "chunks": [
+        "maps/glassworks/annealing.json",
+        "maps/glassworks/mirrors.json"
+      ]
+    },
+    "drowned-choir": {
+      "displayName": "Drowned Choir",
+      "environment": "dungeon",
+      "chunks": [
+        "maps/drowned-choir/cistern.json",
+        "maps/drowned-choir/sanctum.json"
       ]
     }
   }

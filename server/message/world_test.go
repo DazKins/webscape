@@ -102,3 +102,58 @@ func TestWorldMessageAdvertisesTickInterval(t *testing.T) {
 		t.Fatalf("day cycle settings = %+v", payload.Data.DayCycle)
 	}
 }
+
+func TestAtlasCoversSurfaceAndCurrentDungeon(t *testing.T) {
+	root, err := world.LoadFromGameFolder("../../game-project")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for id, w := range root.Maps {
+		t.Run(id, func(t *testing.T) {
+			var payload struct {
+				Data struct {
+					Atlas []atlasMap `json:"atlas"`
+				} `json:"data"`
+			}
+			msg := NewInstanceWorldMessage(w, 500*time.Millisecond, "instance")
+			if err := json.Unmarshal([]byte(msg.Marshal()), &payload); err != nil {
+				t.Fatal(err)
+			}
+			charts := payload.Data.Atlas
+			expected := 1
+			if w != root {
+				expected++
+			}
+			if len(charts) != expected || charts[0].ID != id || charts[expected-1].ID != "overworld" {
+				t.Fatal("expected the current map first and the overworld last")
+			}
+			for _, chart := range charts {
+				area := root.Maps[chart.ID]
+				chunks := area.GetChunks()
+				if len(chart.Regions) != len(chunks) {
+					t.Fatal("atlas omitted a region outside the streaming radius")
+				}
+				for i, region := range chart.Regions {
+					c := chunks[i]
+					if region.Name != c.DisplayName || region.ChunkCoord != c.Coordinate || len(region.Pixels) != len(c.Terrain) {
+						t.Errorf("invalid map image for %s", c.Id)
+					}
+				}
+				for _, point := range chart.Landmarks {
+					coord, _ := area.GlobalToChunk(point.X, point.Y)
+					if !area.HasChunk(coord) || point.Name == "" {
+						t.Errorf("invalid landmark %+v", point)
+					}
+				}
+			}
+			if w != root {
+				for _, point := range charts[1].Landmarks {
+					if point.Kind == "gate" && point.Destination == id {
+						return
+					}
+				}
+				t.Error("missing overworld entrance")
+			}
+		})
+	}
+}

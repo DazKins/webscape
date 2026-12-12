@@ -7,6 +7,7 @@ import (
 )
 
 type worldData struct {
+	Atlas          []atlasMap       `json:"atlas"`
 	MapID          string           `json:"mapId"`
 	DisplayName    string           `json:"displayName"`
 	Environment    string           `json:"environment"`
@@ -68,6 +69,7 @@ func NewWorldMessage(world *world.World, intervals ...time.Duration) Message {
 	return newMessage(
 		MessageTypeWorld,
 		worldData{
+			Atlas:          worldAtlas(world),
 			Environment:    world.Environment,
 			TickIntervalMs: interval.Milliseconds(),
 			DayCycle:       dayCycleData{DayTicks: gametime.DayTicks, CycleTicks: gametime.CycleTicks},

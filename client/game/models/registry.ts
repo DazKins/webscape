@@ -1,3 +1,4 @@
+import { frontierModels } from "./definitions/frontier";
 import { createSignModel } from "./definitions/sign";
 import { createCaveEntranceModel } from "./definitions/caveEntrance";
 import { AssetCache } from "./assetCache";
@@ -33,6 +34,7 @@ import {
 } from "./definitions/items";
 
 export const modelRegistry = {
+  ...frontierModels,
   sign: createSignModel,
   caveEntrance: createCaveEntranceModel,
   lantern: createLanternModel,

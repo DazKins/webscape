@@ -22,6 +22,8 @@ reapplies newer requests; stack quantities and merging await server confirmation
 Disconnect clears pending moves and resets the sequence. Acknowledgements live in
 connection state, not ECS components or player saves.
 
+The `world.atlas` field contains a public chart for the current map followed by the overworld when underground. A region has a chunk coordinate, display name and a row-major string of palette characters, one per tile. The palette lives in `server/message/atlas.go` and `client/game/world/atlas.ts`. Landmark coordinates mark authored locations, so a wandering shopkeeper can move a few tiles from the symbol. Live entities, loot and interaction state still use interest-filtered updates. Waypoints stay on the client.
+
 The initial `world` metadata includes `dayCycle: { dayTicks: 1200, cycleTicks: 2400 }` and `tickIntervalMs`. Clients derive the global day/night phase and countdown from confirmed `gameUpdate.serverTick` values. Sky, lighting, and the minimap dial interpolate only within the current tick and stop before the next unconfirmed tick if updates stall. No client clock can advance authoritative game time.
 
 One-shot occurrences use the server's typed domain-event dispatcher instead. Registered subscribers can independently advance quests or project a safe event DTO to interested clients. Client events are sent after that tick's state deltas, so rendering reacts to the latest authoritative state. Chat bubbles, hit splats, and transient combat animations are client-owned effects. Ongoing fishing and woodcutting animations are selected from their replicated phase and phase-start tick.

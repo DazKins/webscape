@@ -1,0 +1,1388 @@
+{
+  "formatVersion": 1,
+  "id": "roads_conversations",
+  "displayName": "The outer roads",
+  "conversations": [
+    {
+      "id": "goldie",
+      "startNodeId": "start",
+      "nodes": [
+        {
+          "id": "start",
+          "messages": [
+            {
+              "text": "I take my pay in apple cores. Plant one every time you borrow shade from a tree."
+            }
+          ],
+          "options": [
+            {
+              "id": "orchard",
+              "text": "Where did the orchard come from?",
+              "nextNodeId": "orchard"
+            },
+            {
+              "id": "trade",
+              "text": "What do you stock?",
+              "nextNodeId": "trade"
+            }
+          ]
+        },
+        {
+          "id": "orchard",
+          "messages": [
+            {
+              "text": "From a single crate marked FRAGILE. We handled it terribly."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        },
+        {
+          "id": "trade",
+          "messages": [
+            {
+              "text": "Apples, axes and good dry logs. Use Trade when you’re ready."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        }
+      ]
+    },
+    {
+      "id": "hester",
+      "startNodeId": "start",
+      "nodes": [
+        {
+          "id": "start",
+          "messages": [
+            {
+              "text": "Every bell in the valley was cast in the same pit. This one calls us in for supper. Frostwick’s used to warn of avalanches."
+            }
+          ],
+          "options": [
+            {
+              "id": "bell",
+              "text": "Used to?",
+              "nextNodeId": "bell"
+            },
+            {
+              "id": "pass",
+              "text": "How do I get there?",
+              "nextNodeId": "pass"
+            }
+          ]
+        },
+        {
+          "id": "bell",
+          "messages": [
+            {
+              "text": "It rang for nine days after the last slide. On the tenth, the bell keeper walked into the mountain with a hammer."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        },
+        {
+          "id": "pass",
+          "messages": [
+            {
+              "text": "North through the apiary to the frozen lake, then east to Frostwick. Pack something warm."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        }
+      ]
+    },
+    {
+      "id": "otto",
+      "startNodeId": "start",
+      "nodes": [
+        {
+          "id": "start",
+          "messages": [
+            {
+              "text": "The pie judges are still deliberating. Four days now. I think they’ve spotted a loophole in the refills rule."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        }
+      ]
+    },
+    {
+      "id": "pella",
+      "startNodeId": "start",
+      "nodes": [
+        {
+          "id": "start",
+          "messages": [
+            {
+              "text": "I wrap apples in old letters. Sold a love note back to its author this morning, thirty years late."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        }
+      ]
+    },
+    {
+      "id": "amberfold_sign_18_14",
+      "startNodeId": "start",
+      "nodes": [
+        {
+          "id": "start",
+          "messages": [
+            {
+              "text": "North · Honeybank and the lake. East · Willowbrook via Willow Wood. South · the wetlands."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        }
+      ]
+    },
+    {
+      "id": "iva",
+      "startNodeId": "start",
+      "nodes": [
+        {
+          "id": "start",
+          "messages": [
+            {
+              "text": "The bees keep drifting north. I followed them to the lake once. Little golden feet skiing across the ice."
+            }
+          ],
+          "options": [
+            {
+              "id": "winter",
+              "text": "Do they survive the cold?",
+              "nextNodeId": "winter"
+            },
+            {
+              "id": "honey",
+              "text": "Can I buy some honey?",
+              "nextNodeId": "honey"
+            }
+          ]
+        },
+        {
+          "id": "winter",
+          "messages": [
+            {
+              "text": "There’s a warm spring under the fishing hut. They sleep in the rafters all winter."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        },
+        {
+          "id": "honey",
+          "messages": [
+            {
+              "text": "Already sold the whole harvest to Otto in Amberfold. Ask him for a slice of pie."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        }
+      ]
+    },
+    {
+      "id": "foxtrail_sign_14_13",
+      "startNodeId": "start",
+      "nodes": [
+        {
+          "id": "start",
+          "messages": [
+            {
+              "text": "Follow the silver firs north to Frostwick. Keep clear of the poachers on the eastern ledge."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        }
+      ]
+    },
+    {
+      "id": "nils",
+      "startNodeId": "start",
+      "nodes": [
+        {
+          "id": "start",
+          "messages": [
+            {
+              "text": "See the white lines under the water? Old roads. My grandmother delivered the post down there."
+            }
+          ],
+          "options": [
+            {
+              "id": "letters",
+              "text": "What happened to the letters?",
+              "nextNodeId": "letters"
+            },
+            {
+              "id": "fish",
+              "text": "What bites here?",
+              "nextNodeId": "fish"
+            }
+          ]
+        },
+        {
+          "id": "letters",
+          "messages": [
+            {
+              "text": "Still dry, I hope. She sealed the bags with candle wax."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        },
+        {
+          "id": "fish",
+          "messages": [
+            {
+              "text": "Fish take the bait right off the little jetty. Stand by the ripples with a rod."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        }
+      ]
+    },
+    {
+      "id": "voss",
+      "startNodeId": "start",
+      "nodes": [
+        {
+          "id": "start",
+          "messages": [
+            {
+              "text": "Three rules on the pass. Dry socks. Spare string. Never sneeze under a snow shelf."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        }
+      ]
+    },
+    {
+      "id": "tove",
+      "startNodeId": "start",
+      "nodes": [
+        {
+          "id": "start",
+          "messages": [
+            {
+              "text": "I cut the bell rope. Look at my hands. The rope was moving so fast it took my mittens clean off."
+            }
+          ],
+          "options": [
+            {
+              "id": "rope",
+              "text": "Why cut it?",
+              "nextNodeId": "rope"
+            },
+            {
+              "id": "crypt",
+              "text": "Where’s the old bell?",
+              "nextNodeId": "crypt"
+            }
+          ]
+        },
+        {
+          "id": "rope",
+          "messages": [
+            {
+              "text": "The echoes were calling down more snow. We hung this little bell in its place."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        },
+        {
+          "id": "crypt",
+          "messages": [
+            {
+              "text": "East along the road. In the vaults you’ll find my brother Edric. He’s made a religion out of keeping the place quiet."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        }
+      ]
+    },
+    {
+      "id": "alba",
+      "startNodeId": "start",
+      "nodes": [
+        {
+          "id": "start",
+          "messages": [
+            {
+              "text": "I collect sounds. The loudest one I ever heard was a room full of people waiting for the roof to fall."
+            }
+          ],
+          "options": [
+            {
+              "id": "snow",
+              "text": "Did it fall?",
+              "nextNodeId": "snow"
+            },
+            {
+              "id": "route",
+              "text": "Where does this road go?",
+              "nextNodeId": "route"
+            }
+          ]
+        },
+        {
+          "id": "snow",
+          "messages": [
+            {
+              "text": "No. Eventually a baby hiccupped and everyone remembered to breathe."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        },
+        {
+          "id": "route",
+          "messages": [
+            {
+              "text": "East to the Bell Vaults. West to Mirror Lake. South through Foxfire Pass to Willow Wood."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        }
+      ]
+    },
+    {
+      "id": "bell_pass_sign_14_13",
+      "startNodeId": "start",
+      "nodes": [
+        {
+          "id": "start",
+          "messages": [
+            {
+              "text": "The Bell Vaults · Retreat through the entrance at any time. Edric holds the key to the reliquary and the high exit."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        }
+      ]
+    },
+    {
+      "id": "rusk",
+      "startNodeId": "start",
+      "nodes": [
+        {
+          "id": "start",
+          "messages": [
+            {
+              "text": "Don’t try to climb down to Lantern Ridge. The south face is a sheer drop. Turn west and take the bank road instead."
+            }
+          ],
+          "options": [
+            {
+              "id": "smoke",
+              "text": "Who keeps this fire going?",
+              "nextNodeId": "smoke"
+            }
+          ]
+        },
+        {
+          "id": "smoke",
+          "messages": [
+            {
+              "text": "Me. On clear nights I can see the light in Saltmere. Sometimes I cover mine with a pan and they wink back."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        }
+      ]
+    },
+    {
+      "id": "kilns_sign_14_14",
+      "startNodeId": "start",
+      "nodes": [
+        {
+          "id": "start",
+          "messages": [
+            {
+              "text": "The Glassworks · The fire went out years ago. The mirrors are still hot. Defeat Vesra to unseal her workshop chest and the freight tunnel."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        }
+      ]
+    },
+    {
+      "id": "joss",
+      "startNodeId": "start",
+      "nodes": [
+        {
+          "id": "start",
+          "messages": [
+            {
+              "text": "Every stone here sings a different note if you tap it. Listen to that little blue one. Flat again."
+            }
+          ],
+          "options": [
+            {
+              "id": "tune",
+              "text": "Can you tune a stone?",
+              "nextNodeId": "tune"
+            },
+            {
+              "id": "kilns",
+              "text": "Where are these cut?",
+              "nextNodeId": "kilns"
+            }
+          ]
+        },
+        {
+          "id": "tune",
+          "messages": [
+            {
+              "text": "Yes. Takes a file, about fifty years, and two very patient hands."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        },
+        {
+          "id": "kilns",
+          "messages": [
+            {
+              "text": "West, in the Glassworks. Vesra took all the mirrors down there. Now she’s got an army of just herself."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        }
+      ]
+    },
+    {
+      "id": "rami",
+      "startNodeId": "start",
+      "nodes": [
+        {
+          "id": "start",
+          "messages": [
+            {
+              "text": "A thirsty man once paid me six coins for a cup of this water. I’ve felt awful ever since. There’s a spring behind every second rock."
+            }
+          ],
+          "options": [
+            {
+              "id": "road",
+              "text": "Where does the caravan stop?",
+              "nextNodeId": "road"
+            },
+            {
+              "id": "water",
+              "text": "Is it safe to drink?",
+              "nextNodeId": "water"
+            }
+          ]
+        },
+        {
+          "id": "road",
+          "messages": [
+            {
+              "text": "Head south for the tollhouse or east for Cinderstep. Take the northern road if you need glass."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        },
+        {
+          "id": "water",
+          "messages": [
+            {
+              "text": "Perfectly. Watch your teeth, though. The sand gets in everything."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        }
+      ]
+    },
+    {
+      "id": "farah",
+      "startNodeId": "start",
+      "nodes": [
+        {
+          "id": "start",
+          "messages": [
+            {
+              "text": "Hold a blade up to the light before you buy it. A dark streak near the edge means it cooled too fast."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        }
+      ]
+    },
+    {
+      "id": "dima",
+      "startNodeId": "start",
+      "nodes": [
+        {
+          "id": "start",
+          "messages": [
+            {
+              "text": "I grind lenses. One day I’ll make a pair powerful enough to see what my brother spends his wages on."
+            }
+          ],
+          "options": [
+            {
+              "id": "beacon",
+              "text": "Do you make beacon lenses?",
+              "nextNodeId": "beacon"
+            },
+            {
+              "id": "vesra",
+              "text": "Did you know Vesra?",
+              "nextNodeId": "vesra"
+            }
+          ]
+        },
+        {
+          "id": "beacon",
+          "messages": [
+            {
+              "text": "Yes. Each has a small flaw, like a thumbprint. Rusk’s casts a little fork of light to the left."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        },
+        {
+          "id": "vesra",
+          "messages": [
+            {
+              "text": "She taught me to polish glass. Then she started answering questions I’d only asked my reflection."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        }
+      ]
+    },
+    {
+      "id": "emil",
+      "startNodeId": "start",
+      "nodes": [
+        {
+          "id": "start",
+          "messages": [
+            {
+              "text": "The monastery kept a record of every grain of sand given to the glassmakers. I’m still working through the first page."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        }
+      ]
+    },
+    {
+      "id": "shirin",
+      "startNodeId": "start",
+      "nodes": [
+        {
+          "id": "start",
+          "messages": [
+            {
+              "text": "The kilnmaster paid us in glass coins. Beautiful in the morning sun. A terrible thing to sit on."
+            }
+          ],
+          "options": [
+            {
+              "id": "foundry",
+              "text": "How do I find the Glassworks?",
+              "nextNodeId": "foundry"
+            },
+            {
+              "id": "stall",
+              "text": "What can I buy?",
+              "nextNodeId": "stall"
+            }
+          ]
+        },
+        {
+          "id": "foundry",
+          "messages": [
+            {
+              "text": "Take the west road and turn north at Saffron Cut. Watch for a horseshoe of blue crystals."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        },
+        {
+          "id": "stall",
+          "messages": [
+            {
+              "text": "I sell lunch to the grinders. Use Trade if you’re hungry."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        }
+      ]
+    },
+    {
+      "id": "dell",
+      "startNodeId": "start",
+      "nodes": [
+        {
+          "id": "start",
+          "messages": [
+            {
+              "text": "The toll is a good joke. I mean that literally. The last man told me one about a mule and I let his whole caravan through."
+            }
+          ],
+          "options": [
+            {
+              "id": "joke",
+              "text": "What did the mule say?",
+              "nextNodeId": "joke"
+            },
+            {
+              "id": "road",
+              "text": "Which road leads to Cinderstep?",
+              "nextNodeId": "road"
+            }
+          ]
+        },
+        {
+          "id": "joke",
+          "messages": [
+            {
+              "text": "Nothing. That was the best bit."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        },
+        {
+          "id": "road",
+          "messages": [
+            {
+              "text": "North through Saffron Cut, then east by the spring. Or walk east to Far Plaza and turn north."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        }
+      ]
+    },
+    {
+      "id": "merrit",
+      "startNodeId": "start",
+      "nodes": [
+        {
+          "id": "start",
+          "messages": [
+            {
+              "text": "I used to light the eastern signal with a mirror. That was before the pigeons mistook the sky in it for somewhere they could go."
+            }
+          ],
+          "options": [
+            {
+              "id": "signal",
+              "text": "What’s the signal for?",
+              "nextNodeId": "signal"
+            },
+            {
+              "id": "south",
+              "text": "What’s south of here?",
+              "nextNodeId": "south"
+            }
+          ]
+        },
+        {
+          "id": "signal",
+          "messages": [
+            {
+              "text": "Two lights close together mean a boat is overdue. A steady light means safe water. The west tower is still dark."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        },
+        {
+          "id": "south",
+          "messages": [
+            {
+              "text": "The broken fort at Redwatch. The deserters there will chase you if you get too close."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        }
+      ]
+    },
+    {
+      "id": "moss",
+      "startNodeId": "start",
+      "nodes": [
+        {
+          "id": "start",
+          "messages": [
+            {
+              "text": "If you hear your name being called from the reeds, it’s probably me. I get lonely."
+            }
+          ],
+          "options": [
+            {
+              "id": "fen",
+              "text": "How do you get around?",
+              "nextNodeId": "fen"
+            },
+            {
+              "id": "name",
+              "text": "How do you know my name?",
+              "nextNodeId": "name"
+            }
+          ]
+        },
+        {
+          "id": "fen",
+          "messages": [
+            {
+              "text": "Stay on the boards. There’s a dry patch at the far end where I leave my lunch."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        },
+        {
+          "id": "name",
+          "messages": [
+            {
+              "text": "I don’t. Usually I shout “Moss!” and hope for the best."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        }
+      ]
+    },
+    {
+      "id": "tad",
+      "startNodeId": "start",
+      "nodes": [
+        {
+          "id": "start",
+          "messages": [
+            {
+              "text": "Five generations my family rowed the crossing. They built the bridge while I was away for lunch."
+            }
+          ],
+          "options": [
+            {
+              "id": "job",
+              "text": "What do you do now?",
+              "nextNodeId": "job"
+            },
+            {
+              "id": "south",
+              "text": "Where do the boards lead?",
+              "nextNodeId": "south"
+            }
+          ]
+        },
+        {
+          "id": "job",
+          "messages": [
+            {
+              "text": "Charge people to hear the story. First telling’s free."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        },
+        {
+          "id": "south",
+          "messages": [
+            {
+              "text": "South to the oyster beds. Follow the lamps east from there to the lighthouse."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        }
+      ]
+    },
+    {
+      "id": "netta",
+      "startNodeId": "start",
+      "nodes": [
+        {
+          "id": "start",
+          "messages": [
+            {
+              "text": "I buy anything with scales. Last week someone brought me a small piano."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        }
+      ]
+    },
+    {
+      "id": "bea",
+      "startNodeId": "start",
+      "nodes": [
+        {
+          "id": "start",
+          "messages": [
+            {
+              "text": "The fog swallowed three ships last week. This morning it gave us back four."
+            }
+          ],
+          "options": [
+            {
+              "id": "extra",
+              "text": "Whose was the fourth?",
+              "nextNodeId": "extra"
+            },
+            {
+              "id": "cove",
+              "text": "Where did she run aground?",
+              "nextNodeId": "cove"
+            }
+          ]
+        },
+        {
+          "id": "extra",
+          "messages": [
+            {
+              "text": "Her papers say she left this harbour a hundred years ago. Her bread was still warm."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        },
+        {
+          "id": "cove",
+          "messages": [
+            {
+              "text": "Southeast, off the Drowned Choir. Walk south to the beacon and turn east along the boards."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        }
+      ]
+    },
+    {
+      "id": "cas",
+      "startNodeId": "start",
+      "nodes": [
+        {
+          "id": "start",
+          "messages": [
+            {
+              "text": "I paint the names on boats. I’ve written The Last Chance on six of them. Same captain."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        }
+      ]
+    },
+    {
+      "id": "lin",
+      "startNodeId": "start",
+      "nodes": [
+        {
+          "id": "start",
+          "messages": [
+            {
+              "text": "The lighthouse is sending two flashes every night. That means a boat is missing. Every boat on my list is tied up here."
+            }
+          ],
+          "options": [
+            {
+              "id": "accept",
+              "text": "I’ll follow the signal.",
+              "nextNodeId": "accept"
+            },
+            {
+              "id": "decline",
+              "text": "I’m staying ashore.",
+              "nextNodeId": "decline"
+            }
+          ]
+        },
+        {
+          "id": "accept",
+          "messages": [
+            {
+              "text": "Find Sol south along this pier. Ask about the double flash, then bring me word from Rusk on White Spine, far to the north."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        },
+        {
+          "id": "decline",
+          "messages": [
+            {
+              "text": "Good. I’d hate to have to add another name to this list."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        },
+        {
+          "id": "report",
+          "messages": [
+            {
+              "text": "A pan! My father taught Rusk that trick when they were boys. He’s been saying goodnight to us all this time. Take this for the long walk."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        },
+        {
+          "id": "done",
+          "messages": [
+            {
+              "text": "One flash tonight. Then a second, just for Rusk."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        },
+        {
+          "id": "reminder",
+          "messages": [
+            {
+              "text": "Ask Sol on Beacon Isle about the double flash, then speak to Rusk on White Spine. Return to Lin on the Saltmere pier."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        }
+      ],
+      "startBranches": [
+        {
+          "questId": "two_lights",
+          "status": "completed",
+          "nodeId": "done"
+        },
+        {
+          "questId": "two_lights",
+          "status": "active",
+          "stepId": "report",
+          "nodeId": "report"
+        },
+        {
+          "questId": "two_lights",
+          "status": "active",
+          "nodeId": "reminder"
+        }
+      ]
+    },
+    {
+      "id": "shell_strand_sign_19_16",
+      "startNodeId": "start",
+      "nodes": [
+        {
+          "id": "start",
+          "messages": [
+            {
+              "text": "South · Drowned Choir. West · Saltmere. North · Eastwatch."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        }
+      ]
+    },
+    {
+      "id": "kit",
+      "startNodeId": "start",
+      "nodes": [
+        {
+          "id": "start",
+          "messages": [
+            {
+              "text": "Hold a shell to your ear down here. You’ll hear a whole choir, singing very badly."
+            }
+          ],
+          "options": [
+            {
+              "id": "music",
+              "text": "What are they singing?",
+              "nextNodeId": "music"
+            },
+            {
+              "id": "pier",
+              "text": "Is the pier safe?",
+              "nextNodeId": "pier"
+            }
+          ]
+        },
+        {
+          "id": "music",
+          "messages": [
+            {
+              "text": "A counting song. The smugglers use it to time their runs through the flooded caves."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        },
+        {
+          "id": "pier",
+          "messages": [
+            {
+              "text": "Yes. The screaming noise is just the boards rubbing together. Probably."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        }
+      ]
+    },
+    {
+      "id": "peri",
+      "startNodeId": "start",
+      "nodes": [
+        {
+          "id": "start",
+          "messages": [
+            {
+              "text": "Maps used to end right here. My apprentice drew a little ship in the margin and people kept trying to book passage."
+            }
+          ],
+          "options": [
+            {
+              "id": "west",
+              "text": "Which way to the harbour?",
+              "nextNodeId": "west"
+            },
+            {
+              "id": "east",
+              "text": "What’s in the east?",
+              "nextNodeId": "east"
+            }
+          ]
+        },
+        {
+          "id": "west",
+          "messages": [
+            {
+              "text": "West along the beach, past Shell Strand."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        },
+        {
+          "id": "east",
+          "messages": [
+            {
+              "text": "The old signal fort at Redwatch. Leave it to the soldiers unless you’re ready for a fight."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        }
+      ]
+    },
+    {
+      "id": "redwatch_sign_4_12",
+      "startNodeId": "start",
+      "nodes": [
+        {
+          "id": "start",
+          "messages": [
+            {
+              "text": "The garrison has deserted. Approach the keep at your own risk."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        }
+      ]
+    },
+    {
+      "id": "oona",
+      "startNodeId": "start",
+      "nodes": [
+        {
+          "id": "start",
+          "messages": [
+            {
+              "text": "A pearl starts with a nuisance. That’s what I tell my children when they ask why I keep them."
+            }
+          ],
+          "options": [
+            {
+              "id": "oyster",
+              "text": "What’s on the other island?",
+              "nextNodeId": "oyster"
+            },
+            {
+              "id": "east",
+              "text": "Where can I sell fish?",
+              "nextNodeId": "east"
+            }
+          ]
+        },
+        {
+          "id": "oyster",
+          "messages": [
+            {
+              "text": "My rainy-day fund. It hasn’t rained here in a very long time."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        },
+        {
+          "id": "east",
+          "messages": [
+            {
+              "text": "Take the boards east to the beacon, then north to Saltmere. Netta buys the lot."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        }
+      ]
+    },
+    {
+      "id": "sol",
+      "startNodeId": "start",
+      "nodes": [
+        {
+          "id": "start",
+          "messages": [
+            {
+              "text": "Stand here by the tower and look north. There’s a pinprick of yellow on the snowline."
+            }
+          ],
+          "options": [
+            {
+              "id": "flash",
+              "text": "Why the double flash?",
+              "nextNodeId": "flash"
+            },
+            {
+              "id": "choir",
+              "text": "Where do I find the Drowned Choir?",
+              "nextNodeId": "choir"
+            }
+          ]
+        },
+        {
+          "id": "flash",
+          "messages": [
+            {
+              "text": "I’m answering Rusk on White Spine. He started it! Look east of the Belltops, on the high snow road."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        },
+        {
+          "id": "choir",
+          "messages": [
+            {
+              "text": "Cross the east bridge, then follow the lanterns to the arch."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        }
+      ]
+    },
+    {
+      "id": "choir_reef_sign_16_15",
+      "startNodeId": "start",
+      "nodes": [
+        {
+          "id": "start",
+          "messages": [
+            {
+              "text": "Drowned Choir · Look for the dry boards. Silence the choirmaster to claim the cargo and open the last passage. The entrance stays open."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        }
+      ]
+    },
+    {
+      "id": "willowbrook_bank_sign_18_3",
+      "startNodeId": "start",
+      "nodes": [
+        {
+          "id": "start",
+          "messages": [
+            {
+              "text": "The Belltops and Bell Vaults straight ahead. Turn west at the pass for Frostwick, east for White Spine."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        }
+      ]
+    },
+    {
+      "id": "wren",
+      "startNodeId": "start",
+      "nodes": [
+        {
+          "id": "start",
+          "messages": [
+            {
+              "text": "An envelope came back after thirty winters in the post. The address is just a drawing of an apple. Any chance you’re heading west?"
+            }
+          ],
+          "options": [
+            {
+              "id": "accept",
+              "text": "I’ll trace the letter.",
+              "nextNodeId": "accept"
+            },
+            {
+              "id": "decline",
+              "text": "I’ll pass for now.",
+              "nextNodeId": "decline"
+            }
+          ]
+        },
+        {
+          "id": "accept",
+          "messages": [
+            {
+              "text": "Follow the road west through Willow Wood. Ask Pella Reed by the market in Amberfold about her letters, then come back to me."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        },
+        {
+          "id": "decline",
+          "messages": [
+            {
+              "text": "Another day won’t hurt it. I’ll keep it under my hat."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        },
+        {
+          "id": "report",
+          "messages": [
+            {
+              "text": "She sold it back to the writer? That’s my grandfather! He always said the best thing in the orchard was the girl at the counter. Here, your postage."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        },
+        {
+          "id": "done",
+          "messages": [
+            {
+              "text": "Grandfather has started writing again. This time I’m delivering it in person."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        },
+        {
+          "id": "reminder",
+          "messages": [
+            {
+              "text": "Ask Pella Reed by the Amberfold stalls about her letters, then return to Wren in Willowbrook."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        }
+      ],
+      "startBranches": [
+        {
+          "questId": "late_post",
+          "status": "completed",
+          "nodeId": "done"
+        },
+        {
+          "questId": "late_post",
+          "status": "active",
+          "stepId": "report",
+          "nodeId": "report"
+        },
+        {
+          "questId": "late_post",
+          "status": "active",
+          "nodeId": "reminder"
+        }
+      ]
+    },
+    {
+      "id": "gwen",
+      "startNodeId": "start",
+      "nodes": [
+        {
+          "id": "start",
+          "messages": [
+            {
+              "text": "Take either aisle north. The western one passes the old vestry stores. Both meet at the north stairs. Edric won’t let anyone near that bell."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        }
+      ]
+    },
+    {
+      "id": "azim",
+      "startNodeId": "start",
+      "nodes": [
+        {
+          "id": "start",
+          "messages": [
+            {
+              "text": "She’s sealed the furnace hall. Take the upper gallery for supplies or the lower one for a shorter fight. Head east at the join."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        }
+      ]
+    },
+    {
+      "id": "finn",
+      "startNodeId": "start",
+      "nodes": [
+        {
+          "id": "start",
+          "messages": [
+            {
+              "text": "When you hear them draw breath, run. The smugglers watch the long pier. Try the little room to the north if you’re short of food."
+            }
+          ],
+          "options": [],
+          "endConversation": true
+        }
+      ]
+    }
+  ]
+}

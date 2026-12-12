@@ -1,4 +1,4 @@
-export const TERRAIN_SWATCHES = ["grass", "grassShort", "grassLong", "dirt", "road", "water", "stone"];
+export const TERRAIN_SWATCHES = ["grass", "grassShort", "grassLong", "dirt", "road", "water", "stone", "snow", "shale", "clay", "sand", "meadow", "planks"];
 
 export function terrainColor(terrain: string): string {
   const builtIn: Record<string, string> = {
@@ -8,6 +8,12 @@ export function terrainColor(terrain: string): string {
     dirt: "#9a6b42",
     road: "#b8ab88",
     water: "#4f8fb8",
+    snow: "#d4e6eb",
+    shale: "#596375",
+    clay: "#c56846",
+    sand: "#e6c487",
+    meadow: "#afac51",
+    planks: "#b38455",
     stone: "#8b9296",
   };
 

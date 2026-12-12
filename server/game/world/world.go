@@ -20,12 +20,13 @@ type ChunkCoord struct {
 }
 
 type Chunk struct {
-	Id         string
-	Coordinate ChunkCoord
-	Terrain    []string
-	Heights    []int
-	Blockers   []bool
-	Walls      []WorldWall
+	DisplayName string
+	Id          string
+	Coordinate  ChunkCoord
+	Terrain     []string
+	Heights     []int
+	Blockers    []bool
+	Walls       []WorldWall
 }
 
 type MapDefinition struct {
@@ -178,7 +179,7 @@ func loadMap(gameFS fs.FS, format gameFormat, paths []string, conversations *Con
 		chunkIDs[authored.Id] = chunkPath
 		heights, _ := parseTerrainHeights(authored.Heights, w.chunkSize.X*w.chunkSize.Y)
 		w.chunks[authored.Coordinate] = &Chunk{
-			Id: authored.Id, Coordinate: authored.Coordinate,
+			Id: authored.Id, DisplayName: authored.DisplayName, Coordinate: authored.Coordinate,
 			Terrain: append([]string(nil), authored.Terrain...),
 			Heights: heights, Blockers: append([]bool(nil), authored.Blockers...),
 			Walls: append([]WorldWall(nil), authored.Walls...),
@@ -606,6 +607,11 @@ func parseTerrainHeights(raw []json.RawMessage, count int) ([]int, error) {
 }
 
 func hasComponent(entity WorldEntity, id string) bool { _, ok := entity.Components[id]; return ok }
+func (e WorldEntity) Position() math.Vec2 {
+	pos, _ := entityPosition(e) // Validated at load time.
+	return pos
+}
+
 func entityPosition(entity WorldEntity) (math.Vec2, bool) {
 	raw, ok := entity.Components["position"].(map[string]any)
 	if !ok {

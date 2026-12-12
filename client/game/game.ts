@@ -1,3 +1,4 @@
+import type { Waypoint } from "./world/atlas";
 import MapLoading from "./mapLoading";
 import InventoryPrediction, { type InventoryLayoutItem } from "./inventoryPrediction.ts";
 import { BankUpdateEventName, BankResultEvent, type BankResultPayload } from "../events/bank";
@@ -114,6 +115,7 @@ class Game extends EventTarget {
 
   input: Input;
   world?: World;
+  waypoint?: Waypoint;
 
   typedChatText: string;
 
@@ -511,6 +513,7 @@ class Game extends EventTarget {
     this.prepareForReconnect();
     this.world?.dispose();
     this.world = undefined;
+    this.waypoint = undefined;
     this.ambientOcclusion?.dispose();
     this.ambientOcclusion = undefined;
     this.entities = [];
@@ -557,7 +560,7 @@ class Game extends EventTarget {
     this.quests = worldUpdate.quests ?? [];
     const chunkSize = worldUpdate.chunkSize ?? { x: 32, y: 32 };
     this.observerFocus = worldUpdate.playerSpawn ?? { x: 0, y: 0 };
-    this.world = new World(this.scene, chunkSize, this.input);
+    this.world = new World(this.scene, chunkSize, this.input, worldUpdate.atlas);
     this.ambientOcclusion ??= new AmbientOcclusion();
     this.dayCycle.configure(worldUpdate.dayCycle, this.serverTickMilliseconds);
     this.lighting.setEnvironment(worldUpdate.environment === "dungeon" ? "dungeon" : "outdoor");

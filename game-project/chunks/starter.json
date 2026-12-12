@@ -5219,6 +5219,37 @@
           "interaction": "read"
         }
       }
+    },
+    {
+      "id": "wren",
+      "components": {
+        "position": {
+          "x": 17,
+          "y": 21
+        },
+        "metadata": {
+          "name": "Wren the Courier",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true,
+          "named": true,
+          "entityType": "npc"
+        },
+        "renderable": {
+          "type": "human"
+        },
+        "conversation": {
+          "conversationId": "wren"
+        },
+        "appearance": {
+          "skinTone": "porcelain",
+          "hairStyle": "bob",
+          "hairColor": "black",
+          "tunicColor": "rust",
+          "trousersColor": "navy",
+          "shoeColor": "oxblood"
+        }
+      }
     }
   ]
 }

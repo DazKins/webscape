@@ -72,6 +72,7 @@ export function createTerrainSurfaceGeometry(
   const positions: number[] = [];
   const colors: number[] = [];
   const paving: number[] = [];
+  const timber: number[] = [];
   const indices: number[] = [];
   const color = new THREE.Color();
 
@@ -89,6 +90,7 @@ export function createTerrainSurfaceGeometry(
           positions.push(x, sampleTerrainHeight(grid, x, z), z);
           const sample = blend?.(x, z);
           const blended = sample?.color ?? color;
+          timber.push(terrainType === "planks" ? 1 : 0);
           paving.push(sample?.paving ?? (terrainType === "road" || terrainType === "stone" ? 1 : 0));
           colors.push(blended.r, blended.g, blended.b);
         }
@@ -110,6 +112,7 @@ export function createTerrainSurfaceGeometry(
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  geometry.setAttribute("timber", new THREE.Float32BufferAttribute(timber, 1));
   geometry.setAttribute("paving", new THREE.Float32BufferAttribute(paving, 1));
   geometry.setIndex(indices);
   setTerrainNormals(geometry, grid);

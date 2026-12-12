@@ -2,6 +2,7 @@ package world
 
 import (
 	"testing"
+	"webscape/server/game/component"
 	"webscape/server/math"
 )
 
@@ -61,6 +62,15 @@ func TestWillowbrookLandmarksAreReachable(t *testing.T) {
 	}
 	for _, entity := range w.entities {
 		c := entity.Components
+		if raw, ok := c["portal"]; ok {
+			portal, err := component.ParsePortal(raw)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if portal.Approach != nil && !reached[entity.Position().Add(*portal.Approach)] {
+				t.Errorf("cannot reach the entrance to %s", portal.MapID)
+			}
+		}
 		if c["conversation"] == nil && c["shop"] == nil && c["banker"] == nil && c["lootable"] == nil && c["fishable"] == nil && c["openable"] == nil && c["spawn"] == nil {
 			continue
 		}

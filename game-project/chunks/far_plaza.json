@@ -22,39 +22,9 @@
     "grass",
     "grass",
     "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
+    "road",
+    "road",
+    "road",
     "grass",
     "grass",
     "grass",
@@ -84,6 +54,9 @@
     "grass",
     "grass",
     "grass",
+    "road",
+    "road",
+    "road",
     "grass",
     "grass",
     "grass",
@@ -113,6 +86,9 @@
     "grass",
     "grass",
     "grass",
+    "road",
+    "road",
+    "road",
     "grass",
     "grass",
     "grass",
@@ -142,9 +118,21 @@
     "grass",
     "grass",
     "grass",
+    "road",
+    "road",
+    "road",
     "grass",
     "grass",
     "grass",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
     "grass",
     "grass",
     "grass",
@@ -162,9 +150,21 @@
     "grass",
     "grass",
     "grass",
+    "road",
+    "road",
+    "road",
     "grass",
     "grass",
     "grass",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
+    "stone",
     "grass",
     "grass",
     "grass",
@@ -182,6 +182,9 @@
     "stone",
     "stone",
     "stone",
+    "road",
+    "road",
+    "road",
     "stone",
     "stone",
     "stone",
@@ -194,7 +197,6 @@
     "stone",
     "stone",
     "stone",
-    "grass",
     "grass",
     "grass",
     "grass",
@@ -202,8 +204,6 @@
     "grass",
     "grass",
     "grass",
-    "grass",
-    "grass",
     "stone",
     "stone",
     "stone",
@@ -214,6 +214,9 @@
     "stone",
     "stone",
     "stone",
+    "road",
+    "road",
+    "road",
     "stone",
     "stone",
     "stone",
@@ -226,8 +229,6 @@
     "stone",
     "stone",
     "stone",
-    "grass",
-    "grass",
     "grass",
     "grass",
     "grass",
@@ -235,7 +236,6 @@
     "grass",
     "grass",
     "grass",
-    "grass",
     "stone",
     "stone",
     "stone",
@@ -246,6 +246,9 @@
     "stone",
     "stone",
     "stone",
+    "road",
+    "road",
+    "road",
     "stone",
     "stone",
     "stone",
@@ -265,9 +268,6 @@
     "grass",
     "grass",
     "grass",
-    "grass",
-    "grass",
-    "grass",
     "stone",
     "stone",
     "stone",
@@ -278,6 +278,9 @@
     "stone",
     "stone",
     "stone",
+    "road",
+    "road",
+    "road",
     "stone",
     "stone",
     "stone",
@@ -297,9 +300,6 @@
     "grass",
     "grass",
     "grass",
-    "grass",
-    "grass",
-    "grass",
     "stone",
     "stone",
     "stone",
@@ -310,6 +310,9 @@
     "stone",
     "stone",
     "stone",
+    "road",
+    "road",
+    "road",
     "stone",
     "stone",
     "stone",
@@ -322,7 +325,6 @@
     "stone",
     "stone",
     "stone",
-    "grass",
     "grass",
     "grass",
     "grass",
@@ -330,8 +332,6 @@
     "grass",
     "grass",
     "grass",
-    "grass",
-    "grass",
     "stone",
     "stone",
     "stone",
@@ -342,6 +342,9 @@
     "stone",
     "stone",
     "stone",
+    "road",
+    "road",
+    "road",
     "stone",
     "stone",
     "stone",
@@ -354,8 +357,6 @@
     "stone",
     "stone",
     "stone",
-    "grass",
-    "grass",
     "grass",
     "grass",
     "grass",
@@ -363,9 +364,6 @@
     "grass",
     "grass",
     "grass",
-    "grass",
-    "stone",
-    "stone",
     "stone",
     "stone",
     "stone",
@@ -376,7 +374,9 @@
     "stone",
     "stone",
     "stone",
-    "stone",
+    "road",
+    "road",
+    "road",
     "stone",
     "stone",
     "stone",
@@ -406,9 +406,9 @@
     "stone",
     "stone",
     "stone",
-    "stone",
-    "stone",
-    "stone",
+    "road",
+    "road",
+    "road",
     "stone",
     "stone",
     "stone",
@@ -438,9 +438,9 @@
     "stone",
     "stone",
     "stone",
-    "stone",
-    "stone",
-    "stone",
+    "road",
+    "road",
+    "road",
     "stone",
     "stone",
     "stone",
@@ -460,7 +460,6 @@
     "grass",
     "grass",
     "grass",
-    "stone",
     "stone",
     "stone",
     "stone",
@@ -471,8 +470,9 @@
     "stone",
     "stone",
     "stone",
-    "stone",
-    "stone",
+    "road",
+    "road",
+    "road",
     "stone",
     "stone",
     "stone",
@@ -492,8 +492,6 @@
     "grass",
     "grass",
     "grass",
-    "stone",
-    "stone",
     "stone",
     "stone",
     "stone",
@@ -504,7 +502,9 @@
     "stone",
     "stone",
     "stone",
-    "stone",
+    "road",
+    "road",
+    "road",
     "stone",
     "stone",
     "stone",
@@ -524,9 +524,6 @@
     "grass",
     "grass",
     "grass",
-    "stone",
-    "stone",
-    "stone",
     "stone",
     "stone",
     "stone",
@@ -537,6 +534,9 @@
     "stone",
     "stone",
     "stone",
+    "road",
+    "road",
+    "road",
     "stone",
     "stone",
     "stone",
@@ -556,9 +556,6 @@
     "grass",
     "grass",
     "grass",
-    "stone",
-    "stone",
-    "stone",
     "stone",
     "stone",
     "stone",
@@ -569,6 +566,9 @@
     "stone",
     "stone",
     "stone",
+    "road",
+    "road",
+    "road",
     "stone",
     "stone",
     "stone",
@@ -598,9 +598,9 @@
     "stone",
     "stone",
     "stone",
-    "stone",
-    "stone",
-    "stone",
+    "road",
+    "road",
+    "road",
     "stone",
     "stone",
     "stone",
@@ -620,7 +620,6 @@
     "grass",
     "grass",
     "grass",
-    "stone",
     "stone",
     "stone",
     "stone",
@@ -631,8 +630,9 @@
     "stone",
     "stone",
     "stone",
-    "stone",
-    "stone",
+    "road",
+    "road",
+    "road",
     "stone",
     "stone",
     "stone",
@@ -716,8 +716,6 @@
     "grass",
     "grass",
     "grass",
-    "stone",
-    "stone",
     "stone",
     "stone",
     "stone",
@@ -728,7 +726,9 @@
     "stone",
     "stone",
     "stone",
-    "stone",
+    "road",
+    "road",
+    "road",
     "stone",
     "stone",
     "stone",
@@ -758,9 +758,9 @@
     "stone",
     "stone",
     "stone",
-    "stone",
-    "stone",
-    "stone",
+    "road",
+    "road",
+    "road",
     "stone",
     "stone",
     "stone",
@@ -790,9 +790,9 @@
     "stone",
     "stone",
     "stone",
-    "stone",
-    "stone",
-    "stone",
+    "road",
+    "road",
+    "road",
     "stone",
     "stone",
     "stone",
@@ -812,7 +812,6 @@
     "grass",
     "grass",
     "grass",
-    "stone",
     "stone",
     "stone",
     "stone",
@@ -823,8 +822,9 @@
     "stone",
     "stone",
     "stone",
-    "stone",
-    "stone",
+    "road",
+    "road",
+    "road",
     "stone",
     "stone",
     "stone",
@@ -844,8 +844,6 @@
     "grass",
     "grass",
     "grass",
-    "stone",
-    "stone",
     "stone",
     "stone",
     "stone",
@@ -856,7 +854,9 @@
     "stone",
     "stone",
     "stone",
-    "stone",
+    "road",
+    "road",
+    "road",
     "stone",
     "stone",
     "stone",
@@ -866,9 +866,6 @@
     "stone",
     "stone",
     "stone",
-    "grass",
-    "grass",
-    "grass",
     "grass",
     "grass",
     "grass",
@@ -889,18 +886,9 @@
     "grass",
     "grass",
     "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
-    "grass",
+    "road",
+    "road",
+    "road",
     "grass",
     "grass",
     "grass",
@@ -930,6 +918,9 @@
     "grass",
     "grass",
     "grass",
+    "road",
+    "road",
+    "road",
     "grass",
     "grass",
     "grass",
@@ -959,6 +950,9 @@
     "grass",
     "grass",
     "grass",
+    "road",
+    "road",
+    "road",
     "grass",
     "grass",
     "grass",
@@ -988,6 +982,9 @@
     "grass",
     "grass",
     "grass",
+    "road",
+    "road",
+    "road",
     "grass",
     "grass",
     "grass",
@@ -1017,6 +1014,9 @@
     "grass",
     "grass",
     "grass",
+    "road",
+    "road",
+    "road",
     "grass",
     "grass",
     "grass",
@@ -3102,6 +3102,180 @@
       "type": "stone",
       "x": 13,
       "y": 11
+    },
+    {
+      "id": "far_plaza_wall_21_3",
+      "type": "stone",
+      "x": 21,
+      "y": 3
+    },
+    {
+      "id": "far_plaza_wall_21_4",
+      "type": "stone",
+      "x": 21,
+      "y": 4
+    },
+    {
+      "id": "far_plaza_wall_21_5",
+      "type": "stone",
+      "x": 21,
+      "y": 5
+    },
+    {
+      "id": "far_plaza_wall_21_6",
+      "type": "stone",
+      "x": 21,
+      "y": 6
+    },
+    {
+      "id": "far_plaza_wall_21_7",
+      "type": "stone",
+      "x": 21,
+      "y": 7
+    },
+    {
+      "id": "far_plaza_wall_21_8",
+      "type": "stone",
+      "x": 21,
+      "y": 8
+    },
+    {
+      "id": "far_plaza_wall_21_9",
+      "type": "stone",
+      "x": 21,
+      "y": 9
+    },
+    {
+      "id": "far_plaza_wall_21_10",
+      "type": "stone",
+      "x": 21,
+      "y": 10
+    },
+    {
+      "id": "far_plaza_wall_22_3",
+      "type": "stone",
+      "x": 22,
+      "y": 3
+    },
+    {
+      "id": "far_plaza_wall_22_10",
+      "type": "stone",
+      "x": 22,
+      "y": 10
+    },
+    {
+      "id": "far_plaza_wall_23_3",
+      "type": "stone",
+      "x": 23,
+      "y": 3
+    },
+    {
+      "id": "far_plaza_wall_23_10",
+      "type": "stone",
+      "x": 23,
+      "y": 10
+    },
+    {
+      "id": "far_plaza_wall_24_3",
+      "type": "stone",
+      "x": 24,
+      "y": 3
+    },
+    {
+      "id": "far_plaza_wall_24_10",
+      "type": "stone",
+      "x": 24,
+      "y": 10
+    },
+    {
+      "id": "far_plaza_wall_25_3",
+      "type": "stone",
+      "x": 25,
+      "y": 3
+    },
+    {
+      "id": "far_plaza_wall_26_3",
+      "type": "stone",
+      "x": 26,
+      "y": 3
+    },
+    {
+      "id": "far_plaza_wall_26_10",
+      "type": "stone",
+      "x": 26,
+      "y": 10
+    },
+    {
+      "id": "far_plaza_wall_27_3",
+      "type": "stone",
+      "x": 27,
+      "y": 3
+    },
+    {
+      "id": "far_plaza_wall_27_10",
+      "type": "stone",
+      "x": 27,
+      "y": 10
+    },
+    {
+      "id": "far_plaza_wall_28_3",
+      "type": "stone",
+      "x": 28,
+      "y": 3
+    },
+    {
+      "id": "far_plaza_wall_28_10",
+      "type": "stone",
+      "x": 28,
+      "y": 10
+    },
+    {
+      "id": "far_plaza_wall_29_3",
+      "type": "stone",
+      "x": 29,
+      "y": 3
+    },
+    {
+      "id": "far_plaza_wall_29_4",
+      "type": "stone",
+      "x": 29,
+      "y": 4
+    },
+    {
+      "id": "far_plaza_wall_29_5",
+      "type": "stone",
+      "x": 29,
+      "y": 5
+    },
+    {
+      "id": "far_plaza_wall_29_6",
+      "type": "stone",
+      "x": 29,
+      "y": 6
+    },
+    {
+      "id": "far_plaza_wall_29_7",
+      "type": "stone",
+      "x": 29,
+      "y": 7
+    },
+    {
+      "id": "far_plaza_wall_29_8",
+      "type": "stone",
+      "x": 29,
+      "y": 8
+    },
+    {
+      "id": "far_plaza_wall_29_9",
+      "type": "stone",
+      "x": 29,
+      "y": 9
+    },
+    {
+      "id": "far_plaza_wall_29_10",
+      "type": "stone",
+      "x": 29,
+      "y": 10
     }
   ],
   "entities": [
@@ -3152,6 +3326,819 @@
         "randomwalk": {
           "walkTimer": 1,
           "maxDistance": 6
+        }
+      }
+    },
+    {
+      "id": "far_plaza_beacon_15_13",
+      "components": {
+        "position": {
+          "x": 15,
+          "y": 13
+        },
+        "metadata": {
+          "name": "The eastern signal",
+          "width": 2,
+          "height": 2,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "beacon"
+        }
+      }
+    },
+    {
+      "id": "far_plaza_lantern_12_12",
+      "components": {
+        "position": {
+          "x": 12,
+          "y": 12
+        },
+        "metadata": {
+          "name": "Lantern",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "lantern"
+        }
+      }
+    },
+    {
+      "id": "far_plaza_lantern_19_12",
+      "components": {
+        "position": {
+          "x": 19,
+          "y": 12
+        },
+        "metadata": {
+          "name": "Lantern",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "lantern"
+        }
+      }
+    },
+    {
+      "id": "far_plaza_lantern_12_17",
+      "components": {
+        "position": {
+          "x": 12,
+          "y": 17
+        },
+        "metadata": {
+          "name": "Lantern",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "lantern"
+        }
+      }
+    },
+    {
+      "id": "far_plaza_lantern_19_17",
+      "components": {
+        "position": {
+          "x": 19,
+          "y": 17
+        },
+        "metadata": {
+          "name": "Lantern",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "lantern"
+        }
+      }
+    },
+    {
+      "id": "far_plaza_bench_14_16",
+      "components": {
+        "position": {
+          "x": 14,
+          "y": 16
+        },
+        "metadata": {
+          "name": "Bench",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "bench"
+        }
+      }
+    },
+    {
+      "id": "far_plaza_bench_17_16",
+      "components": {
+        "position": {
+          "x": 17,
+          "y": 16
+        },
+        "metadata": {
+          "name": "Bench",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "bench"
+        }
+      }
+    },
+    {
+      "id": "far_plaza_door_25_10",
+      "components": {
+        "position": {
+          "x": 25,
+          "y": 10
+        },
+        "metadata": {
+          "name": "Door",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "door",
+          "orientation": "west"
+        },
+        "openable": {
+          "isOpen": false
+        }
+      }
+    },
+    {
+      "id": "far_plaza_bookcase_22_4",
+      "components": {
+        "position": {
+          "x": 22,
+          "y": 4
+        },
+        "metadata": {
+          "name": "Bookshelves",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "bookcase"
+        }
+      }
+    },
+    {
+      "id": "far_plaza_bookcase_28_4",
+      "components": {
+        "position": {
+          "x": 28,
+          "y": 4
+        },
+        "metadata": {
+          "name": "Bookshelves",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "bookcase"
+        }
+      }
+    },
+    {
+      "id": "merrit",
+      "components": {
+        "position": {
+          "x": 25,
+          "y": 6
+        },
+        "metadata": {
+          "name": "Merrit Vale",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true,
+          "named": true,
+          "entityType": "npc"
+        },
+        "renderable": {
+          "type": "human"
+        },
+        "conversation": {
+          "conversationId": "merrit"
+        },
+        "appearance": {
+          "skinTone": "deep",
+          "hairStyle": "swept",
+          "hairColor": "darkBrown",
+          "tunicColor": "slateBlue",
+          "trousersColor": "navy",
+          "shoeColor": "oxblood"
+        }
+      }
+    },
+    {
+      "id": "far_plaza_marketStall_8_17",
+      "components": {
+        "position": {
+          "x": 8,
+          "y": 17
+        },
+        "metadata": {
+          "name": "Market stall",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "marketStall"
+        }
+      }
+    },
+    {
+      "id": "far_plaza_marketStall_11_17",
+      "components": {
+        "position": {
+          "x": 11,
+          "y": 17
+        },
+        "metadata": {
+          "name": "Market stall",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "marketStall"
+        }
+      }
+    },
+    {
+      "id": "far_plaza_marketStall_22_17",
+      "components": {
+        "position": {
+          "x": 22,
+          "y": 17
+        },
+        "metadata": {
+          "name": "Market stall",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "marketStall"
+        }
+      }
+    },
+    {
+      "id": "far_plaza_marketStall_25_17",
+      "components": {
+        "position": {
+          "x": 25,
+          "y": 17
+        },
+        "metadata": {
+          "name": "Market stall",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "marketStall"
+        }
+      }
+    },
+    {
+      "id": "far_plaza_tavernTable_8_24",
+      "components": {
+        "position": {
+          "x": 8,
+          "y": 24
+        },
+        "metadata": {
+          "name": "Table",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "tavernTable"
+        }
+      }
+    },
+    {
+      "id": "far_plaza_tavernTable_12_24",
+      "components": {
+        "position": {
+          "x": 12,
+          "y": 24
+        },
+        "metadata": {
+          "name": "Table",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "tavernTable"
+        }
+      }
+    },
+    {
+      "id": "far_plaza_tavernTable_20_24",
+      "components": {
+        "position": {
+          "x": 20,
+          "y": 24
+        },
+        "metadata": {
+          "name": "Table",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "tavernTable"
+        }
+      }
+    },
+    {
+      "id": "far_plaza_tavernTable_24_24",
+      "components": {
+        "position": {
+          "x": 24,
+          "y": 24
+        },
+        "metadata": {
+          "name": "Table",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "tavernTable"
+        }
+      }
+    },
+    {
+      "id": "far_plaza_bench_8_25",
+      "components": {
+        "position": {
+          "x": 8,
+          "y": 25
+        },
+        "metadata": {
+          "name": "Bench",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "bench"
+        }
+      }
+    },
+    {
+      "id": "far_plaza_bench_12_25",
+      "components": {
+        "position": {
+          "x": 12,
+          "y": 25
+        },
+        "metadata": {
+          "name": "Bench",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "bench"
+        }
+      }
+    },
+    {
+      "id": "far_plaza_bench_20_25",
+      "components": {
+        "position": {
+          "x": 20,
+          "y": 25
+        },
+        "metadata": {
+          "name": "Bench",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "bench"
+        }
+      }
+    },
+    {
+      "id": "far_plaza_bench_24_25",
+      "components": {
+        "position": {
+          "x": 24,
+          "y": 25
+        },
+        "metadata": {
+          "name": "Bench",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "bench"
+        }
+      }
+    },
+    {
+      "id": "far_plaza_palm_28_12",
+      "components": {
+        "position": {
+          "x": 28,
+          "y": 12
+        },
+        "metadata": {
+          "name": "Fan palm",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "palm"
+        }
+      }
+    },
+    {
+      "id": "far_plaza_maple_1_12",
+      "components": {
+        "position": {
+          "x": 1,
+          "y": 12
+        },
+        "metadata": {
+          "name": "Copper maple",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "maple"
+        }
+      }
+    },
+    {
+      "id": "far_plaza_maple_6_30",
+      "components": {
+        "position": {
+          "x": 6,
+          "y": 30
+        },
+        "metadata": {
+          "name": "Copper maple",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "maple"
+        }
+      }
+    },
+    {
+      "id": "far_plaza_tree_1_3",
+      "components": {
+        "position": {
+          "x": 1,
+          "y": 3
+        },
+        "metadata": {
+          "name": "Tree",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "tree"
+        },
+        "woodcuttable": {
+          "maxDurability": 5,
+          "respawnTicks": 60,
+          "yield": {
+            "definitionId": "logs",
+            "count": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "far_plaza_maple_24_1",
+      "components": {
+        "position": {
+          "x": 24,
+          "y": 1
+        },
+        "metadata": {
+          "name": "Copper maple",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "maple"
+        }
+      }
+    },
+    {
+      "id": "far_plaza_maple_4_18",
+      "components": {
+        "position": {
+          "x": 4,
+          "y": 18
+        },
+        "metadata": {
+          "name": "Copper maple",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "maple"
+        }
+      }
+    },
+    {
+      "id": "far_plaza_tree_29_28",
+      "components": {
+        "position": {
+          "x": 29,
+          "y": 28
+        },
+        "metadata": {
+          "name": "Tree",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "tree"
+        },
+        "woodcuttable": {
+          "maxDurability": 5,
+          "respawnTicks": 60,
+          "yield": {
+            "definitionId": "logs",
+            "count": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "far_plaza_palm_6_28",
+      "components": {
+        "position": {
+          "x": 6,
+          "y": 28
+        },
+        "metadata": {
+          "name": "Fan palm",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "palm"
+        }
+      }
+    },
+    {
+      "id": "far_plaza_palm_3_29",
+      "components": {
+        "position": {
+          "x": 3,
+          "y": 29
+        },
+        "metadata": {
+          "name": "Fan palm",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "palm"
+        }
+      }
+    },
+    {
+      "id": "far_plaza_tree_28_16",
+      "components": {
+        "position": {
+          "x": 28,
+          "y": 16
+        },
+        "metadata": {
+          "name": "Tree",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "tree"
+        },
+        "woodcuttable": {
+          "maxDurability": 5,
+          "respawnTicks": 60,
+          "yield": {
+            "definitionId": "logs",
+            "count": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "far_plaza_maple_3_7",
+      "components": {
+        "position": {
+          "x": 3,
+          "y": 7
+        },
+        "metadata": {
+          "name": "Copper maple",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "maple"
+        }
+      }
+    },
+    {
+      "id": "far_plaza_maple_9_1",
+      "components": {
+        "position": {
+          "x": 9,
+          "y": 1
+        },
+        "metadata": {
+          "name": "Copper maple",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "maple"
+        }
+      }
+    },
+    {
+      "id": "far_plaza_palm_26_29",
+      "components": {
+        "position": {
+          "x": 26,
+          "y": 29
+        },
+        "metadata": {
+          "name": "Fan palm",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "palm"
+        }
+      }
+    },
+    {
+      "id": "far_plaza_palm_27_19",
+      "components": {
+        "position": {
+          "x": 27,
+          "y": 19
+        },
+        "metadata": {
+          "name": "Fan palm",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "palm"
+        }
+      }
+    },
+    {
+      "id": "far_plaza_maple_4_2",
+      "components": {
+        "position": {
+          "x": 4,
+          "y": 2
+        },
+        "metadata": {
+          "name": "Copper maple",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "maple"
+        }
+      }
+    },
+    {
+      "id": "far_plaza_palm_29_1",
+      "components": {
+        "position": {
+          "x": 29,
+          "y": 1
+        },
+        "metadata": {
+          "name": "Fan palm",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "palm"
+        }
+      }
+    },
+    {
+      "id": "far_plaza_maple_13_4",
+      "components": {
+        "position": {
+          "x": 13,
+          "y": 4
+        },
+        "metadata": {
+          "name": "Copper maple",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "maple"
+        }
+      }
+    },
+    {
+      "id": "far_plaza_tree_21_1",
+      "components": {
+        "position": {
+          "x": 21,
+          "y": 1
+        },
+        "metadata": {
+          "name": "Tree",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "tree"
+        },
+        "woodcuttable": {
+          "maxDurability": 5,
+          "respawnTicks": 60,
+          "yield": {
+            "definitionId": "logs",
+            "count": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "far_plaza_tree_11_3",
+      "components": {
+        "position": {
+          "x": 11,
+          "y": 3
+        },
+        "metadata": {
+          "name": "Tree",
+          "width": 1,
+          "height": 1,
+          "blocksMovement": true
+        },
+        "renderable": {
+          "type": "tree"
+        },
+        "woodcuttable": {
+          "maxDurability": 5,
+          "respawnTicks": 60,
+          "yield": {
+            "definitionId": "logs",
+            "count": 1
+          }
         }
       }
     }

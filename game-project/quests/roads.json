@@ -1,0 +1,103 @@
+{
+  "formatVersion": 2,
+  "id": "roads_quests",
+  "displayName": "The outer roads",
+  "quests": [
+    {
+      "id": "two_lights",
+      "displayName": "Two Lights",
+      "description": "Ask Sol on Beacon Isle about the double flash, then speak to Rusk on White Spine. Return to Lin on the Saltmere pier.",
+      "startEventId": "conversation:node:lin:accept",
+      "steps": [
+        {
+          "id": "accept",
+          "description": "Accept the errand.",
+          "requirement": {
+            "eventId": "conversation:node:lin:accept",
+            "count": 1
+          }
+        },
+        {
+          "id": "flash",
+          "description": "Ask Sol on Beacon Isle about the double flash.",
+          "requirement": {
+            "eventId": "conversation:node:sol:flash",
+            "count": 1
+          }
+        },
+        {
+          "id": "start",
+          "description": "Speak to Rusk on White Spine, east of the Belltops.",
+          "requirement": {
+            "eventId": "conversation:node:rusk:start",
+            "count": 1
+          }
+        },
+        {
+          "id": "report",
+          "description": "Report back to Lin Farshore.",
+          "requirement": {
+            "eventId": "conversation:node:lin:report",
+            "count": 1
+          }
+        }
+      ],
+      "rewards": {
+        "items": [
+          {
+            "definitionId": "gold",
+            "count": 60
+          },
+          {
+            "definitionId": "healthPotion",
+            "count": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "late_post",
+      "displayName": "Better Late",
+      "description": "Ask Pella Reed by the Amberfold stalls about her letters, then return to Wren in Willowbrook.",
+      "startEventId": "conversation:node:wren:accept",
+      "steps": [
+        {
+          "id": "accept",
+          "description": "Accept the errand.",
+          "requirement": {
+            "eventId": "conversation:node:wren:accept",
+            "count": 1
+          }
+        },
+        {
+          "id": "start",
+          "description": "Speak to Pella by the market in Amberfold, west of Willow Wood.",
+          "requirement": {
+            "eventId": "conversation:node:pella:start",
+            "count": 1
+          }
+        },
+        {
+          "id": "report",
+          "description": "Report back to Wren the Courier.",
+          "requirement": {
+            "eventId": "conversation:node:wren:report",
+            "count": 1
+          }
+        }
+      ],
+      "rewards": {
+        "items": [
+          {
+            "definitionId": "gold",
+            "count": 25
+          },
+          {
+            "definitionId": "apple",
+            "count": 3
+          }
+        ]
+      }
+    }
+  ]
+}

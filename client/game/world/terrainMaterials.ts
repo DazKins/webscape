@@ -19,12 +19,13 @@ const noise = `
 export function createGroundMaterial() {
   const material = new THREE.MeshPhongMaterial({ vertexColors: true, side: THREE.DoubleSide, specular: 0x060606 });
   material.onBeforeCompile = shader => {
-    const varying = "varying vec2 ground; varying float pavement;\n";
-    shader.vertexShader = varying + "attribute float paving;\n" + shader.vertexShader.replace(
+    const varying = "varying vec2 ground; varying float pavement; varying float deck;\n";
+    shader.vertexShader = varying + "attribute float paving; attribute float timber;\n" + shader.vertexShader.replace(
       "#include <begin_vertex>",
       `#include <begin_vertex>
        ground = (modelMatrix * vec4(position, 1.)).xz;
-       pavement = paving;`,
+       pavement = paving;
+       deck = timber;`,
     );
     shader.fragmentShader = varying + noise + shader.fragmentShader.replace(
       "#include <color_fragment>",
@@ -42,7 +43,16 @@ export function createGroundMaterial() {
        float joint = smoothstep(-.014-aa, -.014+aa, edge);
        float bevel = smoothstep(-.058-aa,-.058+aa,edge) - joint;
        float block = .82 + tint * .23 + grain * .1 - joint * .34 + bevel * .1;
-       diffuseColor.rgb *= mix(meadow, block, smoothstep(.22,.94,pavement));`,
+       float shade = mix(meadow, block, smoothstep(.22,.94,pavement));
+       if (deck > .5) {
+         vec2 board = ground * vec2(.5, 3.);
+         board.x += mod(floor(board.y), 2.) * .5;
+         vec2 rim = abs(fract(board) - .5);
+         float seam = smoothstep(.45, .50, max(rim.x, rim.y));
+         float fibers = field(ground * vec2(2., 38.));
+         shade = .76 + .26 * hash(floor(board)) + .2 * fibers - .45 * seam;
+       }
+       diffuseColor.rgb *= shade;`,
     );
   };
   return material;

@@ -183,7 +183,17 @@ func isProjectileAttack(attackMethod model.AttackMethod) bool {
 	return attackMethod == model.AttackMethodMagic || attackMethod == model.AttackMethodRanged
 }
 
+// Hostile NPCs have no player inventory or mana pool. Their projectile
+// attacks are limited by the same cast time and cooldown as other attacks.
+func (s *CombatSystem) isHostileNPC(id model.EntityId) bool {
+	return s.ComponentManager.GetEntityComponent(component.ComponentIdAggressive, id) != nil &&
+		s.ComponentManager.GetEntityComponent(component.ComponentIdPlayer, id) == nil
+}
+
 func (s *CombatSystem) hasAttackResource(attackerId model.EntityId, attackMethod model.AttackMethod) bool {
+	if s.isHostileNPC(attackerId) {
+		return true
+	}
 	if attackMethod == model.AttackMethodMagic {
 		mana := s.ComponentManager.GetEntityComponent(component.ComponentIdMana, attackerId)
 		return mana != nil && mana.(*component.CMana).GetCurrentMana() >= s.staffCastCost()
@@ -196,6 +206,9 @@ func (s *CombatSystem) hasAttackResource(attackerId model.EntityId, attackMethod
 }
 
 func (s *CombatSystem) consumeAttackResource(attackerId model.EntityId, attackMethod model.AttackMethod) bool {
+	if s.isHostileNPC(attackerId) {
+		return true
+	}
 	if attackMethod == model.AttackMethodMagic {
 		mana := s.ComponentManager.GetEntityComponent(component.ComponentIdMana, attackerId)
 		if mana == nil || !mana.(*component.CMana).Spend(s.staffCastCost()) {

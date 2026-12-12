@@ -1,3 +1,4 @@
+import type { Chart } from "./atlas";
 import { createGroundMaterial, createWaterGlintMaterial } from "./terrainMaterials";
 import { constructionClient } from "../assets/constructionClient";
 import type { ChunkBuild, ChunkSurfaces } from "../assets/construction";
@@ -60,7 +61,7 @@ class World {
   private dirty = new Set<string>();
   private completed = new Map<string, { visual: ChunkVisual; revision: number; surfaces: ChunkSurfaces }>();
 
-  constructor(scene: THREE.Scene, chunkSize: ChunkCoordinate, input: Input) {
+  constructor(scene: THREE.Scene, chunkSize: ChunkCoordinate, input: Input, readonly atlas: Chart[] = []) {
     this.scene = scene;
     this.chunkSize = chunkSize;
     this.input = input;

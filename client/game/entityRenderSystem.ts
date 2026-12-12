@@ -145,6 +145,13 @@ export default class EntityRenderSystem {
       case "bookcase":
       case "shopCounter":
       case "archeryTarget":
+      case "fir":
+      case "maple":
+      case "palm":
+      case "crystal":
+      case "beacon":
+      case "bell":
+      case "marketStall":
       case "fountain":
         return new ModelEntityRenderer(this.scene, entity, this.sampleVisualHeight, renderableType, {}, this.lighting);
       case "building":
