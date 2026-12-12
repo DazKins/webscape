@@ -1,0 +1,15 @@
+.container {
+  position: absolute;
+  left: var(--left);
+  right: var(--right);
+  top: var(--top);
+  bottom: var(--bottom);
+  margin: auto;
+  width: min(420px, var(--available-width));
+  max-height: min(570px, var(--available-height));
+  height: fit-content;
+  z-index: 310;
+}
+.container[data-interaction="bank"] { width: min(710px, var(--available-width)); }
+.container header button { margin-left: auto; }
+.container header svg { flex-shrink: 0; }

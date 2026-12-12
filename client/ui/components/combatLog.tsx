@@ -72,12 +72,3 @@ export function CombatLogContent(props: Props) {
     </div>
   );
 }
-
-export default function CombatLog(props: Props) {
-  return (
-    <div className={`${panelStyles.panel} ${styles.container}`}>
-      <div className={panelStyles.panelHeader}>Activity Log</div>
-      <CombatLogContent game={props.game} />
-    </div>
-  );
-}

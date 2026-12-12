@@ -1,10 +1,26 @@
 .nameplate {
-  color: #fff4d6;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 18px;
+  color: var(--ivory);
+  font: 600 15px/1.2 var(--body-font);
   white-space: nowrap;
-  text-shadow: 0 1px 2px #000, 0 0 4px #000;
+  text-shadow: 0 1px 2px #000, 0 0 4px #000, 0 -1px 2px #000;
   pointer-events: none;
-  user-select: none;
 }
+.nameplate[data-local="true"] {
+  color: #ffdf91;
+  font-weight: 700;
+}
+.nameplate[data-local="true"]::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 5px 2px 0;
+  transform: rotate(45deg);
+  background: var(--gold);
+  box-shadow: 0 0 3px black;
+}
+@media (pointer: coarse), (max-width: 820px), (max-height: 560px) {
+  .nameplate { font-size: 13px; }
+}
+/* The speaker is identified in the dialog during the close-up. */
+body:has([data-interaction="conversation"]) .nameplate { visibility: hidden; }

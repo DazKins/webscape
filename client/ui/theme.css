@@ -1,0 +1,75 @@
+@import "@fontsource-variable/alegreya";
+@import "@fontsource-variable/source-sans-3";
+@import "@fontsource-variable/cinzel";
+
+@layer defaults, components;
+@layer defaults {
+  :root {
+    --body-font: "Source Sans 3 Variable", system-ui, sans-serif;
+    --title-font: "Alegreya Variable", Georgia, serif;
+    --display-font: "Cinzel Variable", Georgia, serif;
+    --ivory: #fff4da;
+    --muted: #c3c4ad;
+    --gold: #f2ce85;
+    --brass: #b6965e;
+    --edge: #ad935e;
+    --rule: #d8ba7f40;
+    --dark: #0c1616;
+    --inset: #08121299;
+    --pine: #192927;
+    --surface: linear-gradient(145deg, #253630fa, #152320fa 58%, #101c1cfc);
+    --glass: linear-gradient(145deg, #20302ef2, #101e1cec);
+    --hover: #eaca8220;
+    --gilt: linear-gradient(#ffe4a7, #d9af61);
+    --ruby: linear-gradient(#ef7464, #c74140 53%, #9b2e34);
+    --azure: linear-gradient(#79cdf2, #368bc5 53%, #2861a2);
+    --danger: #ffada0;
+    --success: #a7e0b0;
+    --radius: 10px;
+    --small-radius: 6px;
+    --shadow: 0 0 0 2px #101711db, 0 5px 18px #0006, inset 0 0 0 3px #101b19, inset 0 0 0 4px #e9c07e29;
+    --scrim: #060f10a8;
+    --gap: 20px;
+    --top: max(var(--gap), var(--safe-area-top));
+    --bottom: max(var(--gap), var(--safe-area-bottom));
+    --left: max(var(--gap), var(--safe-area-left));
+    --right: max(var(--gap), var(--safe-area-right));
+    --available-height: calc(100dvh - var(--top) - var(--bottom));
+    --available-width: calc(100vw - var(--left) - var(--right));
+  }
+  @media (pointer: coarse), (max-width: 820px), (max-height: 560px) {
+    :root { --gap: 12px; }
+  }
+  #uiLayerRoot, #hudLayerRoot, .mapLoading {
+    font: 400 15px/1.35 var(--body-font);
+    color: var(--ivory);
+    font-variant-numeric: tabular-nums;
+  }
+  #uiLayerRoot *, #hudLayerRoot * {
+    box-sizing: border-box;
+    scrollbar-width: thin;
+    scrollbar-color: var(--brass) transparent;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button, input, a { font: inherit; color: inherit; }
+  button, a { cursor: pointer; touch-action: manipulation; }
+  button { border: 0; background: none; padding: 0; }
+  button:disabled { cursor: default; opacity: .48; }
+  button, a, input { transition: background-color 140ms, color 140ms, border-color 140ms, filter 140ms; }
+  button:enabled:active, a:active { filter: brightness(.84); }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: -3px; }
+  input {
+    font-size: 16px;
+    border-radius: var(--small-radius);
+    padding: 10px 12px;
+    border: 1px solid var(--rule);
+    background: var(--inset);
+    min-width: 0;
+    caret-color: var(--gold);
+    user-select: text;
+  }
+  input::placeholder { color: var(--muted); opacity: .85; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #uiLayerRoot *, #hudLayerRoot *, .mapLoading { animation: none !important; transition: none !important; }
+}

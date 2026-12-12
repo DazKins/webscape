@@ -7,65 +7,52 @@ import {
   type ConversationPayload,
 } from "../../events/conversation";
 import panelStyles from "./uiPanel.module.css";
+import Portrait from "./portrait";
+import { Glyph } from "./glyph";
 import styles from "./conversationPanel.module.css";
+
+export function useConversation(game: Game) {
+  const [conversation, setConversation] = useState(() => game.getActiveConversation());
+  useEffect(() => {
+    const open = (event: ConversationEvent) => setConversation(event.payload);
+    const close = () => {
+      game.setPointerOverUi(false);
+      setConversation(null);
+    };
+    game.addEventListener(ConversationEventName, open as EventListener);
+    game.addEventListener(ConversationCloseEventName, close);
+    return () => {
+      game.removeEventListener(ConversationEventName, open as EventListener);
+      game.removeEventListener(ConversationCloseEventName, close);
+    };
+  }, [game]);
+  return conversation;
+}
 
 type Props = {
   game: Game;
+  conversation: ConversationPayload;
 };
 
-export default function ConversationPanel(props: Props) {
-  const [conversation, setConversation] = useState<ConversationPayload | null>(null);
+export default function ConversationPanel({ game, conversation }: Props) {
   const [messageIndex, setMessageIndex] = useState(0);
-
-  useEffect(() => {
-    const handler = (event: ConversationEvent) => {
-      setConversation(event.payload);
-      setMessageIndex(0);
-    };
-    const closeHandler = () => {
-      props.game.setPointerOverUi(false);
-      setConversation(null);
-      setMessageIndex(0);
-    };
-
-    props.game.addEventListener(ConversationEventName, handler as EventListener);
-    props.game.addEventListener(ConversationCloseEventName, closeHandler);
-    return () => {
-      props.game.removeEventListener(ConversationEventName, handler as EventListener);
-      props.game.removeEventListener(ConversationCloseEventName, closeHandler);
-    };
-  }, [props.game]);
-
-  if (!conversation) {
-    return null;
-  }
-
   const messages = conversation.messages.length > 0 ? conversation.messages : [{ text: "" }];
   const currentMessage = messages[Math.min(messageIndex, messages.length - 1)];
   const showingOptions = messageIndex >= messages.length - 1;
-  const entityName = props.game.getEntityName(conversation.targetEntityId, "Conversation");
+  const entityName = game.getEntityName(conversation.targetEntityId, "Conversation");
 
   function handleContinue() {
-    if (!conversation) {
-      return;
-    }
     if (messageIndex < messages.length - 1) {
       setMessageIndex((current) => current + 1);
       return;
     }
     if (conversation.endConversation) {
-      props.game.handleConversationClose(conversation.conversationId, conversation.nodeId);
-      props.game.setPointerOverUi(false);
-      setConversation(null);
+      game.handleConversationClose(conversation.conversationId, conversation.nodeId);
     }
   }
 
   function handleOption(optionId: string) {
-    if (!conversation) {
-      return;
-    }
-
-    props.game.handleConversationOptionClick(
+    game.handleConversationOptionClick(
       conversation.conversationId,
       conversation.nodeId,
       optionId
@@ -75,17 +62,22 @@ export default function ConversationPanel(props: Props) {
   return (
     <div
       className={`${panelStyles.panel} ${styles.container}`}
+      data-interaction="conversation" role="region" aria-label={`Conversation with ${entityName}`}
       onClick={(event) => event.stopPropagation()}
       onPointerMove={(event) => event.stopPropagation()}
       onPointerDown={(event) => {
         event.stopPropagation();
-        props.game.setPointerOverUi(true);
+        game.setPointerOverUi(true);
       }}
-      onPointerEnter={() => props.game.setPointerOverUi(true)}
-      onPointerLeave={() => props.game.setPointerOverUi(false)}
+      onPointerEnter={() => game.setPointerOverUi(true)}
+      onPointerLeave={() => game.setPointerOverUi(false)}
     >
-      <div className={panelStyles.panelHeader}>{entityName}</div>
-      <div className={`${panelStyles.panelContent} ${styles.content}`}>
+      <div className={styles.speaker}>
+        <Portrait game={game} entityId={conversation.targetEntityId} />
+        {entityName}
+        {messages.length > 1 && <span>{messageIndex + 1} / {messages.length}</span>}
+      </div>
+      <div key={`${conversation.nodeId}:${messageIndex}`} className={`${panelStyles.panelContent} ${styles.content}`}>
         <div className={styles.message}>
           <div className={styles.text}>{currentMessage.text}</div>
         </div>
@@ -93,10 +85,10 @@ export default function ConversationPanel(props: Props) {
         <div className={styles.actions}>
           {!showingOptions ? (
             <button className={styles.continueButton} type="button" onClick={handleContinue}>
-              Continue
+              Continue <Glyph name="next" size={16} />
             </button>
           ) : conversation.endConversation ? (
-            <button className={styles.closeButton} type="button" onClick={handleContinue}>
+            <button className={styles.continueButton} type="button" onClick={handleContinue}>
               Close
             </button>
           ) : (
@@ -107,7 +99,7 @@ export default function ConversationPanel(props: Props) {
                 type="button"
                 onClick={() => handleOption(option.id)}
               >
-                {option.text}
+                <Glyph name="next" size={16} />{option.text}
               </button>
             ))
           )}

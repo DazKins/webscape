@@ -1,51 +1,21 @@
 .panel {
+  composes: frame from "./uiPanel.module.css";
   position: absolute;
-  top: max(8px, var(--safe-area-top));
-  left: max(16px, var(--safe-area-left));
-  width: var(--debug-panel-width);
-  box-sizing: border-box;
+  top: calc(var(--top) + var(--portrait) + 16px);
+  left: var(--left);
   padding: 12px;
-  border: 1px solid rgba(191, 221, 207, 0.3);
-  border-radius: 8px;
-  background: rgba(12, 23, 26, 0.9);
-  color: #e5eee8;
-  font: 11px/1.5 "Courier New", Courier, monospace;
-  font-variant-numeric: tabular-nums;
+  width: 180px;
+  background: var(--glass);
+  font-size: 12px;
   pointer-events: none;
 }
-
-.panel h2 {
-  margin: 0 0 4px;
-  color: #a9cfb4;
-  font-size: 11px;
-  font-weight: 400;
-}
-
-.fps {
-  margin-bottom: 10px;
-  color: #a9cfb4;
-}
-
-.fps strong {
-  color: #f4f0e5;
-  font-size: 28px;
-  line-height: 1.2;
-}
-
-.panel dl {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 4px 8px;
-  margin: 0;
-}
-
-.panel dt { color: #a6b5b0; }
-.panel dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
-
-@media (max-width: 720px), (max-height: 560px) {
-  .panel {
-    left: max(8px, var(--safe-area-left));
-    padding: 10px;
-    font-size: 10px;
-  }
+.panel h2 { font: 650 12px var(--body-font); color: var(--gold); margin: 0; }
+.fps { color: var(--gold); margin-bottom: 4px; }
+.fps strong { color: var(--ivory); font-size: 24px; }
+.panel dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 6px; margin: 0; }
+.panel dt { color: var(--muted); }
+.panel dd { margin: 0; text-align: right; }
+[data-layout="landscape"] .panel { left: calc(var(--left) + var(--map-size) + 20px); font-size: 11px; }
+@media (max-height: 380px) {
+  [data-layout="landscape"] .panel { left: calc(var(--left) + var(--stats-width) + 12px); top: var(--top); }
 }

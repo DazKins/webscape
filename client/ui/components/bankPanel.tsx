@@ -1,9 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Game from "../../game/game";
-import { BankUpdateEventName } from "../../events/bank";
-import { getItemIconSrc, getItemTitle, type InventoryItem } from "./inventory";
+import menuStyles from "./contextMenu.module.css";
+import { BankUpdateEventName, BankResultEventName, type BankResultEvent } from "../../events/bank";
+import { getItemIconSrc, getItemTitle, ItemQuantity, type InventoryItem } from "./inventory";
 import inventoryStyles from "./inventory.module.css";
+import ExchangePanel from "./exchangePanel";
 import panelStyles from "./uiPanel.module.css";
 import styles from "./bankPanel.module.css";
 
@@ -23,6 +25,7 @@ function readBank(game: Game): BankState | null {
 export default function BankPanel({ game }: { game: Game }) {
   const [bank, setBank] = useState(() => readBank(game));
   const [menu, setMenu] = useState<TransferMenu | null>(null);
+  const [feedback, setFeedback] = useState("");
   const [quantity, setQuantity] = useState("1");
   const closeRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -50,7 +53,13 @@ export default function BankPanel({ game }: { game: Game }) {
 
   useEffect(() => {
     setMenu(null);
+    setFeedback("");
     if (!targetId) return;
+    const result = (event: Event) => {
+      const payload = (event as BankResultEvent).payload;
+      if (payload.targetEntityId === targetId) setFeedback(payload.text);
+    };
+    game.addEventListener(BankResultEventName, result);
     const previousFocus = document.activeElement;
     closeRef.current?.focus({ preventScroll: true });
     const keydown = (event: KeyboardEvent) => {
@@ -61,6 +70,7 @@ export default function BankPanel({ game }: { game: Game }) {
     };
     window.addEventListener("keydown", keydown);
     return () => {
+      game.removeEventListener(BankResultEventName, result);
       window.removeEventListener("keydown", keydown);
       game.setPointerOverUi(false);
       if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus({ preventScroll: true });
@@ -70,9 +80,7 @@ export default function BankPanel({ game }: { game: Game }) {
   useLayoutEffect(() => {
     const element = menuRef.current;
     if (!menu || !element) return;
-    const bounds = element.getBoundingClientRect();
-    element.style.left = `${Math.max(8, Math.min(menu.x, window.innerWidth - bounds.width - 8))}px`;
-    element.style.top = `${Math.max(8, Math.min(menu.y, window.innerHeight - bounds.height - 8))}px`;
+    element.style.setProperty("--menu-height", `${element.offsetHeight}px`);
     const input = element.querySelector<HTMLInputElement>("input");
     (input ?? element.querySelector<HTMLButtonElement>("button"))?.focus({ preventScroll: true });
     input?.select();
@@ -89,12 +97,13 @@ export default function BankPanel({ game }: { game: Game }) {
       if (!menuRef.current?.contains(event.target as Node)) dismiss();
     };
     window.addEventListener("pointerdown", pointerdown, true);
-    window.addEventListener("resize", dismiss);
-    window.addEventListener("scroll", dismiss, true);
+    if (!menu.custom) window.addEventListener("resize", dismiss);
+    const scroll = (event: Event) => { if (!menuRef.current?.contains(event.target as Node)) dismiss(); };
+    window.addEventListener("scroll", scroll, true);
     return () => {
       window.removeEventListener("pointerdown", pointerdown, true);
       window.removeEventListener("resize", dismiss);
-      window.removeEventListener("scroll", dismiss, true);
+      window.removeEventListener("scroll", scroll, true);
     };
   }, [menu]);
 
@@ -108,19 +117,8 @@ export default function BankPanel({ game }: { game: Game }) {
   const validQuantity = Number.isSafeInteger(count) && count > 0 && count <= (selectedItem?.quantity ?? 0);
 
   return (
-    <section className={`${panelStyles.panel} ${styles.container}`} role="dialog" aria-labelledby="bank-title"
-      onClick={(event) => event.stopPropagation()}
-      onContextMenu={(event) => { event.preventDefault(); event.stopPropagation(); }}
-      onPointerDown={(event) => { event.stopPropagation(); game.setPointerOverUi(true); }}
-      onPointerMove={(event) => event.stopPropagation()}
-      onPointerEnter={() => game.setPointerOverUi(true)}
-      onPointerLeave={() => game.setPointerOverUi(false)}
-      onPointerUp={(event) => { if (event.pointerType !== "mouse") game.setPointerOverUi(false); }}>
-      <div className={`${panelStyles.panelHeader} ${styles.header}`}>
-        <span id="bank-title">Bank</span>
-        <button ref={closeRef} type="button" className={styles.close} aria-label="Close bank"
-          onClick={() => game.handleBankClose(bank.targetId)}>×</button>
-      </div>
+    <ExchangePanel game={game} kind="bank" title="Bank" closeRef={closeRef}
+      onClose={() => game.handleBankClose(bank.targetId)}>
       <div className={styles.columns}>
         {(["bank", "backpack"] as const).map(container => {
           const label = container === "bank" ? "Withdraw" : "Deposit";
@@ -149,8 +147,8 @@ export default function BankPanel({ game }: { game: Game }) {
                       openMenu(container, item, event.currentTarget);
                     } else transfer(container, item, 1);
                   }}>
-                  <img className={styles.icon} src={getItemIconSrc(item)} alt="" draggable={false} />
-                  {item.stackable && <span className={inventoryStyles.quantity}>{item.quantity.toLocaleString()}</span>}
+                  <img className={inventoryStyles.itemImage} src={getItemIconSrc(item)} alt="" draggable={false} />
+                  <ItemQuantity item={item} />
                 </button> : <div key={`empty-${index}`} className={`${inventoryStyles.item} ${inventoryStyles.emptySlot} ${styles.slot}`}
                   aria-label={`Empty ${container === "bank" ? "bank" : "inventory"} slot ${index + 1}`} />;
               })}
@@ -158,10 +156,12 @@ export default function BankPanel({ game }: { game: Game }) {
           </section>;
         })}
       </div>
+      <div role="status" className={styles.feedback}>{feedback ||
+        "Select a bank item to withdraw or an inventory item to deposit."}</div>
       {menu && selectedItem && createPortal(
-        <div ref={menuRef} className={`${inventoryStyles.itemMenu} ${styles.menu}`}
+        <div ref={menuRef} className={menuStyles.container}
           role={menu.custom ? "dialog" : "menu"} aria-label={`${menuAction} ${selectedItem.name}`}
-          style={{ left: menu.x, top: menu.y }}
+          style={{ "--x": `${menu.x}px`, "--y": `${menu.y}px` } as React.CSSProperties}
           onContextMenu={event => { event.preventDefault(); event.stopPropagation(); }}
           onClick={event => event.stopPropagation()}
           onPointerDown={event => { event.stopPropagation(); game.setPointerOverUi(true); }}
@@ -178,7 +178,7 @@ export default function BankPanel({ game }: { game: Game }) {
               (current + (event.key === "ArrowDown" ? 1 : -1) + buttons.length) % buttons.length;
             buttons[next]?.focus();
           }}>
-          <div className={inventoryStyles.itemMenuName}>{selectedItem.name}</div>
+          <div className={menuStyles.name}>{selectedItem.name}</div>
           {menu.custom ? <form className={styles.quantityForm} onSubmit={event => {
             event.preventDefault();
             if (validQuantity) transfer(menu.container, selectedItem, count);
@@ -187,8 +187,8 @@ export default function BankPanel({ game }: { game: Game }) {
             <input id="bank-quantity" type="number" min="1" max={selectedItem.quantity} step="1" value={quantity}
               onChange={event => setQuantity(event.target.value)} />
             <div className={styles.quantityActions}>
-              <button type="submit" disabled={!validQuantity}>{menuAction}</button>
-              <button type="button" onClick={closeMenu}>Cancel</button>
+              <button className={panelStyles.primary} type="submit" disabled={!validQuantity}>{menuAction}</button>
+              <button className={panelStyles.action} type="button" onClick={closeMenu}>Cancel</button>
             </div>
           </form> : <>
             <button role="menuitem" onClick={() => transfer(menu.container, selectedItem, 1)}>{menuAction} 1</button>
@@ -197,6 +197,6 @@ export default function BankPanel({ game }: { game: Game }) {
           </>}
         </div>, document.getElementById("uiLayerRoot")!,
       )}
-    </section>
+    </ExchangePanel>
   );
 }

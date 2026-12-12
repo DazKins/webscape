@@ -77,6 +77,7 @@ export type CombatResolvedPayload = {
 const SERVER_TICK_MILLISECONDS = 500;
 
 class Game extends EventTarget {
+  worldName = "";
   private readonly mapLoading = new MapLoading();
   private loadingWorld = false;
   private receivedWorldState = false;
@@ -391,7 +392,7 @@ class Game extends EventTarget {
       if ((componentId === "inventory" || componentId === "equipped") && entityId === this.myPlayerId) {
         inventoryChanged = true;
       }
-      if ((componentId === "health" || componentId === "mana") && entityId === this.myPlayerId) vitalsChanged = true;
+      if ((componentId === "health" || componentId === "mana" || componentId === "appearance") && entityId === this.myPlayerId) vitalsChanged = true;
       if (data === null) {
         localEntity.removeComponent(componentId);
         continue;
@@ -536,6 +537,7 @@ class Game extends EventTarget {
     this.receivedWorldState = false;
     this.readyFrames = 0;
     this.loadingStarted = performance.now();
+    this.worldName = worldUpdate.displayName ?? "";
     this.mapLoading.show(worldUpdate.displayName ?? "Entering the world");
     this.input.setWorldBlocked(true);
     this.dispatchEvent(new Event("worldChanged"));

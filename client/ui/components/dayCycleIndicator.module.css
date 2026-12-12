@@ -1,14 +1,14 @@
 .indicator {
-  --cycle-accent: #f4ce88;
+  --cycle-accent: var(--gold);
   position: absolute;
-  left: 50%;
-  bottom: calc(100% + var(--day-cycle-gap));
-  transform: translateX(-50%);
-  width: var(--day-cycle-size);
+  left: -5%;
+  bottom: 1%;
+  width: 46px;
   color: var(--cycle-accent);
   pointer-events: auto;
 }
-
+[data-layout="landscape"] .indicator { left: auto; right: -12%; }
+[data-layout="portrait"] .indicator { left: -16%; bottom: -3%; }
 .indicator[data-night="true"] {
   --cycle-accent: #bdcefa;
 }
@@ -32,26 +32,18 @@
 }
 
 .face { display: block; width: 100%; height: 100%; }
-.rim { fill: rgba(16, 24, 32, 0.94); stroke: currentColor; stroke-opacity: 0.25; }
+.rim { fill: var(--dark); stroke: currentColor; stroke-opacity: 0.85; stroke-width: 2; }
 .track { fill: none; stroke: currentColor; stroke-opacity: 0.13; stroke-width: 3; }
 .progress { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; }
 .symbol { stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 
 .tooltip {
+  composes: tooltip from "./uiPanel.module.css";
   position: absolute;
-  top: calc(100% + 9px);
-  left: 0;
-  width: max-content;
-  padding: 9px 12px;
-  border: 1px solid #697784;
-  border-radius: 8px;
-  background: #111b28;
-  color: #eef1f7;
-  box-shadow: 0 3px 14px #0005;
-  font-size: 12px;
-  visibility: hidden;
-  pointer-events: none;
-  z-index: 5;
+  right: 0;
+  top: 100%;
+  display: none;
 }
-
-.indicator:hover .tooltip, .indicator:focus-within .tooltip { visibility: visible; }
+[data-layout="portrait"] .tooltip { right: -30px; }
+[data-layout="landscape"] .tooltip { right: auto; bottom: 100%; top: auto; left: -50px; }
+.indicator:hover .tooltip, .indicator:focus-within .tooltip { display: block; }

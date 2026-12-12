@@ -195,7 +195,7 @@ export default class EntityRenderSystem {
       }
 
       renderer!.update(deltaSeconds);
-      this.updateNameplate(entity, renderer!);
+      this.updateNameplate(entity, renderer!, entity === priority);
       if (constructionStarted !== undefined) constructionMilliseconds += performance.now() - constructionStarted;
     }
 
@@ -220,7 +220,7 @@ export default class EntityRenderSystem {
     this.updateCombatProjectiles();
   }
 
-  private updateNameplate(entity: Entity, renderer: EntityRenderer) {
+  private updateNameplate(entity: Entity, renderer: EntityRenderer, local: boolean) {
     const metadata = entity.getComponent("metadata");
     const parent = renderer.getObject3D();
     const name = metadata?.named === true && typeof metadata.name === "string"
@@ -232,7 +232,7 @@ export default class EntityRenderSystem {
     } else if (current) {
       current.update(name);
     } else {
-      this.nameplates.set(entity.getId(), new RendererNameplate(parent, name));
+      this.nameplates.set(entity.getId(), new RendererNameplate(parent, name, local));
     }
   }
 

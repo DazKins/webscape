@@ -1,6 +1,8 @@
 import { useEffect, useId, useState } from "react";
 import type Game from "../../game/game";
 import { PlayerVitalsUpdateEventName } from "../../events/playerVitals";
+import Portrait from "./portrait";
+import { InventoryUpdateEventName } from "../../events/inventory";
 import styles from "./playerVitals.module.css";
 
 type Vital = { current: number; maximum: number };
@@ -51,19 +53,24 @@ function VitalBar({ label, value, kind }: { label: string; value: Vital; kind: "
   );
 }
 
-export default function PlayerVitals({ game }: { game: Game }) {
+export default function PlayerVitals({ game, name }: { game: Game; name: string }) {
   const [vitals, setVitals] = useState(() => readVitals(game));
   useEffect(() => {
     const update = () => setVitals(readVitals(game));
     update();
     game.addEventListener(PlayerVitalsUpdateEventName, update);
-    return () => game.removeEventListener(PlayerVitalsUpdateEventName, update);
+    game.addEventListener(InventoryUpdateEventName, update);
+    return () => {
+      game.removeEventListener(PlayerVitalsUpdateEventName, update);
+      game.removeEventListener(InventoryUpdateEventName, update);
+    };
   }, [game]);
 
   if (!vitals.health && !vitals.mana) return null;
   return (
     <section
       className={styles.vitals}
+      data-hud="vitals"
       aria-label="Your health and mana"
       onPointerEnter={() => game.setPointerOverUi(true)}
       onPointerLeave={() => game.setPointerOverUi(false)}
@@ -76,6 +83,8 @@ export default function PlayerVitals({ game }: { game: Game }) {
       onKeyDown={event => event.stopPropagation()}
       onContextMenu={event => { event.preventDefault(); event.stopPropagation(); }}
     >
+      <div className={styles.portrait}><Portrait game={game} entityId={game.myPlayerId} /></div>
+      <div className={styles.name} title={name}>{name}</div>
       {vitals.health && <VitalBar label="Health" value={vitals.health} kind="health" />}
       {vitals.mana && <VitalBar label="Mana" value={vitals.mana} kind="mana" />}
     </section>

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import Input from "../input.ts";
+import type Input from "../input.ts";
 import type { ViewportSize } from "../responsive.ts";
 
 export default class Camera {
@@ -19,6 +19,8 @@ export default class Camera {
   private maxHeight: number;
   private cameraTarget: THREE.Vector3;
   private readonly conversationOffset = new THREE.Vector3();
+  private readonly panelOffset = new THREE.Vector2();
+  private readonly renderedPanelOffset = new THREE.Vector2();
   private readonly focus = new THREE.Vector3();
 
   constructor(input: Input, viewport: ViewportSize) {
@@ -62,6 +64,24 @@ export default class Camera {
   getMapRotation(): number {
     // World +X is east and +Z is south; rotate north-up terrain into camera space.
     return Math.PI / 2 - this.angle;
+  }
+
+  // Shift the projection, keeping the same world position, scale and picking ray math.
+  setPanelOffset(horizontal: number, vertical: number, immediate: boolean) {
+    this.panelOffset.set(horizontal, vertical);
+    if (immediate) this.updatePanelOffset(1);
+  }
+
+  private updatePanelOffset(blend: number) {
+    const offset = this.renderedPanelOffset;
+    offset.lerp(this.panelOffset, blend);
+    if (offset.distanceToSquared(this.panelOffset) < 1e-7) offset.copy(this.panelOffset);
+    if (offset.lengthSq() === 0) {
+      this.camera.clearViewOffset();
+      return;
+    }
+    const width = this.camera.aspect;
+    this.camera.setViewOffset(width, 1, width * offset.x, offset.y, width, 1);
   }
 
   orbitByDrag(delta: { x: number; y: number }) {
@@ -126,10 +146,13 @@ export default class Camera {
       this.focus.z + Math.sin(this.angle) * this.renderedDistance;
 
     this.camera.lookAt(this.focus);
+    if (!this.renderedPanelOffset.equals(this.panelOffset)) {
+      this.updatePanelOffset(1 - Math.exp(-deltaSeconds / 0.065));
+    }
   }
 
   onResize(viewport: ViewportSize) {
     this.camera.aspect = viewport.width / viewport.height;
-    this.camera.updateProjectionMatrix();
+    this.updatePanelOffset(1);
   }
 }

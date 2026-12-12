@@ -8,8 +8,7 @@
   justify-content: center;
   gap: 14px;
   padding: 24px;
-  background: radial-gradient(ellipse at 50% 45%, #26342f, #101816 75%);
-  color: #e9e3cf;
+  background: radial-gradient(ellipse at 50% 45%, #293e36, var(--dark) 75%);
   text-align: center;
   opacity: 0;
   visibility: hidden;
@@ -22,7 +21,21 @@
   pointer-events: auto;
   transition: none !important;
 }
-.mapLoading span { color: #b3ad8c; font-size: 11px; letter-spacing: 0.28em; }
-.mapLoading h1 { margin: 0; font-family: Georgia, serif; font-size: clamp(24px, 4vw, 38px); font-weight: normal; }
-.mapLoading p { margin: 0; color: #a6b4a9; font-size: 14px; }
-@media (prefers-reduced-motion: reduce) { .mapLoading { transition-duration: 0s !important; } }
+.mapLoading span {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--gold);
+  font-weight: 650;
+  font-size: 12px;
+  letter-spacing: .22em;
+}
+.mapLoading span::before, .mapLoading span::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  transform: rotate(45deg);
+  border: 1px solid var(--brass);
+}
+.mapLoading h1 { margin: 0; font: 600 clamp(24px, 4vw, 42px)/1.2 var(--display-font); }
+.mapLoading p { margin: 0; color: var(--muted); }

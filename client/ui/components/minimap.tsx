@@ -1,6 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type Game from "../../game/game";
-import { terrainColor, type ChunkLoad } from "../../game/world/world";
+import type { ChunkLoad } from "../../game/world/world";
 import styles from "./minimap.module.css";
 import DayCycleIndicator from "./dayCycleIndicator";
 
@@ -8,8 +8,13 @@ const SIZE = 192;
 const CENTER = SIZE / 2;
 const MAP_RADIUS = 74;
 const TILE_SCALE = 4;
+const inks: Record<string, string> = {
+  grass: "#728450", grassShort: "#849258", grassLong: "#576e44", stone: "#aba28b",
+  dirt: "#986f50", road: "#ddc391", water: "#427982",
+};
 
 export default function Minimap({ game }: { game: Game }) {
+  const [location, setLocation] = useState(game.worldName);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -36,7 +41,7 @@ export default function Minimap({ game }: { game: Game }) {
       context.translate(CENTER, CENTER);
       context.beginPath();
       context.arc(0, 0, MAP_RADIUS, 0, Math.PI * 2);
-      context.fillStyle = "#18232b";
+      context.fillStyle = "#283930";
       context.fill();
       context.clip();
       if (world && focus) {
@@ -54,34 +59,52 @@ export default function Minimap({ game }: { game: Game }) {
           let terrainImage = terrainImages.get(data);
           if (!terrainImage) {
             terrainImage = document.createElement("canvas");
-            terrainImage.width = world.chunkSize.x;
-            terrainImage.height = world.chunkSize.y;
+            terrainImage.width = world.chunkSize.x * TILE_SCALE;
+            terrainImage.height = world.chunkSize.y * TILE_SCALE;
             const terrainContext = terrainImage.getContext("2d");
             if (!terrainContext) continue;
+            terrainContext.scale(TILE_SCALE, TILE_SCALE);
             data.terrain.forEach((type, index) => {
-              terrainContext.fillStyle = `#${terrainColor(type).toString(16).padStart(6, "0")}`;
+              terrainContext.fillStyle = inks[type] ?? "#827563";
               terrainContext.fillRect(index % world.chunkSize.x, Math.floor(index / world.chunkSize.x), 1, 1);
             });
+            terrainContext.fillStyle = "#563f2b";
+            for (const wall of data.walls ?? []) terrainContext.fillRect(wall.x, wall.y, 1, 1);
             terrainImages.set(data, terrainImage);
           }
-          context.drawImage(terrainImage, x, y);
+          context.drawImage(terrainImage, x, y, world.chunkSize.x, world.chunkSize.y);
         }
       }
       context.restore();
 
-      context.strokeStyle = "#a0b3bc";
+      context.save();
+      context.translate(CENTER, CENTER);
+      context.rotate(rotation);
+      context.strokeStyle = "#bfa36a";
+      context.lineWidth = 1;
+      context.beginPath();
+      for (let tick = 0; tick < 64; tick++) {
+        if (tick % 16 !== 0) {
+          context.moveTo(0, -77);
+          context.lineTo(0, tick % 4 === 0 ? -84 : -80);
+        }
+        context.rotate(Math.PI / 32);
+      }
+      context.stroke();
+      context.restore();
+      context.strokeStyle = "#d5b06e";
       context.lineWidth = 1;
       context.beginPath();
       context.arc(CENTER, CENTER, MAP_RADIUS, 0, Math.PI * 2);
       context.stroke();
 
       // Labels orbit with the terrain but remain upright for readability.
-      context.font = "bold 13px sans-serif";
+      context.font = "bold 16px Georgia, serif";
       context.textAlign = "center";
       context.textBaseline = "middle";
       ["N", "E", "S", "W"].forEach((label, index) => {
         const angle = rotation - Math.PI / 2 + index * Math.PI / 2;
-        context.fillStyle = label === "N" ? "#ff978a" : "#e5edf1";
+        context.fillStyle = label === "N" ? "#ff9172" : "#f2dba1";
         context.fillText(label, CENTER + Math.cos(angle) * 85, CENTER + Math.sin(angle) * 85);
       });
 
@@ -111,19 +134,26 @@ export default function Minimap({ game }: { game: Game }) {
       }
     };
 
+    const updateName = () => setLocation(game.worldName);
+    updateName();
     draw();
+    game.addEventListener("worldChanged", updateName);
     game.addEventListener("frameRendered", draw);
-    return () => game.removeEventListener("frameRendered", draw);
+    return () => {
+      game.removeEventListener("worldChanged", updateName);
+      game.removeEventListener("frameRendered", draw);
+    };
   }, [game]);
 
   return (
-    <div className={styles.minimap}>
+    <div data-hud="map" className={styles.minimap}>
       <canvas
         ref={canvasRef}
         className={styles.map}
         role="img"
         aria-label="Local terrain minimap and compass, rotating with the camera. The white dot is you; the chevron points in the direction your character is facing."
       />
+      {location && <div className={styles.location}>{location}</div>}
       <DayCycleIndicator game={game} />
     </div>
   );

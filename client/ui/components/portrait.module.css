@@ -1,0 +1,7 @@
+.portrait {
+  background: radial-gradient(at 50% 22%, #d1ac66, #4b4534 75%);
+  border: 2px solid var(--gold);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--dark), inset 0 0 0 2px #433727, inset 0 0 0 3px var(--brass);
+  transform: scaleY(-1);
+}

@@ -57,7 +57,7 @@ export function QuestPanelContent(props: Props) {
       <section className={styles.section}>
         <h3 className={styles.sectionTitle}>Active</h3>
         {active.length === 0 ? (
-          <div className={styles.empty}>No active quests</div>
+          <div className={styles.empty}>Talk to villagers to discover quests.</div>
         ) : (
           active.map((progress) => {
             const quest = quests.find((candidate) => candidate.id === progress.questId);
@@ -68,6 +68,7 @@ export function QuestPanelContent(props: Props) {
                 <div className={styles.questName}>{quest?.displayName || quest?.id || progress.questId}</div>
                 <div className={styles.stepText}>{step?.description || progress.stepId}</div>
                 <div className={styles.progress}>
+                  <progress aria-label="Objective progress" value={progress.currentCount} max={requiredCount} />
                   {Math.min(progress.currentCount, requiredCount)} / {requiredCount}
                 </div>
               </div>
@@ -99,15 +100,6 @@ export function QuestPanelContent(props: Props) {
           })
         )}
       </section>
-    </div>
-  );
-}
-
-export default function QuestPanel(props: Props) {
-  return (
-    <div className={`${panelStyles.panel} ${styles.container}`}>
-      <div className={panelStyles.panelHeader}>Quests</div>
-      <QuestPanelContent game={props.game} />
     </div>
   );
 }

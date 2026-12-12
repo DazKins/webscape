@@ -1,3 +1,4 @@
+import "./ui/theme.css";
 import { prepareModelAssets } from "./game/assets/constructionClient";
 import UiRoot from "./ui/uiRoot.tsx";
 import { WebSocketClient } from "./ws.js";

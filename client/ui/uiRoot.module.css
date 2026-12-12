@@ -1,211 +1,166 @@
 .root {
-  --minimap-size: clamp(120px, 23vh, 192px);
-  --minimap-top: calc(max(8px, var(--safe-area-top)) + 46px);
-  --minimap-left: calc(max(16px, var(--safe-area-left)) + var(--debug-panel-offset, 0px));
-  --menu-clearance: calc(max(8px, var(--safe-area-top)) + 52px);
   position: absolute;
   inset: 0;
   pointer-events: none;
+  --map-size: clamp(130px, 20dvh, 178px);
+  --map-right: calc(var(--right) + 32px);
+  --map-top: var(--top);
+  --stats-width: 260px;
+  --portrait: 84px;
+  --bar-height: 18px;
+  --rail: 56px;
 }
-
-.debugMode {
-  --debug-panel-width: 200px;
-  --debug-panel-offset: 212px;
+.root[data-layout="portrait"] {
+  --map-size: clamp(90px, 27vw, 132px);
+  --map-right: var(--right);
+  --map-top: calc(var(--top) + 49px);
 }
-
-@media (max-width: 720px), (max-height: 560px) {
-  .root {
-    --minimap-size: 120px;
-    --minimap-top: calc(max(8px, var(--safe-area-top)) + 42px);
-    --minimap-left: calc(max(8px, var(--safe-area-left)) + var(--debug-panel-offset, 0px));
-  }
-
-  .debugMode {
-    --debug-panel-width: 164px;
-    --debug-panel-offset: 176px;
-  }
+.root[data-layout="landscape"] {
+  --map-size: clamp(88px, 30dvh, 148px);
+  --map-right: auto;
+  --map-top: auto;
 }
-
-.hudPanel {
-  pointer-events: auto;
+.root:not([data-layout="desktop"]) {
+  --stats-width: clamp(188px, 51vw, 224px);
+  --portrait: 64px;
+  --bar-height: 15px;
+}
+.left, .right, .mobile {
+  bottom: var(--bottom);
   overflow: hidden;
+  background: var(--glass);
 }
-
-.leftPanel {
-  left: max(20px, var(--safe-area-left));
-  bottom: max(20px, var(--safe-area-bottom));
-  width: min(500px, calc(100vw - 360px));
-  min-width: 360px;
-  height: min(220px, calc(100vh - 40px));
+.left {
+  left: var(--left);
+  width: clamp(300px, 31vw, 422px);
+  height: clamp(166px, 21dvh, 212px);
 }
-
-.rightPanel {
-  right: max(20px, var(--safe-area-right));
-  bottom: max(20px, var(--safe-area-bottom));
-  width: 300px;
-  height: min(480px, calc(100vh - var(--menu-clearance) - max(20px, var(--safe-area-bottom))));
+.right {
+  right: var(--right);
+  width: clamp(252px, 21vw, 302px);
+  height: clamp(324px, 47dvh, 424px);
 }
-
+.left[data-open="false"], .right[data-open="false"] { height: auto; width: auto; }
 .tabs {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  gap: 4px;
-  padding: 6px;
-  border-bottom: 2px solid rgba(230, 230, 230, 0.5);
-  background-color: rgba(0, 0, 0, 0.34);
-}
-
-.tabButton {
-  height: 36px;
-  min-height: 36px;
-  min-width: 0;
-  border: 1px solid rgba(150, 150, 150, 0.26);
-  border-radius: 4px;
-  background-color: rgba(35, 35, 35, 0.68);
-  cursor: pointer;
   display: flex;
-  align-items: center;
+  flex-shrink: 0;
+  align-items: stretch;
+}
+.tabButton, .collapse {
+  position: relative;
+  min-height: 44px;
+  display: flex;
   justify-content: center;
-  padding: 3px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  color: var(--muted);
+  font: 600 17px var(--title-font);
+  border-radius: var(--small-radius);
 }
-
-.tabButton:hover {
-  border-color: rgba(230, 230, 230, 0.6);
-  background-color: rgba(65, 65, 65, 0.78);
+.collapse { margin-left: auto; padding: 0 10px; }
+.tabButton[aria-expanded="true"] {
+  color: var(--gold);
+  background: linear-gradient(transparent, #f7c5671c);
 }
-
-.activeTab {
-  border-color: rgba(170, 205, 255, 0.85);
-  background-color: rgba(55, 75, 112, 0.9);
+.tabButton[aria-expanded="true"]::before {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold) 25% 75%, transparent);
 }
-
-.activeTab:hover,
-.activeTab:focus-visible {
-  border-color: rgba(170, 205, 255, 0.95);
-  background-color: rgba(55, 75, 112, 0.95);
+.tabButton[aria-expanded="true"]::after {
+  content: "";
+  position: absolute;
+  bottom: -3px;
+  width: 5px;
+  height: 5px;
+  transform: rotate(45deg);
+  background: var(--gold);
 }
-
-.tabIcon {
-  width: 28px;
-  height: 28px;
-  display: block;
-  user-select: none;
-  pointer-events: none;
+.right .tabButton { flex: 1; padding: 0 7px; }
+.right .tabButton[aria-expanded="false"] span { display: none; }
+@media (hover:hover) {
+  .tabButton:hover, .collapse:hover { background-color: var(--hover); color: var(--gold); }
 }
-
 .panelBody {
-  flex: 1;
-  min-height: 0;
+  border-top: 1px solid var(--rule);
   display: flex;
   flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
 }
-
-.mobileSheet {
-  pointer-events: auto;
-  left: max(8px, var(--safe-area-left));
-  right: max(8px, var(--safe-area-right));
-  bottom: max(8px, var(--safe-area-bottom));
+.mobile {
+  left: var(--left);
+  right: var(--right);
+  margin-inline: auto;
+  max-width: 460px;
+  flex-direction: column-reverse;
+}
+.mobile[data-open="true"] { height: min(46dvh, 400px); }
+.mobile .collapse { display: none; }
+.mobile .panelBody { border-top: 0; border-bottom: 1px solid var(--rule); }
+.mobile .tabButton {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 0;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 54px;
+  font: 550 clamp(11px, 3vw, 13px)/1.2 var(--body-font);
+}
+.mobile .tabButton[aria-expanded="true"]::before { top: -1px; }
+.mobile .tabButton[aria-expanded="true"]::after { top: -3px; }
+[data-layout="landscape"] .mobile {
+  flex-direction: row-reverse;
   width: auto;
-  overflow: hidden;
-  transition: height 160ms ease;
-  touch-action: pan-y;
-}
-
-.collapsed {
-  height: auto;
-}
-
-.open {
-  height: min(46dvh, 390px);
-}
-
-.collapsed .panelBody {
-  display: none;
-}
-
-@media (pointer: coarse), (hover: none) {
-  .tabButton {
-    min-height: 46px;
-  }
-
-  .tabButton:hover {
-    border-color: rgba(150, 150, 150, 0.26);
-    background-color: rgba(35, 35, 35, 0.68);
-  }
-
-  .tabButton:active,
-  .tabButton:focus-visible {
-    border-color: rgba(230, 230, 230, 0.75);
-    background-color: rgba(70, 76, 88, 0.9);
-  }
-
-  .activeTab,
-  .activeTab:hover,
-  .activeTab:active,
-  .activeTab:focus-visible {
-    border-color: rgba(170, 205, 255, 0.95);
-    background-color: rgba(55, 75, 112, 0.95);
-  }
-
-  .tabIcon {
-    width: 30px;
-    height: 30px;
-  }
-}
-
-@media (orientation: landscape) and (max-height: 560px) {
-  .mobileSheet {
-    left: auto;
-    width: min(430px, calc(100vw - var(--safe-area-left) - var(--safe-area-right) - 16px));
-  }
-
-  .collapsed {
-    height: auto;
-  }
-
-  .open {
-    height: calc(100dvh - var(--menu-clearance) - max(8px, var(--safe-area-bottom)));
-  }
-}
-
-@media (max-width: 720px) {
-  .tabs {
-    gap: 5px;
-    padding: 6px 8px 8px;
-  }
-}
-
-.rightPanel.compactPanel,
-.mobileSheet.compactPanel {
+  top: calc(var(--top) + 52px);
   left: auto;
-  width: min(282px, calc(100vw - var(--safe-area-left) - var(--safe-area-right) - 16px));
-  box-sizing: border-box;
-  border-width: 2px;
-  height: 406px;
-  max-height: calc(100dvh - var(--menu-clearance) - max(20px, var(--safe-area-bottom)));
-}
-
-.compactPanel .panelBody > * {
-  padding: 10px;
-}
-
-.compactPanel .tabs {
-  flex-shrink: 0;
-  gap: 4px;
-  padding: 6px;
-}
-
-.compactPanel .tabButton {
-  height: 44px;
-  min-height: 44px;
-}
-
-.compactPanel .tabIcon {
-  width: 28px;
-  height: 28px;
-}
-
-.mobileSheet.compactPanel.collapsed {
+  max-height: 400px;
   height: auto;
+  margin-block: auto;
+}
+[data-layout="landscape"] .mobile[data-open="true"] { width: min(45vw, 380px); }
+[data-layout="landscape"] .mobile .tabs {
+  flex-direction: column;
+  width: calc(var(--rail) - 10px);
+}
+[data-layout="landscape"] .mobile .tabButton { min-height: 0; padding: 0; }
+[data-layout="landscape"] .mobile .panelBody { border: 0; border-right: 1px solid var(--rule); }
+[data-layout="landscape"] .mobile .tabButton span,
+[data-layout="landscape"] .mobile .tabButton::before { display: none; }
+[data-layout="landscape"] .mobile .tabButton::after { top: auto; left: -3px; }
+
+/* Keep the playfield clear while speaking or trading, without discarding dock state. */
+.root:has([data-interaction]) :is(.left, .right, .mobile) { visibility: hidden; }
+.root:has(dialog[open]) [data-interaction="conversation"],
+.root:not([data-layout="desktop"]):has([data-interaction="bank"]) [data-hud],
+.root[data-layout="landscape"]:has([data-interaction="shop"]) [data-hud],
+.root[data-layout="landscape"]:has([data-interaction="conversation"]) [data-hud="menu"] {
+  visibility: hidden;
+}
+.root:has([data-interaction="bank"], [data-interaction="shop"])::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #07131255;
+  z-index: 290;
+}
+@media (max-width: 620px) and (orientation: landscape) {
+  [data-layout="landscape"] .mobile[data-open="true"] { width: min(304px, var(--available-width)); }
+}
+@media (max-height: 640px) and (orientation: portrait) {
+  .mobile[data-open="true"] { height: min(300px, 53dvh); }
+}
+.mobile:has(input:focus) {
+  bottom: max(var(--bottom), var(--visible-bottom, 0px));
+  max-height: calc(100dvh - var(--visible-bottom, 0px) - var(--visible-top, 0px) - var(--gap));
+}
+[data-layout="landscape"] .mobile:has(input:focus) {
+  top: max(var(--top), var(--visible-top, 0px));
+  z-index: 102;
 }

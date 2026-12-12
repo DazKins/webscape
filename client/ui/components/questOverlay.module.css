@@ -1,0 +1,25 @@
+.dialog {
+  composes: frame scroll from "./uiPanel.module.css";
+  width: min(460px, var(--available-width));
+  max-height: var(--available-height);
+  padding: clamp(18px, 4vw, 32px);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.dialog::backdrop { background: var(--scrim); }
+.dialog > div:first-child { margin-bottom: 14px; }
+.dialog h2 { font: 600 34px/1.1 var(--title-font); margin: 6px 0 14px; }
+.dialog p { font-size: 16px; line-height: 1.45; color: var(--muted); margin: 0 0 16px; }
+.objective { padding: 14px; border-block: 1px solid var(--rule); background: var(--inset); }
+.objective strong { display: block; margin-top: 6px; font-size: 17px; }
+.reward { display: flex; gap: 10px; justify-content: space-between; margin-top: 10px; }
+.reward span:first-child { color: var(--gold); }
+.dialog button { margin-top: 18px; width: 100%; }
+@media (max-height: 460px) {
+  .dialog { width: min(640px, var(--available-width)); padding: 16px 24px; }
+  .dialog > div:first-child { display: none; }
+  .dialog h2 { font-size: 24px; margin: 4px 0; }
+  .dialog p { font-size: 15px; margin-bottom: 8px; }
+  .objective { padding: 6px; }
+  .dialog button { margin-top: 10px; }
+}

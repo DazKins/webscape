@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import type Game from "../../game/game";
 import type { RegistrationViewState } from "./onboardingOverlay";
+import { Glyph, Ornament } from "./glyph";
 import styles from "./pauseMenu.module.css";
 
 type Props = {
@@ -27,8 +28,11 @@ export default function PauseMenu({ game, registration, authenticated, guest, on
     const dialog = dialogRef.current!;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape" && !event.isComposing) {
-        // Let the bank handle Escape for its item menu or immediate dismissal.
-        if (!dialog.open && game.getBankPanelTargetId()) return;
+        // Let active fields and in-game dialogs handle Escape first.
+        if (!dialog.open && (
+          event.target instanceof HTMLInputElement ||
+          document.querySelector('[role="menu"], [data-interaction][role="dialog"], dialog[open]')
+        )) return;
         event.preventDefault();
         event.stopImmediatePropagation();
         if (event.repeat) return;
@@ -59,6 +63,7 @@ export default function PauseMenu({ game, registration, authenticated, guest, on
     <>
       <button
         className={styles.trigger}
+        data-hud="menu"
         type="button"
         aria-label="Open menu"
         aria-haspopup="dialog"
@@ -69,9 +74,7 @@ export default function PauseMenu({ game, registration, authenticated, guest, on
         onClick={open}
         title="Open menu (Esc)"
       >
-        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-          <path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-        </svg>
+        <Glyph name="menu" size={20} />
       </button>
       <dialog
         ref={dialogRef}
@@ -87,9 +90,10 @@ export default function PauseMenu({ game, registration, authenticated, guest, on
         }}
       >
         <div className={styles.content}>
-          <h1 id="pause-menu-title">Menu</h1>
+          <Ornament><Glyph name="crest" size={38} /></Ornament>
+          <h1 id="pause-menu-title">Webscape</h1>
           <button className={styles.resume} type="button" autoFocus onClick={() => dialogRef.current?.close()}>
-            Return to game
+            {registration.phase === "registered" ? "Return to game" : "Back"}
           </button>
           <button className={styles.action} type="button" aria-pressed={debugMode} onClick={onToggleDebugMode}>
             {debugMode ? "Disable debug mode" : "Enable debug mode"}

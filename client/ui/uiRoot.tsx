@@ -1,6 +1,7 @@
-import { type SyntheticEvent, useEffect, useState } from "react";
+import { type SyntheticEvent, useEffect, useLayoutEffect, useState } from "react";
 import Game from "../game/game";
-import { ChatBoxContent } from "./components/chatBox";
+import { Glyph } from "./components/glyph";
+import { ChatBoxContent, useChatHistory } from "./components/chatBox";
 import InteractionMenu from "./components/interactionMenu";
 import { EquipmentContent, InventoryBackpackContent } from "./components/inventory";
 import { CombatLogContent } from "./components/combatLog";
@@ -10,13 +11,12 @@ import PlayerVitals from "./components/playerVitals";
 import PauseMenu from "./components/pauseMenu";
 import DebugPanel from "./components/debugPanel";
 import Minimap from "./components/minimap";
-import ConversationPanel from "./components/conversationPanel";
+import ConversationPanel, { useConversation } from "./components/conversationPanel";
 import { QuestPanelContent } from "./components/questPanel";
-import QuestCompletedOverlay from "./components/questCompletedOverlay";
-import QuestStartedOverlay from "./components/questStartedOverlay";
+import QuestOverlay from "./components/questOverlay";
 import panelStyles from "./components/uiPanel.module.css";
 import styles from "./uiRoot.module.css";
-import { getDeviceProfile, type DeviceProfile } from "../responsive";
+import { subscribeToDeviceProfile, type DeviceProfile } from "../responsive";
 import OnboardingOverlay, { type RegistrationViewState } from "./components/onboardingOverlay";
 
 type Props = {
@@ -38,296 +38,154 @@ type LeftTab = "chat" | "combat";
 type RightTab = "inventory" | "equipment" | "quests";
 type MobileTab = LeftTab | RightTab;
 
-type TabDefinition<T extends string> = {
-  id: T;
-  label: string;
-  icon: string;
+const labels = {
+  chat: "Chat", combat: "Activity", inventory: "Inventory", equipment: "Equipment", quests: "Quests",
 };
-
-function createIcon(body: string, background: string, foreground: string): string {
-  const svg = `
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
-      <rect width="48" height="48" rx="10" fill="${background}"/>
-      ${body.split("currentColor").join(foreground)}
-    </svg>
-  `;
-  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
-}
-
-const tabIcons = {
-  chat: createIcon(
-    `<path d="M12 14h24v15H23l-7 6v-6h-4V14Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>`,
-    "#1f3439",
-    "#9ee7f2",
-  ),
-  combat: createIcon(
-    `<path d="M32 9 39 16 18 37l-7 2 2-7L32 9Z" fill="currentColor"/><path d="M13 13 35 35" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>`,
-    "#3a2325",
-    "#ffaaa0",
-  ),
-  inventory: createIcon(
-    `<path d="M14 17h20l4 6v16H10V23l4-6Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M18 17c0-5 3-8 6-8s6 3 6 8" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>`,
-    "#293244",
-    "#b7ccff",
-  ),
-  equipment: createIcon(
-    `<path d="M24 8 37 13v11c0 9-5 15-13 19-8-4-13-10-13-19V13l13-5Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M24 13v25" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>`,
-    "#253831",
-    "#a9e6b2",
-  ),
-  quests: createIcon(
-    `<path d="M15 10h18c4 0 6 3 4 7v22H17c-5 0-8-4-5-9V10Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M17 25h15M17 32h12" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>`,
-    "#3a3023",
-    "#f0cf91",
-  ),
-};
-
-const leftTabs: TabDefinition<LeftTab>[] = [
-  { id: "chat", label: "Chat", icon: tabIcons.chat },
-  { id: "combat", label: "Activity Log", icon: tabIcons.combat },
-];
-
-const rightTabs: TabDefinition<RightTab>[] = [
-  { id: "inventory", label: "Inventory", icon: tabIcons.inventory },
-  { id: "equipment", label: "Equipment", icon: tabIcons.equipment },
-  { id: "quests", label: "Quests", icon: tabIcons.quests },
-];
-
-const mobileTabs: TabDefinition<MobileTab>[] = [...leftTabs, ...rightTabs];
-function getWindowProfile() {
-  return getDeviceProfile({
-    width: Math.max(1, window.innerWidth),
-    height: Math.max(1, window.innerHeight),
-  });
-}
+const leftTabs: LeftTab[] = ["chat", "combat"];
+const rightTabs: RightTab[] = ["inventory", "equipment", "quests"];
+const mobileTabs = [...leftTabs, ...rightTabs];
 
 function useDeviceProfile(game: Game): DeviceProfile {
-  const [profile, setProfile] = useState<DeviceProfile>(() => game.getDeviceProfile());
-
-  useEffect(() => {
-    const update = () => setProfile(getWindowProfile());
-    const pointerQuery = window.matchMedia("(pointer: coarse)");
-    const hoverQuery = window.matchMedia("(hover: hover)");
-
-    update();
-    window.addEventListener("resize", update);
-    window.addEventListener("orientationchange", update);
-    pointerQuery.addEventListener("change", update);
-    hoverQuery.addEventListener("change", update);
-
-    return () => {
-      window.removeEventListener("resize", update);
-      window.removeEventListener("orientationchange", update);
-      pointerQuery.removeEventListener("change", update);
-      hoverQuery.removeEventListener("change", update);
-    };
-  }, [game]);
-
+  const [profile, setProfile] = useState(() => game.getDeviceProfile());
+  useEffect(() => subscribeToDeviceProfile(game.sceneLayerRoot, setProfile), [game]);
   return profile;
 }
 
-function TabButtons<T extends string>(props: {
-  tabs: TabDefinition<T>[];
-  activeTab: T;
-  setActiveTab: (tab: T) => void;
+// On mobile the keyboard can cover part of the layout viewport without resizing it.
+function useKeyboardInsets() {
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const style = document.documentElement.style;
+    const update = () => {
+      style.setProperty("--visible-top", `${viewport.offsetTop}px`);
+      style.setProperty("--visible-bottom", `${Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop)}px`);
+    };
+    update();
+    viewport.addEventListener("resize", update);
+    viewport.addEventListener("scroll", update);
+    return () => {
+      viewport.removeEventListener("resize", update);
+      viewport.removeEventListener("scroll", update);
+      style.removeProperty("--visible-top");
+      style.removeProperty("--visible-bottom");
+    };
+  }, []);
+}
+
+function Dock<T extends MobileTab>({ game, tabs, active, onChange, label, className, children }: {
+  game: Game;
+  tabs: T[];
+  active: T | null;
+  onChange: (tab: T | null) => void;
   label: string;
+  className: string;
+  children: React.ReactNode;
 }) {
+  const stop = (event: SyntheticEvent) => event.stopPropagation();
+  const leave = () => game.setPointerOverUi(false);
   return (
-    <div className={styles.tabs} role="tablist" aria-label={props.label}>
-      {props.tabs.map((tab) => (
-        <button
-          key={tab.id}
-          className={`${styles.tabButton} ${
-            props.activeTab === tab.id ? styles.activeTab : ""
-          }`}
-          type="button"
-          role="tab"
-          aria-label={tab.label}
-          aria-selected={props.activeTab === tab.id}
-          title={tab.label}
-          onClick={() => props.setActiveTab(tab.id)}
-        >
-          <img className={styles.tabIcon} src={tab.icon} alt="" draggable={false} />
-        </button>
-      ))}
-    </div>
+    <section className={`${panelStyles.panel} ${className}`} data-open={!!active}
+      aria-label={label} onClick={stop} onContextMenu={stop}
+      onPointerEnter={() => game.setPointerOverUi(true)} onPointerLeave={leave}
+      onPointerDown={event => { stop(event); game.setPointerOverUi(true); }}
+      onPointerCancel={leave}
+      onPointerUp={event => { stop(event); if (event.pointerType !== "mouse") leave(); }}>
+      <div className={styles.tabs}>
+        {tabs.map(tab => (
+          <button key={tab} type="button" className={styles.tabButton}
+            aria-expanded={tab === active} aria-label={tab === "combat" ? "Activity Log" : labels[tab]}
+            title={labels[tab]} onClick={() => onChange(tab === active ? null : tab)}>
+            <Glyph name={tab} />
+            <span>{labels[tab]}</span>
+          </button>
+        ))}
+        {active && <button type="button" className={styles.collapse} aria-label={`Collapse ${label}`}
+          onClick={() => onChange(null)}><Glyph name="down" size={16} /></button>}
+      </div>
+      {active && <div className={styles.panelBody}>{children}</div>}
+    </section>
+  );
+}
+
+function Hud({ game, profile, name, debugMode }: {
+  game: Game; profile: DeviceProfile; name: string; debugMode: boolean;
+}) {
+  const [left, setLeft] = useState<LeftTab | null>("chat");
+  const [right, setRight] = useState<RightTab | null>("inventory");
+  const [mobile, setMobile] = useState<MobileTab | null>(null);
+  const chats = useChatHistory(game);
+  const conversation = useConversation(game);
+  const talking = conversation !== null;
+  const drawerOpen = profile.isMobileLayout && mobile !== null;
+
+  useLayoutEffect(() => {
+    if (!drawerOpen && !talking) return;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // Keep the action visible above bottom panels or to the left of side panels.
+    if (profile.isMobileLayout && !profile.isPortrait) {
+      game.camera.setPanelOffset(Math.min(0.18, 145 / profile.width), 0, reduceMotion);
+    } else {
+      const shift = talking ? 0.13 : Math.min(0.1, 80 / profile.height);
+      game.camera.setPanelOffset(0, shift, reduceMotion);
+    }
+    return () => game.camera.setPanelOffset(0, 0, reduceMotion);
+  }, [drawerOpen, talking, game, profile.isMobileLayout, profile.isPortrait, profile.width, profile.height]);
+
+  const content = (tab: MobileTab | null) => {
+    switch (tab) {
+      case "chat": return <ChatBoxContent game={game} chats={chats} />;
+      case "combat": return <CombatLogContent game={game} />;
+      case "inventory": return <InventoryBackpackContent game={game} />;
+      case "equipment": return <EquipmentContent game={game} />;
+      case "quests": return <QuestPanelContent game={game} />;
+    }
+  };
+
+  return (
+    <>
+      <Minimap game={game} />
+      <PlayerVitals game={game} name={name} />
+      {debugMode && <DebugPanel game={game} />}
+      {profile.isMobileLayout ? (
+        <Dock game={game} tabs={mobileTabs} active={mobile} onChange={setMobile}
+          label="Game panels" className={styles.mobile}>
+          {content(mobile)}
+        </Dock>
+      ) : (
+        <>
+          <Dock game={game} tabs={leftTabs} active={left} onChange={setLeft}
+            label="Message panels" className={styles.left}>{content(left)}</Dock>
+          <Dock game={game} tabs={rightTabs} active={right} onChange={setRight}
+            label="Character panels" className={styles.right}>{content(right)}</Dock>
+        </>
+      )}
+      <InteractionMenu game={game} />
+      {conversation && <ConversationPanel game={game} conversation={conversation}
+        key={`${conversation.conversationId}:${conversation.nodeId}`} />}
+      <ShopPanel game={game} />
+      <BankPanel game={game} />
+      <QuestOverlay game={game} />
+    </>
   );
 }
 
 export default function UiRoot(props: Props) {
-  const [leftTab, setLeftTab] = useState<LeftTab>("chat");
-  const [rightTab, setRightTab] = useState<RightTab>("inventory");
-  const [mobileTab, setMobileTab] = useState<MobileTab>("chat");
-  const [isMobilePanelOpen, setIsMobilePanelOpen] = useState(false);
   const [debugMode, setDebugMode] = useState(false);
   const profile = useDeviceProfile(props.game);
-
-  const stopHudEvent = (event: SyntheticEvent) => {
-    event.stopPropagation();
-  };
-  const handleHudMouseEnter = () => {
-    props.game.setPointerOverUi(true);
-  };
-  const handleHudMouseLeave = () => {
-    props.game.setPointerOverUi(false);
-  };
-  const handleHudPointerDown = (event: SyntheticEvent) => {
-    event.stopPropagation();
-    props.game.setPointerOverUi(true);
-  };
-  const handleHudPointerUp = (event: SyntheticEvent) => {
-    event.stopPropagation();
-    const pointerEvent = event.nativeEvent as PointerEvent;
-    if (pointerEvent.pointerType !== "mouse") {
-      window.setTimeout(() => props.game.setPointerOverUi(false), 0);
-    }
-  };
-
-  const handleMobileTab = (tab: MobileTab) => {
-    setMobileTab(tab);
-    setIsMobilePanelOpen(open => mobileTab === tab ? !open : true);
-  };
-
-  const renderMobileContent = () => {
-    switch (mobileTab) {
-      case "chat":
-        return <ChatBoxContent game={props.game} />;
-      case "combat":
-        return <CombatLogContent game={props.game} />;
-      case "inventory":
-        return <InventoryBackpackContent game={props.game} />;
-      case "equipment":
-        return <EquipmentContent game={props.game} />;
-      case "quests":
-        return <QuestPanelContent game={props.game} />;
-    }
-  };
-
-  const onboarding = (
-    <OnboardingOverlay allowGuests={props.allowGuests} signInEnabled={props.signInEnabled} onGuest={props.onGuest} state={props.registration} onRegister={props.onRegister} onLogin={props.onLogin} onRetry={props.onRetry} onStayConnected={props.onStayConnected} />
-  );
-
-  const pauseMenu = (
-    <PauseMenu
-      game={props.game}
-      registration={props.registration}
-      authenticated={props.authenticated}
-      guest={props.guest}
-      onLogout={props.onLogout}
-      debugMode={debugMode}
-      onToggleDebugMode={() => setDebugMode((enabled) => !enabled)}
-    />
-  );
-
-  if (props.registration.phase !== "registered") {
-    return <div className={styles.root}>{pauseMenu}{onboarding}</div>;
-  }
-
-  if (profile.isMobileLayout) {
-    return (
-      <div className={`${styles.root} ${debugMode ? styles.debugMode : ""}`}>
-        {debugMode && <DebugPanel game={props.game} />}
-        <Minimap game={props.game} />
-        <PlayerVitals game={props.game} />
-        <div
-          className={`${panelStyles.panel} ${styles.mobileSheet} ${
-            isMobilePanelOpen ? styles.open : styles.collapsed
-          } ${styles.compactPanel}`}
-          onClick={stopHudEvent}
-          onContextMenu={stopHudEvent}
-          onPointerDown={handleHudPointerDown}
-          onPointerUp={handleHudPointerUp}
-          onPointerEnter={handleHudMouseEnter}
-          onPointerLeave={handleHudMouseLeave}
-        >
-          {isMobilePanelOpen ? (
-            <div className={styles.panelBody}>{renderMobileContent()}</div>
-          ) : null}
-          <TabButtons
-            tabs={mobileTabs}
-            activeTab={mobileTab}
-            setActiveTab={handleMobileTab}
-            label="Game panels"
-          />
-        </div>
-
-        <InteractionMenu game={props.game} />
-        <ConversationPanel game={props.game} />
-        <ShopPanel game={props.game} />
-        <BankPanel game={props.game} />
-        <QuestStartedOverlay game={props.game} />
-        <QuestCompletedOverlay game={props.game} />
-        {pauseMenu}
-        {onboarding}
-      </div>
-    );
-  }
+  useKeyboardInsets();
+  const registered = props.registration.phase === "registered";
 
   return (
-    <div
-      className={`${styles.root} ${debugMode ? styles.debugMode : ""}`}
-    >
-      {debugMode && <DebugPanel game={props.game} />}
-      <Minimap game={props.game} />
-      <PlayerVitals game={props.game} />
-      <div
-        className={`${panelStyles.panel} ${styles.hudPanel} ${styles.leftPanel}`}
-        onClick={stopHudEvent}
-        onContextMenu={stopHudEvent}
-        onPointerDown={handleHudPointerDown}
-        onPointerUp={handleHudPointerUp}
-        onPointerEnter={handleHudMouseEnter}
-        onPointerLeave={handleHudMouseLeave}
-      >
-        <TabButtons
-          tabs={leftTabs}
-          activeTab={leftTab}
-          setActiveTab={setLeftTab}
-          label="Message panels"
-        />
-        <div className={styles.panelBody}>
-          {leftTab === "chat" ? (
-            <ChatBoxContent game={props.game} />
-          ) : (
-            <CombatLogContent game={props.game} />
-          )}
-        </div>
-      </div>
-
-      <div
-        className={`${panelStyles.panel} ${styles.hudPanel} ${styles.rightPanel} ${styles.compactPanel}`}
-        onClick={stopHudEvent}
-        onContextMenu={stopHudEvent}
-        onPointerDown={handleHudPointerDown}
-        onPointerUp={handleHudPointerUp}
-        onPointerEnter={handleHudMouseEnter}
-        onPointerLeave={handleHudMouseLeave}
-      >
-        <TabButtons
-          tabs={rightTabs}
-          activeTab={rightTab}
-          setActiveTab={setRightTab}
-          label="Character panels"
-        />
-        <div className={styles.panelBody}>
-          {rightTab === "inventory" ? (
-            <InventoryBackpackContent game={props.game} />
-          ) : rightTab === "equipment" ? (
-            <EquipmentContent game={props.game} />
-          ) : (
-            <QuestPanelContent game={props.game} />
-          )}
-        </div>
-      </div>
-
-      <InteractionMenu game={props.game} />
-      <ConversationPanel game={props.game} />
-        <ShopPanel game={props.game} />
-        <BankPanel game={props.game} />
-      <QuestStartedOverlay game={props.game} />
-      <QuestCompletedOverlay game={props.game} />
-      {pauseMenu}
-      {onboarding}
+    <div className={styles.root} data-layout={profile.isMobileLayout
+      ? (profile.isPortrait ? "portrait" : "landscape") : "desktop"}>
+      {registered && <Hud game={props.game} profile={profile} name={props.registration.name} debugMode={debugMode} />}
+      <PauseMenu game={props.game} registration={props.registration}
+        authenticated={props.authenticated} guest={props.guest} onLogout={props.onLogout}
+        debugMode={debugMode} onToggleDebugMode={() => setDebugMode(enabled => !enabled)} />
+      <OnboardingOverlay allowGuests={props.allowGuests} signInEnabled={props.signInEnabled}
+        onGuest={props.onGuest} state={props.registration} onRegister={props.onRegister}
+        onLogin={props.onLogin} onRetry={props.onRetry} onStayConnected={props.onStayConnected} />
     </div>
   );
 }

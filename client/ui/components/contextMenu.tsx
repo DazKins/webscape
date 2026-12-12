@@ -6,6 +6,7 @@ import styles from "./contextMenu.module.css";
 type Props = {
   game: Game;
   name: string;
+  heading?: React.ReactNode;
   x: number;
   y: number;
   actions: { label: string; onSelect: () => void }[];
@@ -13,15 +14,13 @@ type Props = {
   trigger?: HTMLElement | null;
 };
 
-export default function ContextMenu({ game, name, x, y, actions, onClose, trigger }: Props) {
+export default function ContextMenu({ game, name, heading, x, y, actions, onClose, trigger }: Props) {
   const ref = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
     const element = ref.current;
     if (!element) return;
-    const bounds = element.getBoundingClientRect();
-    element.style.left = `${Math.max(8, Math.min(x, window.innerWidth - bounds.width - 8))}px`;
-    element.style.top = `${Math.max(8, Math.min(y, window.innerHeight - bounds.height - 8))}px`;
+    element.style.setProperty("--menu-height", `${element.offsetHeight}px`);
   }, [x, y, name, actions]);
 
   useEffect(() => {
@@ -65,7 +64,7 @@ export default function ContextMenu({ game, name, x, y, actions, onClose, trigge
       className={styles.container}
       role="menu"
       aria-label={`${name} actions`}
-      style={{ left: x, top: y }}
+      style={{ "--x": `${x}px`, "--y": `${y}px` } as React.CSSProperties}
       onContextMenu={(event) => { event.preventDefault(); event.stopPropagation(); }}
       onClick={(event) => event.stopPropagation()}
       onPointerMove={(event) => event.stopPropagation()}
@@ -86,7 +85,7 @@ export default function ContextMenu({ game, name, x, y, actions, onClose, trigge
         buttons[next]?.focus();
       }}
     >
-      <div className={styles.name}>{name}</div>
+      <div className={styles.name}>{heading ?? name}</div>
       {actions.map((action) => (
         <button type="button" role="menuitem" key={action.label} onClick={() => {
           action.onSelect();

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import Game from "../../game/game";
 import { ShopUpdateEventName, TradeResultEventName, type TradeResultEvent } from "../../events/shop";
-import { getItemIconSrc, type InventoryItem } from "./inventory";
+import { Gold, getItemIconSrc, type InventoryItem } from "./inventory";
+import ExchangePanel from "./exchangePanel";
 import panelStyles from "./uiPanel.module.css";
 import styles from "./shopPanel.module.css";
 
@@ -82,25 +83,15 @@ export default function ShopPanel({ game }: { game: Game }) {
     : sellable.map(({ item, offer }) => ({ item, offer, id: item.id }));
 
   return (
-    <section className={`${panelStyles.panel} ${styles.container}`} role="dialog" aria-labelledby="shop-title"
-      onClick={(event) => event.stopPropagation()}
-      onContextMenu={(event) => event.stopPropagation()}
-      onPointerDown={(event) => { event.stopPropagation(); game.setPointerOverUi(true); }}
-      onPointerMove={(event) => event.stopPropagation()}
-      onPointerEnter={() => game.setPointerOverUi(true)}
-      onPointerLeave={() => game.setPointerOverUi(false)}
-      onPointerUp={(event) => { if (event.pointerType !== "mouse") game.setPointerOverUi(false); }}>
-      <div className={`${panelStyles.panelHeader} ${styles.header}`}>
-        <span id="shop-title">{shop.name}</span>
-        <button ref={closeRef} type="button" className={styles.close} aria-label="Close shop"
-          onClick={() => game.handleTradeClose(shop.targetId)}>×</button>
-      </div>
-      <div className={styles.balance}><span>Your gold</span><strong>{gold.toLocaleString()} <span aria-hidden="true">●</span></strong></div>
+    <ExchangePanel game={game} kind="shop" title={shop.name} closeRef={closeRef}
+      onClose={() => game.handleTradeClose(shop.targetId)}>
       <div className={styles.tabs} aria-label="Shop actions">
-        <button type="button" aria-pressed={tab === "buy"} onClick={() => { setTab("buy"); setFeedback(""); }}>Buy goods</button>
-        <button type="button" aria-pressed={tab === "sell"} onClick={() => { setTab("sell"); setFeedback(""); }}>Sell from backpack</button>
+        {(["buy", "sell"] as const).map(action => (
+          <button type="button" key={action} className={panelStyles.action} aria-pressed={tab === action}
+            onClick={() => { setTab(action); setFeedback(""); }}>{action === "buy" ? "Buy" : "Sell"}</button>
+        ))}
+        <Gold amount={gold} />
       </div>
-      {tab === "sell" && <p className={styles.hint}>Sell gathered materials and spare gear for gold.</p>}
       <div ref={itemsRef} className={styles.items}>
         {rows.map(({ item, offer, id }) => {
           const price = tab === "buy" ? offer.buyPrice : offer.sellPrice;
@@ -109,8 +100,8 @@ export default function ShopPanel({ game }: { game: Game }) {
           const disabled = pending || (tab === "buy" && (gold < price || full));
           return <div className={styles.row} key={id}>
             <img src={getItemIconSrc(item)} alt="" draggable={false} />
-            <div className={styles.itemText}><strong>{item.name}</strong><span>{price} gold</span></div>
-            <button type="button" disabled={disabled} aria-label={`${tab === "buy" ? "Buy" : "Sell"} ${item.name} for ${price} gold`}
+            <div className={styles.itemText}><strong>{item.name}</strong><span>{price} gold{full ? " · Backpack full" : tab === "buy" && gold < price ? " · Not enough gold" : ""}</span></div>
+            <button className={panelStyles.primary} type="button" disabled={disabled} aria-label={`${tab === "buy" ? "Buy" : "Sell"} ${item.name} for ${price} gold`}
               title={full ? "Your backpack is full" : tab === "buy" && gold < price ? "Not enough gold" : undefined}
               onClick={() => trade(tab, id)}>{tab === "buy" ? "Buy" : "Sell"}</button>
           </div>;
@@ -118,6 +109,6 @@ export default function ShopPanel({ game }: { game: Game }) {
         {rows.length === 0 && <p className={styles.empty}>No items this shop buys. Try gathering logs or catching fish.</p>}
       </div>
       <div className={styles.footer} role="status" aria-live="polite">{pending ? "Trading…" : feedback || `${shop.items.length}/20 backpack slots`}</div>
-    </section>
+    </ExchangePanel>
   );
 }

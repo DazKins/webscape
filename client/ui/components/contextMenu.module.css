@@ -1,52 +1,41 @@
 .container {
+  composes: frame scroll from "./uiPanel.module.css";
   position: fixed;
-  z-index: 200;
-  width: 180px;
-  max-height: calc(100dvh - 16px);
-  overflow-y: auto;
-  touch-action: manipulation;
-  max-width: calc(100vw - 16px);
-  padding: 5px;
-  box-sizing: border-box;
-  border: 1px solid #727b85;
-  border-radius: 5px;
-  background: #22272d;
-  color: #e6e6e6;
-  box-shadow: 0 5px 18px #0008;
-  pointer-events: auto;
+  z-index: 410;
+  width: min(212px, var(--available-width));
+  max-height: calc(100dvh - var(--lower) - var(--upper));
+  padding: 6px;
+  left: clamp(var(--left), var(--x), calc(100vw - var(--right) - min(212px, var(--available-width))));
+  --lower: max(var(--bottom), var(--visible-bottom, 0px));
+  --upper: max(var(--top), var(--visible-top, 0px));
+  top: clamp(var(--upper), var(--y), calc(100dvh - var(--lower) - var(--menu-height)));
 }
-
 .name {
-  padding: 6px 8px 8px;
-  border-bottom: 1px solid #ffffff26;
-  margin-bottom: 4px;
-  font-size: 13px;
-  font-weight: bold;
+  padding: 7px 10px 10px;
+  border-bottom: 1px solid var(--rule);
+  color: var(--gold);
+  font: 600 18px/1.2 var(--title-font);
   overflow-wrap: anywhere;
 }
-
-.container button {
-  display: block;
+.container [role="menuitem"] {
+  display: flex;
+  align-items: center;
+  gap: 9px;
   width: 100%;
-  padding: 7px 8px;
-  border: 0;
-  border-radius: 3px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: 13px;
+  padding: 8px 12px;
+  min-height: 40px;
+  border-radius: var(--small-radius);
   text-align: left;
-  cursor: pointer;
 }
-
-.container button:hover,
-.container button:focus-visible {
-  background: #465566;
-  outline: none;
+.container [role="menuitem"]::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  flex-shrink: 0;
+  background: var(--brass);
+  transform: rotate(45deg);
 }
-
-@media (pointer: coarse), (hover: none), (max-width: 820px), (max-height: 560px) {
-  .container button {
-    min-height: 44px;
-  }
+.container [role="menuitem"]:is(:hover,:focus-visible) { background: var(--hover); color: var(--gold); }
+@media (pointer: coarse) {
+  .container [role="menuitem"] { min-height: 46px; }
 }

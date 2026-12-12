@@ -1,26 +1,30 @@
 .minimap {
-  --day-cycle-size: 40px;
-  --day-cycle-gap: 6px;
   position: absolute;
-  top: var(--minimap-top);
-  left: var(--minimap-left);
-  width: var(--minimap-size);
+  top: var(--map-top);
+  right: var(--map-right);
+  width: var(--map-size);
   aspect-ratio: 1;
-  border: 1px solid rgba(180, 202, 215, 0.45);
+  border: 2px solid var(--brass);
   border-radius: 50%;
-  background: rgba(16, 24, 32, 0.9);
-  box-shadow: 0 3px 14px rgba(0, 0, 0, 0.3);
+  background: var(--surface);
+  box-shadow: var(--shadow);
   pointer-events: none;
 }
-
-.map {
-  display: block;
-  width: 100%;
-  height: 100%;
+.map { display: block; width: 100%; height: 100%; }
+.location {
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% + 48px);
+  padding: 3px 16px 4px;
+  color: var(--ivory);
+  font: 600 17px/1.15 var(--title-font);
+  text-align: center;
+  background: linear-gradient(90deg, transparent, var(--dark) 18% 82%, transparent);
+  text-shadow: 0 1px 3px #000;
 }
-
-@media (max-width: 720px), (max-height: 560px) {
-  .minimap {
-    --day-cycle-size: 36px;
-  }
-}
+[data-layout="landscape"] .minimap { bottom: var(--bottom); left: var(--left); }
+[data-layout]:not([data-layout="desktop"]) .location { display: none; }
+@media (max-height: 610px) { .location { display: none; } }

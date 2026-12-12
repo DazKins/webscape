@@ -1,132 +1,21 @@
-.content {
+.welcome { color: var(--gold); }
+.chat { overflow-wrap: anywhere; margin-bottom: 3px; }
+.chat strong { color: var(--gold); margin-right: 6px; }
+.composer {
+  background: var(--inset);
   display: flex;
-  flex-direction: column;
+  margin: 0 5px 5px;
+  border: 1px solid var(--rule);
+  border-radius: var(--small-radius);
+}
+.composer:focus-within { border-color: var(--brass); }
+.composer input {
   flex: 1;
-  min-height: 0;
-}
-
-.container {
-  position: absolute;
-  top: calc(100vh - 220px);
-  left: 20px;
-  width: 500px;
-  height: 200px;
-  z-index: 100;
-}
-
-/* Content uses panelContent styles, this is just for chat-specific overrides if needed */
-
-.messages {
-  min-height: 0;
-}
-
-.chat {
-  padding: 5px;
-  box-sizing: border-box;
-}
-
-.chatFrom {
-  font-weight: bold;
-}
-
-.input {
-  height: 35px;
-  display: flex;
-  justify-content: left;
-  gap: 10px;
-  align-items: center;
-  padding: 8px;
-  border-top: 2px solid rgba(230, 230, 230, 0.5);
-  background-color: rgba(0, 0, 0, 0.3);
-  border-radius: 0 0 6px 6px;
-  overflow: hidden;
-  box-sizing: border-box;
-}
-
-.editor {
-  position: relative;
-  min-width: 2px;
-  overflow: hidden;
-}
-
-.inputSizer,
-.desktopInput {
-  font: inherit;
-  letter-spacing: inherit;
-}
-
-.inputSizer {
-  display: block;
-  visibility: hidden;
-  white-space: pre;
-  min-height: 1em;
-  padding-right: 2px;
-}
-
-.desktopInput {
-  position: absolute;
-  inset: 0;
-  height: 100%;
-  width: 100%;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
+  width: 0;
+  background: none;
+  border: none;
+  padding: 6px 10px;
   outline: none;
-  background: transparent;
-  color: inherit;
-  box-sizing: border-box;
-  user-select: text;
 }
-
-.mobileComposer {
-  display: none;
-  gap: 8px;
-  padding: 8px;
-  border-top: 2px solid rgba(230, 230, 230, 0.5);
-  background-color: rgba(0, 0, 0, 0.36);
-  box-sizing: border-box;
-}
-
-.mobileInput {
-  flex: 1;
-  min-width: 0;
-  min-height: 44px;
-  border: 1px solid rgba(210, 220, 230, 0.45);
-  border-radius: 6px;
-  background: rgba(15, 18, 22, 0.94);
-  color: rgba(245, 245, 245, 1);
-  font: inherit;
-  padding: 0 10px;
-}
-
-.sendButton {
-  min-width: 72px;
-  min-height: 44px;
-  border: 1px solid rgba(160, 195, 255, 0.58);
-  border-radius: 6px;
-  background: rgba(42, 62, 96, 0.92);
-  color: rgba(245, 245, 245, 1);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.inputPrefix {
-  font-weight: bold;
-}
-
-@media (pointer: coarse), (hover: none), (max-width: 820px), (max-height: 560px) {
-  .input {
-    display: none;
-  }
-
-  .mobileComposer {
-    display: flex;
-  }
-
-  .chat {
-    padding: 7px 5px;
-    line-height: 1.35;
-  }
-}
+.composer button { color: var(--gold); }
+[data-layout="desktop"] .composer button { height: 36px; }
