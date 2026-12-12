@@ -2,7 +2,7 @@
 .tabs button { min-width: 68px; }
 .tabs button[aria-pressed="true"] { background: var(--hover); color: var(--gold); border-color: var(--brass); }
 .tabs span { margin-left: auto; }
-.items { composes: scroll from "./uiPanel.module.css"; padding: 0 14px; }
+.items { composes: scroll tabContent from "./uiPanel.module.css"; padding: 0 14px; }
 .row {
   display: flex;
   align-items: center;

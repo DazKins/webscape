@@ -38,55 +38,63 @@
 .right {
   right: var(--right);
   width: clamp(252px, 21vw, 302px);
-  height: clamp(324px, 47dvh, 424px);
+  height: clamp(360px, 47dvh, 424px);
 }
-.left[data-open="false"], .right[data-open="false"] { height: auto; width: auto; }
 .tabs {
+  position: relative;
   display: flex;
   flex-shrink: 0;
-  align-items: stretch;
 }
-.tabButton, .collapse {
-  position: relative;
+.tabButton {
+  flex: 1;
+  min-width: 0;
   min-height: 44px;
   display: flex;
   justify-content: center;
   align-items: center;
   gap: 8px;
-  padding: 0 14px;
   color: var(--muted);
   font: 600 17px var(--title-font);
   border-radius: var(--small-radius);
 }
-.collapse { margin-left: auto; padding: 0 10px; }
-.tabButton[aria-expanded="true"] {
-  color: var(--gold);
+.tabButton[aria-pressed="true"] { color: var(--gold); }
+.marker {
+  position: absolute;
+  pointer-events: none;
+  inset: 0 auto 0 0;
+  width: calc(100% / var(--tab-count));
+  transform: translateX(calc(100% * var(--tab-index)));
+  transition: transform var(--tab-motion);
   background: linear-gradient(transparent, #f7c5671c);
 }
-.tabButton[aria-expanded="true"]::before {
+.marker::before, .marker::after {
   content: "";
   position: absolute;
   bottom: -1px;
   left: 0;
-  right: 0;
+  width: 100%;
   height: 1px;
   background: linear-gradient(90deg, transparent, var(--gold) 25% 75%, transparent);
 }
-.tabButton[aria-expanded="true"]::after {
-  content: "";
-  position: absolute;
+.marker::after {
   bottom: -3px;
+  left: calc(50% - 2.5px);
   width: 5px;
   height: 5px;
   transform: rotate(45deg);
   background: var(--gold);
 }
-.right .tabButton { flex: 1; padding: 0 7px; }
-.right .tabButton[aria-expanded="false"] span { display: none; }
+.right .tabButton {
+  flex-direction: column;
+  gap: 2px;
+  min-height: 52px;
+  font: 600 14px/1.2 var(--body-font);
+}
 @media (hover:hover) {
-  .tabButton:hover, .collapse:hover { background-color: var(--hover); color: var(--gold); }
+  .tabButton:hover { background-color: var(--hover); color: var(--gold); }
 }
 .panelBody {
+  composes: tabContent from "./components/uiPanel.module.css";
   border-top: 1px solid var(--rule);
   display: flex;
   flex-direction: column;
@@ -99,41 +107,51 @@
   right: var(--right);
   margin-inline: auto;
   max-width: 460px;
+  height: min(46dvh, 400px);
   flex-direction: column-reverse;
 }
-.mobile[data-open="true"] { height: min(46dvh, 400px); }
-.mobile .collapse { display: none; }
 .mobile .panelBody { border-top: 0; border-bottom: 1px solid var(--rule); }
 .mobile .tabButton {
-  flex: 1;
-  min-width: 0;
   padding: 6px 0;
   flex-direction: column;
   gap: 3px;
   min-height: 54px;
   font: 550 clamp(11px, 3vw, 13px)/1.2 var(--body-font);
 }
-.mobile .tabButton[aria-expanded="true"]::before { top: -1px; }
-.mobile .tabButton[aria-expanded="true"]::after { top: -3px; }
+[data-layout="portrait"] .marker {
+  background: linear-gradient(to top, transparent, #f7c5671c);
+}
+[data-layout="portrait"] .marker::before { top: -1px; }
+[data-layout="portrait"] .marker::after { top: -3px; }
 [data-layout="landscape"] .mobile {
   flex-direction: row-reverse;
-  width: auto;
+  width: min(45vw, 380px);
   top: calc(var(--top) + 52px);
   left: auto;
   max-height: 400px;
   height: auto;
   margin-block: auto;
 }
-[data-layout="landscape"] .mobile[data-open="true"] { width: min(45vw, 380px); }
 [data-layout="landscape"] .mobile .tabs {
   flex-direction: column;
   width: calc(var(--rail) - 10px);
 }
 [data-layout="landscape"] .mobile .tabButton { min-height: 0; padding: 0; }
 [data-layout="landscape"] .mobile .panelBody { border: 0; border-right: 1px solid var(--rule); }
-[data-layout="landscape"] .mobile .tabButton span,
-[data-layout="landscape"] .mobile .tabButton::before { display: none; }
-[data-layout="landscape"] .mobile .tabButton::after { top: auto; left: -3px; }
+[data-layout="landscape"] .mobile .tabButton span { display: none; }
+[data-layout="landscape"] .marker {
+  width: 100%;
+  height: calc(100% / var(--tab-count));
+  transform: translateY(calc(100% * var(--tab-index)));
+  background: linear-gradient(to left, transparent, #f7c5671c);
+}
+[data-layout="landscape"] .marker::before {
+  inset: 0 auto auto -1px;
+  width: 1px;
+  height: 100%;
+  background: linear-gradient(transparent, var(--gold) 25% 75%, transparent);
+}
+[data-layout="landscape"] .marker::after { top: calc(50% - 2.5px); left: -3px; }
 
 /* Keep the playfield clear while speaking or trading, without discarding dock state. */
 .root:has([data-interaction]) :is(.left, .right, .mobile) { visibility: hidden; }
@@ -151,10 +169,10 @@
   z-index: 290;
 }
 @media (max-width: 620px) and (orientation: landscape) {
-  [data-layout="landscape"] .mobile[data-open="true"] { width: min(304px, var(--available-width)); }
+  [data-layout="landscape"] .mobile { width: min(304px, var(--available-width)); }
 }
 @media (max-height: 640px) and (orientation: portrait) {
-  .mobile[data-open="true"] { height: min(300px, 53dvh); }
+  .mobile { height: min(300px, 53dvh); }
 }
 .mobile:has(input:focus) {
   bottom: max(var(--bottom), var(--visible-bottom, 0px));

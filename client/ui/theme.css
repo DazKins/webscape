@@ -29,6 +29,7 @@
     --small-radius: 6px;
     --shadow: 0 0 0 2px #101711db, 0 5px 18px #0006, inset 0 0 0 3px #101b19, inset 0 0 0 4px #e9c07e29;
     --scrim: #060f10a8;
+    --tab-motion: 200ms cubic-bezier(.22, .75, .25, 1);
     --gap: 20px;
     --top: max(var(--gap), var(--safe-area-top));
     --bottom: max(var(--gap), var(--safe-area-bottom));

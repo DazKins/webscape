@@ -28,12 +28,7 @@ export default function ShopPanel({ game }: { game: Game }) {
   const [pending, setPending] = useState(false);
   const [feedback, setFeedback] = useState("");
   const closeRef = useRef<HTMLButtonElement>(null);
-  const itemsRef = useRef<HTMLDivElement>(null);
   const targetId = shop?.targetId;
-
-  useEffect(() => {
-    if (itemsRef.current) itemsRef.current.scrollTop = 0;
-  }, [tab, targetId]);
 
   useEffect(() => {
     const update = () => setShop(readShop(game));
@@ -92,7 +87,7 @@ export default function ShopPanel({ game }: { game: Game }) {
         ))}
         <Gold amount={gold} />
       </div>
-      <div ref={itemsRef} className={styles.items}>
+      <div key={`${shop.targetId}:${tab}`} className={styles.items}>
         {rows.map(({ item, offer, id }) => {
           const price = tab === "buy" ? offer.buyPrice : offer.sellPrice;
           const canMerge = item.stackable && shop.items.some(existing => existing.definitionId === offer.definitionId && existing.stackable);

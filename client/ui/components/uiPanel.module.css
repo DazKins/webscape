@@ -14,6 +14,11 @@
     flex-direction: column;
     padding: 4px;
   }
+  .tabContent { animation: revealTab var(--tab-motion); }
+  @keyframes revealTab {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
   .panelHeader {
     color: var(--gold);
     font: 600 22px/1.15 var(--title-font);

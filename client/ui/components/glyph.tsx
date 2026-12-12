@@ -9,7 +9,6 @@ const paths = {
   quests: <><path d="M6 3h13a2 2 0 0 1 2 2v3h-4m0 10V5a2 2 0 0 1 2-2M6 3a2 2 0 0 0-2 2v11m11 5a2 2 0 0 0 2-2v-2H2v2a2 2 0 0 0 2 2Z"/><path d="M8 8h5m-5 4h4"/></>,
   send: <path d="M2 3 22 12 2 21l4-9Zm4 9h15"/>,
   close: <path d="M5 5l14 14M5 19 19 5"/>,
-  down: <path d="m5 9 7 7 7-7"/>,
   next: <path d="m9 5 7 7-7 7"/>,
   menu: <path d="M3 6h18M3 12h18M3 18h18"/>,
   bank: <path d="M3 10V7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v12H3zm0 0h18M6 5v14M18 5v14m-8-9v4h4v-4"/>,

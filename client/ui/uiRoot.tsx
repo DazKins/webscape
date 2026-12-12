@@ -1,4 +1,4 @@
-import { type SyntheticEvent, useEffect, useLayoutEffect, useState } from "react";
+import { type CSSProperties, type SyntheticEvent, useEffect, useLayoutEffect, useState } from "react";
 import Game from "../game/game";
 import { Glyph } from "./components/glyph";
 import { ChatBoxContent, useChatHistory } from "./components/chatBox";
@@ -76,8 +76,8 @@ function useKeyboardInsets() {
 function Dock<T extends MobileTab>({ game, tabs, active, onChange, label, className, children }: {
   game: Game;
   tabs: T[];
-  active: T | null;
-  onChange: (tab: T | null) => void;
+  active: T;
+  onChange: (tab: T) => void;
   label: string;
   className: string;
   children: React.ReactNode;
@@ -85,25 +85,27 @@ function Dock<T extends MobileTab>({ game, tabs, active, onChange, label, classN
   const stop = (event: SyntheticEvent) => event.stopPropagation();
   const leave = () => game.setPointerOverUi(false);
   return (
-    <section className={`${panelStyles.panel} ${className}`} data-open={!!active}
+    <section className={`${panelStyles.panel} ${className}`}
       aria-label={label} onClick={stop} onContextMenu={stop}
       onPointerEnter={() => game.setPointerOverUi(true)} onPointerLeave={leave}
       onPointerDown={event => { stop(event); game.setPointerOverUi(true); }}
       onPointerCancel={leave}
       onPointerUp={event => { stop(event); if (event.pointerType !== "mouse") leave(); }}>
-      <div className={styles.tabs}>
+      <div className={styles.tabs} style={{
+        "--tab-count": tabs.length,
+        "--tab-index": tabs.indexOf(active),
+      } as CSSProperties}>
+        <span className={styles.marker} aria-hidden="true" />
         {tabs.map(tab => (
           <button key={tab} type="button" className={styles.tabButton}
-            aria-expanded={tab === active} aria-label={tab === "combat" ? "Activity Log" : labels[tab]}
-            title={labels[tab]} onClick={() => onChange(tab === active ? null : tab)}>
+            aria-pressed={tab === active} aria-label={tab === "combat" ? "Activity Log" : labels[tab]}
+            title={labels[tab]} onClick={() => onChange(tab)}>
             <Glyph name={tab} />
             <span>{labels[tab]}</span>
           </button>
         ))}
-        {active && <button type="button" className={styles.collapse} aria-label={`Collapse ${label}`}
-          onClick={() => onChange(null)}><Glyph name="down" size={16} /></button>}
       </div>
-      {active && <div className={styles.panelBody}>{children}</div>}
+      <div key={active} className={styles.panelBody}>{children}</div>
     </section>
   );
 }
@@ -111,16 +113,15 @@ function Dock<T extends MobileTab>({ game, tabs, active, onChange, label, classN
 function Hud({ game, profile, name, debugMode }: {
   game: Game; profile: DeviceProfile; name: string; debugMode: boolean;
 }) {
-  const [left, setLeft] = useState<LeftTab | null>("chat");
-  const [right, setRight] = useState<RightTab | null>("inventory");
-  const [mobile, setMobile] = useState<MobileTab | null>(null);
+  const [left, setLeft] = useState<LeftTab>("chat");
+  const [right, setRight] = useState<RightTab>("inventory");
+  const [mobile, setMobile] = useState<MobileTab>("inventory");
   const chats = useChatHistory(game);
   const conversation = useConversation(game);
   const talking = conversation !== null;
-  const drawerOpen = profile.isMobileLayout && mobile !== null;
 
   useLayoutEffect(() => {
-    if (!drawerOpen && !talking) return;
+    if (!profile.isMobileLayout && !talking) return;
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     // Keep the action visible above bottom panels or to the left of side panels.
     if (profile.isMobileLayout && !profile.isPortrait) {
@@ -130,9 +131,9 @@ function Hud({ game, profile, name, debugMode }: {
       game.camera.setPanelOffset(0, shift, reduceMotion);
     }
     return () => game.camera.setPanelOffset(0, 0, reduceMotion);
-  }, [drawerOpen, talking, game, profile.isMobileLayout, profile.isPortrait, profile.width, profile.height]);
+  }, [talking, game, profile.isMobileLayout, profile.isPortrait, profile.width, profile.height]);
 
-  const content = (tab: MobileTab | null) => {
+  const content = (tab: MobileTab) => {
     switch (tab) {
       case "chat": return <ChatBoxContent game={game} chats={chats} />;
       case "combat": return <CombatLogContent game={game} />;
