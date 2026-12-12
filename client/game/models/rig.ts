@@ -206,7 +206,7 @@ class RiggedModelInstance implements ModelInstance {
 
     const previousPose = this.previous.animation.sample(playbackPhase(this.previous));
     const fade = this.fadeSeconds === 0 ? 1 : Math.min(1, this.fadeElapsed / this.fadeSeconds);
-    this.applyBlendedPose(previousPose, activePose, fade);
+    this.applyBlendedPose(previousPose, activePose, THREE.MathUtils.smoothstep(fade, 0, 1));
     if (fade >= 1) {
       this.previous = null;
     }

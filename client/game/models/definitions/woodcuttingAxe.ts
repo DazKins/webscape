@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { box, cylinder, taperedBox } from "../primitives";
+import { batchParts } from "../batch";
+import { box, place, cylinder, taperedBox } from "../primitives";
 import { createModelInstance } from "../rig";
 import type { ModelFactory } from "../types";
 
@@ -30,7 +31,7 @@ export const createWoodcuttingAxeModel: ModelFactory = () => {
   });
   axeHead.add(eye);
 
-  const blade = taperedBox(0.22, 0.025, 0.1, 0.085, 0.23, 0xaeb8be, {
+  const blade = taperedBox(0.22, 0.025, 0.1, 0.085, 0.23, 0x8fa8bc, {
     roughness: 0.3,
     metalness: 0.68,
   });
@@ -52,5 +53,15 @@ export const createWoodcuttingAxeModel: ModelFactory = () => {
   poll.position.x = 0.115;
   axeHead.add(poll);
 
+  for (const y of [0.021, 0.145, 0.436, 0.47]) {
+    place(root, cylinder(0.042, 0.042, 0.021, 8, 0xe9ac51), 0, y, 0);
+  }
+  place(root, cylinder(0.034, 0.036, 0.057, 8, 0xa93921), 0, 0.388, 0);
+  for (const side of [-1, 1]) {
+    place(axeHead, box(0.067, 0.067, 0.016, 0xeeb556), 0, 0, side * 0.05).rotation.z = Math.PI / 4;
+    place(axeHead, box(0.034, 0.034, 0.01, 0x6a3e27), 0, 0, side * 0.06).rotation.z = Math.PI / 4;
+  }
+  batchParts(root, "woodcuttingAxe");
+  batchParts(axeHead, "axeHead");
   return createModelInstance(root);
 };

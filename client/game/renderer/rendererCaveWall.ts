@@ -53,7 +53,9 @@ export function caveWallGeometry(variant: number): THREE.BufferGeometry {
     // One colour per triangle preserves the rocky facets, including in the worker.
     for (let i = 0; i < positions.count; i += 3) {
       const shade = 0.82 + random(i + 21) * 0.3;
-      const color = new THREE.Color(0x7b8072).multiplyScalar(shade);
+      const elevation = (positions.getY(i) + positions.getY(i + 1) + positions.getY(i + 2)) / 3;
+      const color = new THREE.Color(0x434957).lerp(new THREE.Color(0x959988),
+        THREE.MathUtils.smoothstep(elevation, -0.1, height)).multiplyScalar(shade);
       for (let j = 0; j < 3; j++) color.toArray(colors, (i + j) * 3);
     }
     geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));

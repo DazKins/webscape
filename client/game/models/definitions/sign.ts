@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { box, cylinder } from "../primitives";
+import { batchParts } from "../batch";
+import { place, taperedBox, box, cylinder } from "../primitives";
 import { createModelInstance } from "../rig";
 import type { ModelFactory } from "../types";
 
@@ -24,14 +25,17 @@ export const createSignModel: ModelFactory = () => {
     }
   }
 
-  // Carved marks suggest writing without baking a particular message into the asset.
-  for (const [x, y, width] of [[-0.05, 1.28, 0.42], [0.02, 1.21, 0.51], [-0.08, 1.05, 0.37], [0.04, 0.98, 0.46]]) {
-    const mark = box(width, 0.014, 0.006, 0x58432f);
-    mark.position.set(x, y, 0.086);
-    root.add(mark);
-  }
   const foot = box(0.25, 0.06, 0.24, 0x797565);
   foot.position.y = 0.03;
   root.add(foot);
+  place(root, taperedBox(0.043, 0.043, 0.18, 0.18, 0.119, 0x916037), 0, 1.483, -0.046);
+  place(root, box(0.173, 0.064, 0.167, 0x45444a), 0, 1.401, -0.04);
+  for (const y of [0.178, 0.826]) place(root, box(0.145, 0.048, 0.15, 0xbc894b), 0, y, -0.045);
+  place(root, box(0.428, 0.395, 0.018, 0xeac882), 0.013, 1.142, 0.099).rotation.z = -0.038;
+  for (const [i, width] of [0.233, 0.322, 0.266, 0.17].entries()) {
+    place(root, box(width, 0.015, 0.006, 0x83462c), -0.148 + width / 2, 1.253 - i * 0.062, 0.112);
+  }
+  place(root, cylinder(0.054, 0.054, 0.019, 9, 0xbd3624), 0.147, 1, 0.117).rotation.x = Math.PI / 2;
+  batchParts(root, "sign");
   return createModelInstance(root);
 };

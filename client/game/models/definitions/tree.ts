@@ -1,7 +1,8 @@
 import * as THREE from "three";
+import { batchParts } from "../batch";
 import { sharedGeometry } from "../assetCache";
-import { box, cone, cylinder, torus } from "../primitives";
-import { animation, createModelInstance } from "../rig";
+import { box, mesh, cylinder, torus, addContactShadow } from "../primitives";
+import { animation, createModelInstance, joint } from "../rig";
 import type { ModelFactory } from "../types";
 
 const DAMAGE_STAGE_COUNT = 4;
@@ -25,6 +26,7 @@ export function setTreeDamageStage(root: THREE.Object3D, requestedStage: number)
 
 export const createTreeModel: ModelFactory = (options = {}) => {
   const root = new THREE.Group();
+  addContactShadow(root, 0.47, 0.43);
   root.name = "tree";
 
   const shakePivot = new THREE.Group();
@@ -47,18 +49,20 @@ export const createTreeModel: ModelFactory = (options = {}) => {
     standingTree.add(rootWood);
   }
 
+  batchParts(standingTree, "treeRoots");
+  const crown = joint("crown", standingTree, [0, 0.53, 0]);
   const canopyColors = [
-    [0x2f6b3b, 0x3d7b48],
-    [0x396b39, 0x4a7945],
-    [0x41683a, 0x527541],
-    [0x4c6438, 0x5d713f],
-    [0x586037, 0x686b3c],
+    [0x185947, 0x82b943],
+    [0x235d43, 0x96ad43],
+    [0x345939, 0xaeaa42],
+    [0x485436, 0xc69c42],
+    [0x564d35, 0xca8738],
   ] as const;
   for (let stage = 0; stage <= DAMAGE_STAGE_COUNT; stage += 1) {
     const canopy = createDamagedCanopy(stage, canopyColors[stage]);
     canopy.name = `canopyDamage${stage}`;
     canopy.visible = stage === 0;
-    standingTree.add(canopy);
+    crown.add(canopy);
   }
 
   for (let stage = 1; stage <= DAMAGE_STAGE_COUNT; stage += 1) {
@@ -96,6 +100,7 @@ export const createTreeModel: ModelFactory = (options = {}) => {
   const hit = animation("hit", TREE_HIT_ANIMATION_SECONDS, false, (phase) => {
     const strength = (1 - phase) ** 2 * TREE_HIT_SHAKE_RADIANS;
     return {
+      crown: { rotation: [0, 0, -Math.sin(phase * Math.PI * 5) * strength * 1.7] },
       treeShake: {
         rotation: [
           Math.sin(phase * Math.PI * 4) * strength * 0.38,
@@ -105,7 +110,13 @@ export const createTreeModel: ModelFactory = (options = {}) => {
       },
     };
   });
-  return createModelInstance(root, { treeShake: shakePivot }, [hit]);
+  const breeze = animation("breeze", 4.6, true, phase => {
+    const t = phase * Math.PI * 2;
+    return { crown: { rotation: [0.014 * Math.sin(t), 0, 0.032 * Math.sin(t) + 0.012 * Math.sin(3 * t)] } };
+  });
+  const instance = createModelInstance(root, { treeShake: shakePivot, crown }, [hit, breeze]);
+  instance.play("breeze");
+  return instance;
 };
 
 function createDamagedCanopy(
@@ -113,28 +124,46 @@ function createDamagedCanopy(
   colors: readonly [THREE.ColorRepresentation, THREE.ColorRepresentation],
 ) {
   const canopy = new THREE.Group();
-  const fullness = 1 - stage * 0.035;
-  for (let tier = 0; tier < 3; tier++) {
-    const leaves = cone((0.48 - tier * 0.115) * fullness, (0.75 - tier * 0.1) * fullness, 8, colors[tier === 2 ? 1 : 0]);
-    // Alternating, slightly irregular skirts break up the stacked-cone silhouette.
-    leaves.geometry = sharedGeometry(`treeCanopy:${stage}:${tier}`, () => {
-      const geometry = leaves.geometry.clone();
-      const positions = geometry.getAttribute("position");
-      for (let index = 0; index < positions.count; index++) {
-        const x = positions.getX(index);
-        const z = positions.getZ(index);
-        if (positions.getY(index) < 0) {
-          const variation = Math.sin(Math.atan2(z, x) * 3 + tier) * 0.035;
-          positions.setY(index, positions.getY(index) + variation);
-        }
+  // Each bough folds along a raised central ridge and droops at the tip.
+  // Dark undersides and yellow-green new growth are baked into one mesh.
+  const foliage = sharedGeometry(`fir:${stage}`, () => {
+    const points: number[] = [], tints: number[] = [];
+    const vertex = (angle: number, radius: number, y: number, tint: THREE.Color) => {
+      points.push(Math.sin(angle) * radius, y, Math.cos(angle) * radius);
+      tints.push(tint.r, tint.g, tint.b);
+    };
+    for (let tier = 0; tier < 5; tier++) {
+      const count = 10 - tier;
+      const step = 2 * Math.PI / count;
+      const base = 0.04 + tier * 0.235;
+      const radius = (0.57 - tier * 0.083) * (1 - stage * 0.047);
+      const mid = new THREE.Color(colors[0]).lerp(new THREE.Color(colors[1]), tier * 0.145);
+      const shade = mid.clone().multiplyScalar(0.51);
+      for (let i = 0; i < count; i++) {
+        const angle = i * step + tier * 1.81;
+        const wave = Math.sin(i * 17 + tier * 13);
+        const tip = mid.clone().multiplyScalar(1.27 + wave * 0.28);
+        const length = radius * (1 + wave * 0.092);
+        const peak = () => vertex(angle, 0, base + 0.55, tier === 4 ? tip : shade);
+        const ridge = () => vertex(angle, length * 0.61, base + 0.218 + wave * 0.028, mid);
+        const end = () => vertex(angle, length, base - 0.04 + wave * 0.058, tip);
+        const left = () => vertex(angle - step / 2, radius * 0.8, base + 0.06, mid);
+        const right = () => vertex(angle + step / 2, radius * 0.8, base + 0.06, mid);
+        peak(); left(); ridge();
+        peak(); ridge(); right();
+        ridge(); left(); end();
+        ridge(); end(); right();
+        vertex(angle, 0, base, shade); end(); left();
+        vertex(angle, 0, base, shade); right(); end();
       }
-      geometry.computeVertexNormals();
-      return geometry;
-    });
-    leaves.position.set(tier * 0.012, 0.92 + tier * 0.29 - stage * 0.008, 0);
-    leaves.rotation.y = tier * 0.4;
-    canopy.add(leaves);
-  }
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
+    geometry.setAttribute("color", new THREE.Float32BufferAttribute(tints, 3));
+    geometry.computeVertexNormals();
+    return geometry;
+  });
+  canopy.add(mesh(foliage, 0xffffff));
   return canopy;
 }
 

@@ -12,11 +12,18 @@ key. Humans build their own hierarchy from shared primitives and palette
 materials, avoiding a cache of every appearance combination.
 
 `primitives.ts` caches geometry by shape parameters and materials by appearance.
-Special geometry (tree skirts, embedded rocks, apples, chest lids) uses explicit
+Special geometry (fir boughs, embedded rocks, apples, chest lids) uses explicit
 variant keys and is modified only inside its `sharedGeometry` builder. Never
 modify cached geometry or materials after publishing them. For a new shape,
 clone the primitive inside a separately keyed builder. Transforming a mesh does
 not modify its geometry.
+
+Use `batchParts(parent, key)` after placing fixed opaque pieces on one pivot.
+The helper bakes local transforms and colour into one mesh per finish. Include
+any dimensions and palette choices in the key. Keep independently moving parts
+on their own joints and name any mesh that must remain addressable. Humans
+batch hair, facial features and clothing separately so their appearance
+options can share geometry without caching whole characters.
 
 `assetCache.ts` gives each cache entry and each live model a resource reference.
 Disposing an instance releases its references. LRU eviction releases the cache's
@@ -71,8 +78,11 @@ From `client/`:
 Terrain appearances live in `../world/terrainAppearance.ts`. `grass` and
 `grassShort` use short tufts; `grassLong` uses taller, denser tufts (4–12 per tile);
 `stone` adds tiny pebbles. Other types retain bare surfaces. Tile colours and
-scatter use deterministic global-coordinate/type seeds. Colours vary only in
-brightness (up to 4.5% for grass), and geometry does not change on reload.
+scatter use deterministic global-coordinate/type seeds. Base colours vary in
+brightness by up to 4.5% for grass. The ground shader adds world-space colour
+variation and uses a blended paving weight for roads and stone. Adjacent
+chunks use the same coordinates for the paving, waves and shoreline foam.
+Geometry does not change on reload.
 Details follow the rendered terrain triangles and are cosmetic: they do not
 participate in collision, picking, or server state. The editor exposes these
 identifiers with matching base-colour swatches; it does not preview the scatter.
@@ -83,3 +93,17 @@ long grass 36, stone 15. Long grass averages 24 detail triangles per tile;
 short grass and stone average roughly half their caps. Chunk culling
 and disposal apply to the whole detail mesh. No per-tuft objects are retained.
 The east meadow has a short/long grass sample beside its northern stone court.
+
+# Lighting in the playable client
+
+Outdoor sunlight casts filtered shadows over a 20-tile area around the player.
+The shadow camera follows the player in whole shadow texels. In a dungeon,
+lanterns and fog take over and the sunlight shadow pass is disabled.
+Contact decals under characters and props are excluded from picking.
+
+`../ambientOcclusion.ts` uses the gameplay camera's depth texture to shade
+nearby surfaces within 0.42 tiles. It runs at half resolution, upsamples using
+depth to preserve silhouettes, and fades with distance and dungeon fog. Custom
+colour shaders must output linear colour to the scene target and use Three's
+colour-space chunk for direct rendering. The HUD renders separately.
+Run `pnpm run terrain:check` to check contact shading, colour and resizing.

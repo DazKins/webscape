@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { sharedGeometry } from "../assetCache";
-import { box, dodecahedron, mesh } from "../primitives";
+import { batchParts } from "../batch";
+import { place, cylinder, box, dodecahedron, mesh } from "../primitives";
 import { createModelInstance } from "../rig";
 import type { ModelFactory } from "../types";
 
@@ -72,5 +73,24 @@ export const createCaveEntranceModel: ModelFactory = () => {
     moss.position.set(x, 0.14, 0.54);
     root.add(moss);
   }
+  // The old mine supports, rails and broken sleepers lead into the recess.
+  for (const side of [-1, 1]) {
+    const x = side * 0.435;
+    place(root, box(0.13, 1.216, 0.153, 0x794627), x, 0.676, 0.555).rotation.z = side * 0.057;
+    for (const y of [0.223, 1.057]) {
+      const clampX = x - side * (y - 0.676) * 0.057;
+      place(root, box(0.155, 0.082, 0.169, 0x434950), clampX, y, 0.555);
+      place(root, cylinder(0.022, 0.022, 0.024, 6, 0xd69b57), clampX, y, 0.644).rotation.x = Math.PI / 2;
+    }
+    place(root, box(0.094, 0.454, 0.128, 0x9f6437), side * 0.312, 1.083, 0.546).rotation.z = side * 0.813;
+    place(root, box(0.048, 0.046, 0.833, 0x555969), side * 0.19, 0.139, 0.457);
+  }
+  place(root, box(1.234, 0.155, 0.167, 0x945531), 0, 1.254, 0.549).rotation.z = -0.025;
+  for (let i = 0; i < 4; i++) place(root, box(0.525, 0.043, 0.114, 0x634129), 0, 0.1, 0.167 + i * 0.209);
+  for (const [x, y, z, size] of [[-0.18, 1.786, 0.192, 0.255], [0.484, 1.61, 0.177, 0.203], [-0.615, 1.552, 0.35, 0.184]]) {
+    place(root, dodecahedron(size, 0x738a39), x, y, z).scale.set(1.1, 0.39, 1);
+    place(root, dodecahedron(size * 0.66, 0x99af4a), x + 0.122, y - 0.018, z + 0.108).scale.y = 0.41;
+  }
+  batchParts(root, "mineEntrance");
   return createModelInstance(root);
 };

@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { box, cylinder, dodecahedron, sphere, sphereCap, taperedBox, torus } from "../primitives";
+import { batchParts } from "../batch";
+import { box, place, cylinder, dodecahedron, sphere, sphereCap, taperedBox, torus, addContactShadow } from "../primitives";
 import { humanAppearanceColors, type HairStyle } from "../humanAppearance";
 import { animation, createModelInstance, joint } from "../rig";
 import type { ModelFactory, ModelPose } from "../types";
@@ -12,6 +13,7 @@ export const HUMAN_PICKUP_ANIMATION_SECONDS = 0.65;
 
 export const createHumanModel: ModelFactory = (options = {}) => {
   const root = new THREE.Group();
+  addContactShadow(root, 0.38, 0.26);
   root.name = "human";
 
   const hips = joint("hips", root, [0, 0.61, 0]);
@@ -54,17 +56,13 @@ export const createHumanModel: ModelFactory = (options = {}) => {
   const pelvis = taperedBox(0.3, 0.2, 0.33, 0.22, 0.18, tunicShadow);
   pelvis.name = "tunicSkirt";
   hips.add(pelvis);
+  place(pelvis, taperedBox(0.334, 0.224, 0.336, 0.226, 0.016, tunicHighlight), 0, -0.069, 0);
 
   const tunic = joint("tunic", torso);
 
   const chest = taperedBox(0.38, 0.22, 0.3, 0.18, 0.32, tunicColor);
   chest.position.y = 0.16;
   tunic.add(chest);
-
-  const collar = torus(0.082, 0.018, 6, 10, tunicHighlight);
-  collar.rotation.x = Math.PI / 2;
-  collar.position.set(0, 0.325, 0.006);
-  tunic.add(collar);
 
   const belt = box(0.32, 0.05, 0.21, 0x543c2c);
   belt.position.y = 0.035;
@@ -75,36 +73,63 @@ export const createHumanModel: ModelFactory = (options = {}) => {
   const buckleInset = box(0.033, 0.028, 0.006, 0x543c2c);
   buckleInset.position.set(0, 0.035, 0.128);
   tunic.add(buckleInset);
-  const placket = box(0.025, 0.16, 0.012, tunicShadow);
-  placket.position.set(0, 0.23, 0.108);
-  tunic.add(placket);
+  const accessories = joint("accessories", tunic);
+  // A cross-body strap, satchel and folded neckerchief stay under the tunic
+  // visibility group so a mail shirt replaces the entire outfit cleanly.
+  for (const side of [-1, 1]) {
+    const strap = place(accessories, box(0.049, 0.35, 0.018, 0x663b24), 0.008, 0.184, side * 0.105);
+    strap.rotation.set(side * 0.064, 0, -0.74);
+    place(strap, box(0.008, 0.346, 0.021, 0xa76a36), -0.017, 0, 0);
+    place(strap, box(0.056, 0.017, 0.026, 0xf1bc59), 0, 0.06, 0);
+    place(accessories, box(0.026, 0.064, 0.225, 0x87512d), side * 0.098, 0.035, 0);
+  }
+  place(accessories, box(0.104, 0.102, 0.083, 0x693b25), -0.138, 0.006, 0.101);
+  place(accessories, box(0.112, 0.056, 0.09, 0xa96131), -0.138, 0.034, 0.106);
+  place(accessories, sphere(0.011, 6, 4, 0xffc055), -0.138, 0.018, 0.151);
+  const scarf = place(accessories, cylinder(0.111, 0.148, 0.075, 9, 0xa43223), 0, 0.327, 0);
+  scarf.scale.z = 0.84;
+  scarf.rotation.z = 0.09;
+  const fold = place(accessories, torus(0.103, 0.029, 5, 10, 0xdd5130), 0, 0.35, 0.008);
+  fold.rotation.set(Math.PI / 2 - 0.16, 0.12, 0);
+  place(accessories, taperedBox(0.165, 0.035, 0.016, 0.022, 0.087, 0xc43e24), -0.026, 0.29, 0.128).rotation.z = -0.22;
+  const scarfTail = joint("scarfTail", tunic, [0.068, 0.344, -0.09]);
+  const fabric = place(scarfTail, taperedBox(0.062, 0.03, 0.096, 0.018, 0.214, 0xc54326), 0, -0.107, 0);
+  place(fabric, box(0.094, 0.016, 0.023, 0xf6954f), 0, -0.08, 0);
+  scarfTail.rotation.set(0.46, 0, 0.23);
 
+  const features = joint("features", head);
   const neck = cylinder(0.06, 0.07, 0.09, 8, skinColor);
   neck.position.y = -0.035;
-  head.add(neck);
+  features.add(neck);
   const face = sphere(0.15, 10, 8, skinColor);
-  face.scale.set(0.88, 1.05, 0.9);
+  face.scale.set(0.96, 1.07, 0.98);
   face.position.y = 0.105;
-  head.add(face);
+  features.add(face);
   const hair = new THREE.Group();
   hair.name = "hair";
   head.add(hair);
   addHair(hair, appearance?.hairStyle ?? "cropped", hairColor);
-  for (const eyeX of [-0.052, 0.052]) {
-    const eye = sphere(0.014, 6, 4, 0x27241f);
-    eye.position.set(eyeX, 0.125, 0.133);
-    head.add(eye);
+  const eyes = joint("eyes", head, [0, 0.11, 0]);
+  for (const side of [-1, 1]) {
+    const x = side * 0.055;
+    const eye = place(eyes, sphere(0.019, 8, 5, 0x291e20), x, 0, 0.134);
+    eye.scale.set(0.87, 1.26, 0.68);
+    place(eyes, sphere(0.0055, 5, 4, 0xfff9df, { emissive: 0x554836 }), x - 0.004, 0.009, 0.145);
+    const brow = place(head, box(0.044, 0.009, 0.01, hairColor), x, 0.151, 0.129);
+    brow.rotation.set(0, side * 0.38, side * -0.11);
+    const smile = place(head, box(0.024, 0.005, 0.006, 0x6e382e), side * 0.011, 0.047, 0.132);
+    smile.rotation.z = side * 0.18;
+    smile.rotation.y = side * 0.15;
   }
-
   const nose = sphere(0.028, 6, 4, skinColor);
-  nose.scale.set(0.75, 0.85, 1);
-  nose.position.set(0, 0.09, 0.139);
-  head.add(nose);
+  nose.scale.set(0.65, 0.65, 0.82);
+  nose.position.set(0, 0.084, 0.142);
+  features.add(nose);
   for (const side of [-1, 1]) {
     const ear = sphere(0.032, 6, 4, skinColor);
     ear.scale.set(0.5, 1, 0.7);
-    ear.position.set(side * 0.132, 0.09, 0);
-    head.add(ear);
+    ear.position.set(side * 0.141, 0.09, 0);
+    features.add(ear);
   }
 
   addArm(leftShoulder, leftElbow, leftHand, skinColor, tunicColor);
@@ -112,8 +137,18 @@ export const createHumanModel: ModelFactory = (options = {}) => {
   addLeg(leftHip, leftKnee, leftAnkle, trousersColor, bootColor);
   addLeg(rightHip, rightKnee, rightAnkle, trousersColor, bootColor);
 
+  // Batch by one palette choice at a time, never by the whole appearance.
+  batchParts(accessories, "travellingGear");
+  batchParts(head, `expression:${hairColor}`);
+  batchParts(features, `face:${skinColor}`);
+  batchParts(eyes, "eyes");
+  batchParts(hair, `hair:${appearance?.hairStyle ?? "cropped"}:${hairColor}`);
+  for (const arm of [leftElbow, rightElbow]) batchParts(arm, `forearm:${skinColor}`);
+
   const joints = {
     hips,
+    eyes,
+    scarfTail,
     torso,
     head,
     leftShoulder,
@@ -134,28 +169,35 @@ export const createHumanModel: ModelFactory = (options = {}) => {
     const wave = Math.sin(phase * TAU);
     const breath = (Math.sin(phase * TAU - Math.PI / 2) + 1) * 0.5;
     return {
-      hips: { position: [0, wave * 0.008, 0] },
+      eyes: { scale: [1, 1 - 0.96 * Math.exp(-((phase - 0.71) ** 2) / 0.00032), 1] },
+      scarfTail: { rotation: [0.04 * wave, 0, 0.045 * breath] },
+      hips: { position: [wave * 0.014, breath * 0.005, 0] },
       torso: {
         rotation: [0, wave * 0.018, wave * 0.012],
         scale: [1 + breath * 0.008, 1 + breath * 0.015, 1 + breath * 0.008],
       },
-      head: { rotation: [wave * 0.012, -wave * 0.025, 0] },
-      leftShoulder: { rotation: [wave * 0.035, 0, -0.035] },
-      rightShoulder: { rotation: [-wave * 0.035, 0, 0.035] },
+      head: { rotation: [wave * 0.037, -wave * 0.118, 0.022 * breath] },
+      leftElbow: { rotation: [-0.19 + wave * 0.044, 0, 0] },
+      rightElbow: { rotation: [-0.24 - wave * 0.035, 0, 0] },
+      leftShoulder: { rotation: [wave * 0.05, 0, 0.115] },
+      rightShoulder: { rotation: [-wave * 0.05, 0, -0.115] },
     };
   });
 
   const run = animation("run", 0.8, true, (phase): ModelPose => {
-    const stride = Math.cos(phase * TAU);
-    const bounce = -0.06 + Math.sin(phase * TAU) ** 2 * 0.025;
+    const angle = phase * TAU;
+    const stride = Math.cos(angle);
+    const pump = Math.cos(angle - 0.28);
+    const bounce = -0.013 - 0.052 * Math.sin(angle + 0.32) ** 2;
     return {
-      hips: { position: [stride * 0.008, bounce, 0] },
-      torso: { rotation: [0.045, stride * 0.035, stride * 0.012] },
-      head: { rotation: [-0.035, -stride * 0.02, 0] },
-      leftShoulder: { rotation: [-stride * 0.48, 0, -0.04] },
-      rightShoulder: { rotation: [stride * 0.48, 0, 0.04] },
-      leftElbow: { rotation: [-0.28 - Math.max(0, stride) * 0.2, 0, 0] },
-      rightElbow: { rotation: [-0.28 - Math.max(0, -stride) * 0.2, 0, 0] },
+      hips: { position: [0.015 * stride, bounce, 0] },
+      torso: { rotation: [0.21, -stride * 0.155, -pump * 0.04] },
+      head: { rotation: [-0.163 + Math.sin(2 * angle) * 0.043, stride * 0.12, pump * 0.025] },
+      scarfTail: { rotation: [0.92 + 0.18 * Math.sin(angle * 2 - 0.65), pump * 0.21, 0.12 * stride] },
+      leftShoulder: { rotation: [0.04 - pump * 0.81, 0.11, 0.16] },
+      rightShoulder: { rotation: [0.04 + pump * 0.81, -0.11, -0.16] },
+      leftElbow: { rotation: [-0.97 - stride * 0.32, 0, 0] },
+      rightElbow: { rotation: [-0.97 + stride * 0.32, 0, 0] },
       ...strideLegPose("left", phase, bounce),
       ...strideLegPose("right", phase + 0.5, bounce),
     };
@@ -164,7 +206,7 @@ export const createHumanModel: ModelFactory = (options = {}) => {
   const pickup = animation("pickup", HUMAN_PICKUP_ANIMATION_SECONDS, false, (phase): ModelPose => {
     const bend = THREE.MathUtils.smoothstep(phase, 0, 0.4)
       * (1 - THREE.MathUtils.smoothstep(phase, 0.55, 1));
-    const legBend = 1.0 * bend;
+    const legBend = bend;
     return {
       hips: { position: [0, -0.52 * (1 - Math.cos(legBend)), 0] },
       leftHip: { rotation: [-legBend, 0, 0] },
@@ -173,11 +215,12 @@ export const createHumanModel: ModelFactory = (options = {}) => {
       rightKnee: { rotation: [2 * legBend, 0, 0] },
       leftAnkle: { rotation: [-legBend, 0, 0] },
       rightAnkle: { rotation: [-legBend, 0, 0] },
-      torso: { rotation: [1.05 * bend, 0, 0] },
+      torso: { rotation: [1.05 * bend, 0.22 * bend, -0.08 * bend] },
       head: { rotation: [0.15 * bend, 0, 0] },
       rightShoulder: { rotation: [-0.85 * bend, 0, -0.12 * bend] },
       rightElbow: { rotation: [-0.15 * bend, 0, 0] },
-      leftShoulder: { rotation: [-0.2 * bend, 0, -0.08 * bend] },
+      leftShoulder: { rotation: [0.12 * bend, 0, 0.54 * bend] },
+      scarfTail: { rotation: [-0.36 * bend, 0, 0] },
     };
   });
 
@@ -195,7 +238,9 @@ export const createHumanModel: ModelFactory = (options = {}) => {
     const followThrough = strike * (1 - recover);
     return {
       hips: { rotation: [0, -torsoTwist * 0.25, 0] },
-      torso: { rotation: [0.08 * followThrough, torsoTwist, -0.04 * followThrough] },
+      torso: { rotation: [0.15 * followThrough, torsoTwist * 1.34, -0.064 * followThrough] },
+      scarfTail: { rotation: [followThrough * 0.46, -torsoTwist, 0] },
+      head: { rotation: [-0.083 * followThrough, -torsoTwist * 0.71, 0] },
       rightShoulder: { rotation: [shoulderSwing, 0, 0.12 * (windUp - recover)] },
       rightElbow: { rotation: [elbowBend, 0, 0] },
       rightHand: { rotation: [-0.25 * windUp + 1.35 * strike - 1.1 * recover, 0, 0] },
@@ -207,22 +252,16 @@ export const createHumanModel: ModelFactory = (options = {}) => {
     const gather = THREE.MathUtils.smoothstep(phase, 0, 0.45);
     const release = THREE.MathUtils.smoothstep(phase, 0.45, 2 / 3);
     const recover = THREE.MathUtils.smoothstep(phase, 2 / 3, 1);
-    const intensity = Math.max(gather, release) * (1 - recover);
+    const charge = gather * (1 - release);
+    const surge = release * (1 - recover);
+    const intensity = charge + surge;
     return {
-      hips: { rotation: [-0.035 * intensity, 0, 0] },
-      torso: { rotation: [-0.08 * intensity, -0.08 * intensity, 0] },
-      head: { rotation: [0.07 * intensity, 0.05 * intensity, 0] },
-      rightShoulder: {
-        rotation: [-1.12 * intensity, 0.12 * intensity, 0.22 * intensity],
-      },
-      rightElbow: { rotation: [-0.72 * intensity, 0, 0] },
-      rightHand: { rotation: [-0.22 * intensity, 0, 0.16 * intensity] },
-      leftShoulder: {
-        rotation: [-0.82 * intensity, -0.12 * intensity, -0.34 * intensity],
-      },
-      leftElbow: { rotation: [-1.0 * intensity, 0, 0] },
+      ...staffArmPose(0.25 - 0.095 * charge + 0.204 * surge, 0.24 * charge + 0.074 * surge),
+      head: { rotation: [-0.14 * charge + 0.095 * surge, -0.13 * charge, 0] },
+      scarfTail: { rotation: [0.68 * surge, 0.36 * charge, 0] },
+      leftShoulder: { rotation: [-0.62 * charge - 1.38 * surge, -0.12 * intensity, 0.46 * charge] },
+      leftElbow: { rotation: [-1.22 * charge - 0.16 * surge, 0, 0] },
       leftHand: { rotation: [0.15 * intensity, 0, -0.2 * intensity] },
-      ...staffArmPose(0.25 + 0.1 * intensity, 0.12 * intensity),
     };
   });
 
@@ -232,6 +271,7 @@ export const createHumanModel: ModelFactory = (options = {}) => {
     const aim = draw * (1 - recover);
     return {
       hips: { rotation: [0, -0.08 * aim, 0] },
+      scarfTail: { rotation: [0.27 * aim, 0, -0.17 * aim] },
       torso: { rotation: [-0.04 * aim, -0.2 * aim, 0] },
       head: { rotation: [0.03 * aim, 0.15 * aim, 0] },
       leftShoulder: { rotation: [-1.42 * aim, -0.08 * aim, -0.08 * aim] },
@@ -318,7 +358,8 @@ export const createHumanModel: ModelFactory = (options = {}) => {
     const handEuler = new THREE.Euler().setFromQuaternion(handRotation, "XYZ");
     const effort = Math.sin(phase * Math.PI) ** 2;
     return {
-      torso: { rotation: [0.035 * effort, 0.065 * effort, 0] },
+      torso: { rotation: [0.09 * effort, 0.21 * effort, 0] },
+      scarfTail: { rotation: [0.36 * effort, -0.5 * effort, 0] },
       head: { rotation: [-0.025 * effort, -0.04 * effort, 0] },
       leftShoulder: { rotation: [-0.18 * effort, 0, -0.12 * effort] },
       leftElbow: { rotation: [-0.3 * effort, 0, 0] },
@@ -330,9 +371,10 @@ export const createHumanModel: ModelFactory = (options = {}) => {
   const fishWait = animation("fishWait", 3.2, true, (phase): ModelPose => {
     const wave = Math.sin(phase * Math.PI * 2);
     return {
-      hips: { position: [0, wave * 0.003, 0] },
+      hips: { position: [0.012 * wave, wave * 0.003, 0] },
+      scarfTail: { rotation: [0.09 * wave, 0, wave * 0.16] },
       torso: { rotation: [0.025 + wave * 0.006, -0.025 + wave * 0.004, 0] },
-      head: { rotation: [-0.015 + wave * 0.004, wave * 0.006, 0] },
+      head: { rotation: [0.145 + wave * 0.036, wave * 0.049, 0] },
       rightShoulder: { rotation: [-0.84 + wave * 0.018, 0.08, 0.16] },
       rightElbow: { rotation: [-0.7 + wave * 0.015, 0, 0] },
       rightHand: { rotation: [0.65 + wave * 0.025, 0, wave * 0.018] },
@@ -342,12 +384,13 @@ export const createHumanModel: ModelFactory = (options = {}) => {
   });
 
   const fishAction = animation("fishAction", 0.5, false, (phase): ModelPose => {
-    const pull = Math.sin(phase * Math.PI);
+    const pull = THREE.MathUtils.smoothstep(phase, 0, 0.29) * (1 - THREE.MathUtils.smoothstep(phase, 0.32, 1));
     const recover = Math.sin(Math.min(1, phase * 1.35) * Math.PI);
     return {
       hips: { rotation: [-0.08 * pull, 0, 0] },
+      scarfTail: { rotation: [0.39 * recover, 0.27 * pull, 0] },
       torso: { rotation: [0.025 - 0.22 * pull, -0.025 - 0.08 * pull, 0.06 * pull] },
-      head: { rotation: [-0.015 + 0.12 * pull, 0, 0] },
+      head: { rotation: [0.145 + 0.12 * pull, 0, 0] },
       rightShoulder: { rotation: [-0.84 - 0.72 * pull, 0.08, 0.16] },
       rightElbow: { rotation: [-0.7 - 0.35 * recover, 0, 0] },
       rightHand: { rotation: [0.65 - 0.65 * pull, 0, 0.22 * pull] },
@@ -409,16 +452,32 @@ function addHair(
   style: HairStyle,
   color: THREE.ColorRepresentation,
 ) {
+  const shade = new THREE.Color(color).multiplyScalar(0.69);
+  const highlight = new THREE.Color(color).multiplyScalar(1.32);
+  const back = place(head, sphere(0.158, 10, 6, shade), 0, 0.145, -0.04);
+  back.scale.set(0.94, 0.9, 0.82);
+  if (style !== "curls") {
+    for (let i = -2; i <= 2; i++) {
+      const lock = place(head, dodecahedron(0.068, i % 2 ? color : highlight),
+        i * 0.052, 0.229 - Math.abs(i) * 0.014, 0.084 - i * i * 0.013);
+      lock.scale.set(0.69, 1.07, 0.84);
+      lock.rotation.z = style === "swept" ? -0.84 : -0.32 + i * 0.11;
+    }
+    for (const side of [-1, 1]) {
+      const lock = place(head, taperedBox(0.041, 0.089, 0.019, 0.024, 0.116, color), side * 0.128, 0.155, 0.042);
+      lock.rotation.z = side * 0.04;
+    }
+  }
   switch (style) {
     case "cropped": {
-      const cap = sphereCap(0.156, 10, 4, Math.PI * 0.44, color);
+      const cap = sphereCap(0.156, 10, 4, Math.PI * 0.385, color);
       cap.scale.set(0.96, 1.08, 0.98);
       cap.position.set(0, 0.122, -0.004);
       head.add(cap);
       break;
     }
     case "swept": {
-      const cap = sphereCap(0.158, 10, 4, Math.PI * 0.48, color);
+      const cap = sphereCap(0.158, 10, 4, Math.PI * 0.4, color);
       cap.scale.set(0.98, 1.06, 1);
       cap.position.set(0, 0.124, -0.006);
       head.add(cap);
@@ -431,7 +490,7 @@ function addHair(
       break;
     }
     case "bob": {
-      const cap = sphereCap(0.16, 10, 4, Math.PI * 0.52, color);
+      const cap = sphereCap(0.16, 10, 4, Math.PI * 0.402, color);
       cap.scale.set(1, 1.04, 1);
       cap.position.set(0, 0.122, -0.008);
       head.add(cap);
@@ -448,6 +507,7 @@ function addHair(
     }
     case "curls": {
       const curlPositions: ReadonlyArray<readonly [number, number, number]> = [
+        [-0.085, 0.216, 0.075], [0.01, 0.239, 0.083], [0.095, 0.208, 0.063],
         [-0.09, 0.22, -0.035], [0, 0.245, -0.04], [0.09, 0.22, -0.035],
         [-0.13, 0.15, -0.045], [-0.05, 0.17, -0.105], [0.05, 0.17, -0.105],
         [0.13, 0.15, -0.045], [-0.135, 0.075, -0.035], [0.135, 0.075, -0.035],
@@ -474,12 +534,19 @@ function addArm(
   sleeve.name = shoulder.name === "leftShoulder" ? "leftSleeve" : "rightSleeve";
   sleeve.position.y = -0.08;
   shoulder.add(sleeve);
+  const trim = new THREE.Color(tunicColor).multiplyScalar(1.5);
+  place(sleeve, sphere(0.073, 8, 5, tunicColor), 0, 0.067, 0).scale.y = 0.62;
+  place(sleeve, cylinder(0.072, 0.073, 0.036, 8, trim), 0, -0.069, 0);
+  place(elbow, cylinder(0.055, 0.05, 0.114, 8, 0x653c28), 0, -0.159, 0);
+  for (const y of [-0.113, -0.2]) place(elbow, cylinder(0.057, 0.055, 0.017, 8, 0xbf8041), 0, y, 0);
+  place(wrist, sphere(0.026, 6, 4, skinColor), shoulder.name === "leftShoulder" ? -0.034 : 0.034, 0.005, 0.034);
   const upperArm = cylinder(0.057, 0.052, 0.14, 7, skinColor);
   upperArm.position.y = -0.22;
   shoulder.add(upperArm);
   const forearm = cylinder(0.052, 0.045, 0.23, 7, skinColor);
   forearm.position.y = -0.115;
   elbow.add(forearm);
+  place(elbow, sphere(0.053, 7, 5, skinColor), 0, 0, 0);
   const hand = sphere(0.058, 7, 5, skinColor);
   wrist.add(hand);
 }
@@ -520,10 +587,15 @@ function addLeg(
   shin.name = `${side}Shin`;
   shin.position.y = -0.11;
   knee.add(shin);
+  place(shin, sphere(0.064, 7, 5, bootColor), 0, 0.113, 0);
   const foot = box(0.12, 0.08, 0.2, bootColor);
   foot.name = `${side}Foot`;
   foot.position.set(0, 0, 0.04);
   ankle.add(foot);
+  place(foot, box(0.132, 0.022, 0.213, 0x332321), 0, -0.032, 0);
+  place(foot, box(0.126, 0.058, 0.09, new THREE.Color(bootColor).multiplyScalar(1.55)), 0, 0.008, 0.061);
+  place(shin, cylinder(0.064, 0.061, 0.029, 8, 0x975832), 0, -0.056, 0);
+  place(shin, box(0.039, 0.032, 0.012, 0xdca449), 0, -0.055, 0.061);
   const cuff = cylinder(0.066, 0.065, 0.045, 7, bootColor);
   cuff.name = `${side}Cuff`;
   cuff.position.y = -0.025;
@@ -533,8 +605,11 @@ function addLeg(
 // Swing feet clear the ground; stance feet stay level while travelling backward.
 function strideLegPose(side: "left" | "right", phase: number, bounce: number): ModelPose {
   const angle = phase * TAU;
-  const z = -Math.cos(angle) * 0.22;
-  const lift = Math.max(0, Math.sin(angle)) ** 2 * 0.1;
+  const swing = Math.max(0, Math.sin(angle));
+  const z = -Math.cos(angle) * 0.246;
+  // Lift the trailing heel first. The toe uncurls before the stance phase.
+  const lift = swing ** 2 * (0.18 + Math.cos(angle) * 0.086);
+  const roll = swing ** 2 * (0.29 + 0.52 * Math.cos(angle));
   const y = 0.045 + lift - (0.54 + bounce);
   const upper = 0.26;
   const lower = 0.235;
@@ -546,6 +621,6 @@ function strideLegPose(side: "left" | "right", phase: number, bounce: number): M
   return {
     [`${side}Hip`]: { rotation: [hip, 0, 0] },
     [`${side}Knee`]: { rotation: [knee, 0, 0] },
-    [`${side}Ankle`]: { rotation: [-hip - knee, 0, 0] },
+    [`${side}Ankle`]: { rotation: [-hip - knee + roll, 0, 0] },
   };
 }

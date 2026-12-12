@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { cylinder, sphere } from "../primitives";
+import { batchParts } from "../batch";
+import { box, place, cylinder, sphere } from "../primitives";
 import { animation, createModelInstance, joint } from "../rig";
 import type { ModelFactory } from "../types";
 
@@ -28,6 +29,17 @@ export const createWoodenBowModel: ModelFactory = () => {
   grip.position.copy(gripPosition);
   root.add(grip);
 
+  for (const side of [-1, 1]) {
+    for (const y of [0.078, 0.163]) {
+      place(root, cylinder(0.039, 0.039, 0.022, 8, 0xf1ba5d), -y * 0.13, y * side, 0).rotation.z = side * 0.14;
+    }
+    place(root, cylinder(0.033, 0.033, 0.07, 8, 0x247b76), -0.016, side * 0.12, 0).rotation.z = side * 0.14;
+    place(root, cylinder(0.026, 0.026, 0.065, 8, 0x5a2e21), -0.222, side * 0.5, 0).rotation.z = side * 0.66;
+    place(root, cylinder(0.028, 0.028, 0.017, 8, 0xf1ba5d), -0.203, side * 0.476, 0).rotation.z = side * 0.66;
+    place(root, box(0.028, 0.028, 0.074, 0xfdd485), -0.016, side * 0.12, 0).rotation.z = Math.PI / 4;
+  }
+  batchParts(root, "woodenBow");
+
   const lowerString = joint("lowerString", root, [-0.26, -0.55, 0]);
   const upperString = joint("upperString", root, [-0.26, 0.55, 0]);
   for (const [pivot, side] of [[lowerString, 1], [upperString, -1]] as const) {
@@ -51,7 +63,9 @@ export const createWoodenBowModel: ModelFactory = () => {
   const draw = animation("draw", 1.5, false, (phase) => {
     const tension = THREE.MathUtils.smoothstep(phase, 0, 2 / 3)
       * (1 - THREE.MathUtils.smoothstep(phase, 2 / 3, 0.74));
-    const pull = tension * 0.18;
+    const release = Math.max(0, phase - 0.74);
+    const vibration = Math.sin(release * 105) * Math.exp(-release * 18) * (1 - phase);
+    const pull = tension * 0.18 - vibration * 0.12;
     const angle = Math.atan2(pull, 0.55);
     const stretch = Math.hypot(pull, 0.55) / 0.55;
     return {

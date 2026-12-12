@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { box, sphereCap, torus } from "../primitives";
+import { batchParts } from "../batch";
+import { place, sphere, box, sphereCap, torus } from "../primitives";
 import { createModelInstance } from "../rig";
 import type { ModelFactory } from "../types";
 
@@ -21,8 +22,8 @@ export const createLeatherHelmetModel: ModelFactory = () => {
   band.position.y = 0.11;
   root.add(band);
 
-  const noseGuard = box(0.035, 0.105, 0.025, darkLeather);
-  noseGuard.position.set(0, 0.053, 0.174);
+  const noseGuard = box(0.035, 0.079, 0.025, darkLeather);
+  noseGuard.position.set(0, 0.069, 0.174);
   root.add(noseGuard);
 
   for (const side of [-1, 1]) {
@@ -35,5 +36,14 @@ export const createLeatherHelmetModel: ModelFactory = () => {
     root.add(sideRivet);
   }
 
+  for (let i = 0; i < 12; i++) {
+    const a = i * Math.PI / 6;
+    place(root, sphere(0.012, 6, 4, 0xdda958), 0.185 * Math.sin(a), 0.111, 0.185 * Math.cos(a));
+  }
+  for (let i = -3; i <= 3; i++) {
+    const a = i * Math.PI / 8;
+    place(root, box(0.036, 0.018, 0.074, darkLeather), 0, 0.1 + 0.114 * Math.cos(a), 0.17 * Math.sin(a)).rotation.x = a;
+  }
+  batchParts(root, "helmet");
   return createModelInstance(root);
 };

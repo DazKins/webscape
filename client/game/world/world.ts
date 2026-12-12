@@ -1,3 +1,4 @@
+import { createGroundMaterial, createWaterGlintMaterial } from "./terrainMaterials";
 import { constructionClient } from "../assets/constructionClient";
 import type { ChunkBuild, ChunkSurfaces } from "../assets/construction";
 import { unpackGeometry } from "../assets/geometryData";
@@ -206,7 +207,8 @@ class World {
     root.position.set(data.coordinate.x * this.chunkSize.x, 0, data.coordinate.y * this.chunkSize.y);
     this.scene.add(root);
     const grid = this.createGrid(data);
-    const terrainMesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshPhongMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+    const terrainMesh = new THREE.Mesh(new THREE.BufferGeometry(), createGroundMaterial());
+    terrainMesh.receiveShadow = true;
     root.add(terrainMesh);
     return { data, root, terrainMesh, grid, revision: 0 };
   }
@@ -270,6 +272,7 @@ class World {
     }
     if (surfaces.details.attributes.position.array.length > 0) {
       const details = new THREE.Mesh(unpackGeometry(surfaces.details), new THREE.MeshPhongMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+      details.receiveShadow = true;
       details.name = "chunkDetails";
       chunk.root.add(details);
     }
@@ -334,15 +337,6 @@ function disposeObject(object: THREE.Object3D) {
     for (const material of materials) {
       releaseResource(material);
     }
-  });
-}
-
-function createWaterGlintMaterial() {
-  return new THREE.ShaderMaterial({
-    uniforms: { time: { value: 0 } },
-    vertexShader: `attribute float waterWeight; varying float vWaterWeight; varying vec2 vWaterUv; void main(){vWaterWeight=waterWeight;vWaterUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
-    fragmentShader: `uniform float time; varying float vWaterWeight; varying vec2 vWaterUv; const float TAU=6.28318530718; float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123);} float noise(vec2 p){vec2 c=floor(p);vec2 l=fract(p);l=l*l*(3.0-2.0*l);return mix(mix(hash(c),hash(c+vec2(1.,0.)),l.x),mix(hash(c+vec2(0.,1.)),hash(c+vec2(1.,1.)),l.x),l.y);} void main(){vec2 p=vWaterUv*3.4;float s=noise(p)*.52+noise(p*2.17+vec2(13.4,8.2))*.31+noise(p*4.61+vec2(5.7,21.9))*.17;float g=smoothstep(.58,.88,s)*(.62+.38*sin(time+noise(vWaterUv*.75+vec2(19.,3.))*TAU));g=clamp(g,0.,1.);gl_FragColor=vec4(mix(vec3(.58,.82,.92),vec3(.96,.99,1.),g),(.035+g*.12)*smoothstep(0.,1.,vWaterWeight));}`,
-    transparent: true, depthWrite: false, side: THREE.DoubleSide,
   });
 }
 

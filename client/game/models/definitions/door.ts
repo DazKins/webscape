@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { box, sphere, cylinder } from "../primitives";
+import { batchParts } from "../batch";
+import { place, box, sphere, cylinder } from "../primitives";
 import { animation, createModelInstance, joint } from "../rig";
 import type { ModelFactory } from "../types";
 
@@ -29,6 +30,8 @@ export const createDoorModel: ModelFactory = () => {
         doorHinge.add(rivet);
       }
     }
+    place(doorHinge, box(0.026, 0.184, 0.104, 0x404947), surfaceX + side * 0.018, 0.605, 0.688);
+    for (const y of [0.082, 1.168]) place(doorHinge, box(0.029, 0.084, 0.816, 0x633b29), surfaceX + side * 0.01, y, 0.41);
     const handle = sphere(0.045, 8, 6, 0xd2b46d, { metalness: 0.35, roughness: 0.45 });
     handle.position.set(0.09 + side * 0.13, 0.62, 0.69);
     doorHinge.add(handle);
@@ -40,12 +43,13 @@ export const createDoorModel: ModelFactory = () => {
     doorHinge.add(hinge);
   }
 
+  batchParts(doorHinge, "door");
   const open = animation("open", 0.28, false, (phase) => ({
-    doorHinge: { rotation: [0, -easeInOut(phase) * Math.PI / 2, 0] },
+    doorHinge: { rotation: [0, -swing(phase) * Math.PI / 2, 0] },
   }));
   return createModelInstance(root, { doorHinge }, [open]);
 };
 
-function easeInOut(value: number): number {
-  return value * value * (3 - 2 * value);
+function swing(value: number): number {
+  return THREE.MathUtils.smoothstep(value, 0, 0.84) + 0.017 * Math.sin(value * Math.PI) ** 2;
 }

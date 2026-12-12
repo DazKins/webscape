@@ -1,3 +1,4 @@
+import { ConvexGeometry } from "three/examples/jsm/geometries/ConvexGeometry.js";
 import * as THREE from "three";
 import { sharedGeometry, sharedMaterial } from "./assetCache";
 
@@ -15,8 +16,9 @@ export function mesh(
   const materialParameters: THREE.MeshStandardMaterialParameters = {
     color,
     flatShading: true,
+    vertexColors: geometry.hasAttribute("color"),
     roughness: options.roughness ?? 0.82,
-    metalness: options.metalness ?? 0,
+    metalness: (options.metalness ?? 0) * 0.58,
   };
   if (options.emissive !== undefined) {
     materialParameters.emissive = options.emissive;
@@ -39,7 +41,7 @@ export function box(
   color: THREE.ColorRepresentation,
   options?: MeshOptions,
 ) {
-  return mesh(sharedGeometry(`box:${width}:${height}:${depth}`, () => new THREE.BoxGeometry(width, height, depth)), color, options);
+  return mesh(sharedGeometry(`box:${width}:${height}:${depth}`, () => cutBox(width, height, depth)), color, options);
 }
 
 export function taperedBox(
@@ -171,4 +173,48 @@ export function torus(
     color,
     options,
   );
+}
+
+export function place<T extends THREE.Object3D>(parent: THREE.Object3D, object: T, x: number, y: number, z: number): T {
+  object.position.set(x, y, z);
+  parent.add(object);
+  return object;
+}
+
+// A single flat chamfer catches the key light along timber and metal edges.
+// Tiny trim stays at twelve triangles.
+function cutBox(width: number, height: number, depth: number) {
+  const size = Math.min(width, height, depth);
+  if (size < 0.032) return new THREE.BoxGeometry(width, height, depth);
+  const bevel = Math.min(0.024, size * 0.165);
+  const points: THREE.Vector3[] = [];
+  for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) {
+    for (let axis = 0; axis < 3; axis++) {
+      const point = new THREE.Vector3(width / 2 - bevel, height / 2 - bevel, depth / 2 - bevel);
+      point.setComponent(axis, point.getComponent(axis) + bevel);
+      points.push(point.multiply(new THREE.Vector3(x, y, z)));
+    }
+  }
+  return new ConvexGeometry(points);
+}
+
+// Small contact shadows also anchor feet in the shade and under point lights.
+// Cloning a template preserves this subclass and its non-pickable behaviour.
+class ContactShadow extends THREE.Mesh {
+  override raycast() {}
+}
+
+export function addContactShadow(parent: THREE.Group, width: number, depth: number) {
+  const geometry = sharedGeometry("contactShadow", () => {
+    const disk = new THREE.CircleGeometry(1, 16).rotateX(-Math.PI / 2);
+    const colors = new Float32Array(disk.getAttribute("position").count * 4);
+    colors[3] = 0.44;
+    disk.setAttribute("color", new THREE.BufferAttribute(colors, 4));
+    return disk;
+  });
+  const material = sharedMaterial("contactShadow", () => new THREE.MeshBasicMaterial({
+    vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1,
+  }));
+  const shadow = place(parent, new ContactShadow(geometry, material), 0, 0.007, 0);
+  shadow.scale.set(width, 1, depth);
 }

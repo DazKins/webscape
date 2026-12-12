@@ -25,6 +25,11 @@ export default class RendererTree extends ModelEntityRenderer {
     this.standingTree = this.modelInstance.root.getObjectByName("standingTree");
     this.stump = this.modelInstance.root.getObjectByName("stump");
     this.previousDurability = this.getDurability();
+    const { x, y } = entity.getComponent("position");
+    const variation = Math.abs(Math.sin(x * 13 + y * 7));
+    this.modelInstance.root.rotation.y = variation * Math.PI * 2;
+    this.modelInstance.root.scale.y = 0.91 + variation * 0.16;
+    this.modelInstance.seek("breeze", variation);
     this.updateTreeState(0);
   }
 
@@ -66,6 +71,7 @@ export default class RendererTree extends ModelEntityRenderer {
     );
     const isShaking = this.shakeElapsedSeconds < TREE_HIT_ANIMATION_SECONDS;
 
+    if (!isShaking) this.modelInstance.play("breeze");
     const depleted = Boolean(woodcuttable?.depleted);
     const showStandingTree = !depleted || isShaking;
     if (this.standingTree) this.standingTree.visible = showStandingTree;

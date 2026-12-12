@@ -6,6 +6,7 @@ import Entity from "./entity/entity.ts";
 import DayCycleClock from "./dayCycle";
 import RenderTiming from "./renderTiming";
 import EnvironmentLighting from "./environmentLighting";
+import AmbientOcclusion from "./ambientOcclusion";
 import World, { type ChunkUpdate } from "./world/world.ts";
 import Input from "../input.ts";
 import { pickEntityAtScreenPoint } from "./entityPicking.ts";
@@ -88,6 +89,8 @@ class Game extends EventTarget {
   scene: THREE.Scene;
   camera: Camera;
   renderer: THREE.WebGLRenderer;
+  renderedFrames = 0;
+  private ambientOcclusion?: AmbientOcclusion;
   renderTiming: RenderTiming | null = null;
   cssRenderer2d: CSS2DRenderer;
   sceneLayerRoot: HTMLElement;
@@ -134,9 +137,10 @@ class Game extends EventTarget {
     this.activeConversation = null;
     this.observerFocus = { x: 0, y: 0 };
 
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "low-power" });
+    this.renderer = new THREE.WebGLRenderer({ powerPreference: "low-power" });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     this.renderer.setSize(this.viewport.width, this.viewport.height);
+    this.lighting.configureRenderer(this.renderer);
     this.renderer.setClearColor(0x87ceeb);
     sceneLayerRoot.appendChild(this.renderer.domElement);
 
@@ -445,7 +449,10 @@ class Game extends EventTarget {
 
     this.renderTiming?.begin();
     try {
-      this.renderer.render(this.scene, this.camera.getInnerCamera());
+      const camera = this.camera.getInnerCamera();
+      if (this.ambientOcclusion) this.ambientOcclusion.render(this.renderer, this.scene, camera);
+      else this.renderer.render(this.scene, camera);
+      this.renderedFrames++;
     } finally {
       this.renderTiming?.end();
     }
@@ -501,6 +508,8 @@ class Game extends EventTarget {
     this.prepareForReconnect();
     this.world?.dispose();
     this.world = undefined;
+    this.ambientOcclusion?.dispose();
+    this.ambientOcclusion = undefined;
     this.entities = [];
     this.quests = [];
     this.typedChatText = "";
@@ -545,6 +554,7 @@ class Game extends EventTarget {
     const chunkSize = worldUpdate.chunkSize ?? { x: 32, y: 32 };
     this.observerFocus = worldUpdate.playerSpawn ?? { x: 0, y: 0 };
     this.world = new World(this.scene, chunkSize, this.input);
+    this.ambientOcclusion ??= new AmbientOcclusion();
     this.dayCycle.configure(worldUpdate.dayCycle, this.serverTickMilliseconds);
     this.lighting.setEnvironment(worldUpdate.environment === "dungeon" ? "dungeon" : "outdoor");
   }

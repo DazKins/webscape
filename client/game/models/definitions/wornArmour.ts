@@ -1,17 +1,12 @@
 import * as THREE from "three";
-import { box, cylinder, sphere, taperedBox, torus } from "../primitives";
+import { batchParts } from "../batch";
+import { place, box, cylinder, sphere, taperedBox, torus } from "../primitives";
 import { createModelInstance, joint } from "../rig";
 import type { ModelFactory } from "../types";
 
 const iron = 0x818d98;
 const trim = 0xb8c2ca;
 const metal = { metalness: 0.5, roughness: 0.65 };
-
-function place(parent: THREE.Group, mesh: THREE.Object3D, x: number, y: number, z: number) {
-  mesh.position.set(x, y, z);
-  parent.add(mesh);
-  return mesh;
-}
 
 // Each detachable group is authored relative to its human joint pivot.
 // The controller attaches these to the actual rig so bends and breathing agree.
@@ -34,13 +29,18 @@ export const createWornChainmailModel: ModelFactory = () => {
   }
   place(root, box(0.34, 0.05, 0.23, 0x503a2a), 0, 0.035, 0);
   place(root, box(0.067, 0.056, 0.02, 0xc7a05a, metal), 0, 0.035, 0.125);
+  place(root, box(0.038, 0.032, 0.01, 0x553522), 0, 0.035, 0.137);
   const skirt = joint("mailSkirt", root);
   place(skirt, taperedBox(0.32, 0.22, 0.35, 0.245, 0.18, iron, metal), 0, 0, 0);
+  place(skirt, taperedBox(0.356, 0.248, 0.36, 0.25, 0.024, 0xb5975b, metal), 0, -0.075, 0);
   for (const side of ["left", "right"]) {
     const sleeve = joint(`${side}MailSleeve`, root);
+    place(sleeve, sphere(0.099, 8, 5, trim, metal), 0, -0.01, 0).scale.y = 0.75;
+    place(sleeve, cylinder(0.101, 0.096, 0.026, 8, 0xd9a451, metal), 0, -0.035, 0);
     place(sleeve, cylinder(0.084, 0.077, 0.17, 8, iron, metal), 0, -0.075, 0);
     place(sleeve, cylinder(0.079, 0.079, 0.025, 8, trim, metal), 0, -0.155, 0);
   }
+  batchParts(root, "mailShirt");
   return createModelInstance(root);
 };
 
@@ -56,6 +56,7 @@ export const createWornIronLeggingsModel: ModelFactory = () => {
     const knee = sphere(0.085, 8, 6, trim, metal);
     knee.scale.set(1, 0.85, 0.55);
     place(shin, knee, 0, -0.005, 0.047);
+    place(shin, box(0.044, 0.044, 0.016, 0xeab759, metal), 0, -0.005, 0.09).rotation.z = Math.PI / 4;
   }
   return createModelInstance(root);
 };
@@ -74,10 +75,15 @@ export const createWornLeatherBootsModel: ModelFactory = () => {
     for (const y of [-0.08, -0.13, -0.18]) {
       place(shaft, box(0.055, 0.012, 0.012, 0x392a21), 0, y, 0.075);
     }
+    place(shaft, cylinder(0.078, 0.077, 0.028, 8, 0x4d301f), 0, -0.049, 0);
+    place(shaft, box(0.057, 0.035, 0.018, 0xefbb66), 0, -0.049, 0.077);
+    place(shaft, box(0.031, 0.016, 0.013, 0x4d301f), 0, -0.049, 0.088);
+    batchParts(shaft, "bootShaft");
     const foot = joint(`${side}BootFoot`, root);
     place(foot, box(0.142, 0.025, 0.225, 0x392a21), 0, -0.0275, 0.043);
     place(foot, taperedBox(0.128, 0.19, 0.14, 0.22, 0.065, 0x855738), 0, 0.01, 0.04);
     place(foot, box(0.145, 0.018, 0.032, 0xb18453), 0, 0.044, 0.023);
+    batchParts(foot, "bootFoot");
   }
   return createModelInstance(root);
 };

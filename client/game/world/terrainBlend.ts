@@ -18,7 +18,7 @@ export function createTerrainBlend(sizeX: number, sizeY: number, terrain: string
     const sy = y + 0.045 * Math.sin(worldX * 4.7 + Math.sin(worldY * 2.7));
     const left = Math.floor(sx - 0.5), top = Math.floor(sy - 0.5);
     const color = new THREE.Color(0, 0, 0);
-    let total = 0, water = 0, grass = 0;
+    let total = 0, water = 0, grass = 0, paving = 0;
     for (let ty = top; ty <= top + 1; ty++) for (let tx = left; tx <= left + 1; tx++) {
       const tile = tiles.get(`${tx},${ty}`);
       if (!tile) continue;
@@ -28,11 +28,12 @@ export function createTerrainBlend(sizeX: number, sizeY: number, terrain: string
       color.g += tile.color.g * weight;
       color.b += tile.color.b * weight;
       total += weight;
+      if (tile.type === "stone" || tile.type === "road") paving += weight;
       if (tile.type === "water") water += weight;
       if (terrainAppearance(tile.type).detail === "grass") grass += weight;
     }
     if (total > 0) color.multiplyScalar(1 / total);
-    return { color, water: total > 0 ? water / total : 0, grass: total > 0 ? grass / total : 0 };
+    return { color, paving: total > 0 ? paving / total : 0, water: total > 0 ? water / total : 0, grass: total > 0 ? grass / total : 0 };
   };
 }
 

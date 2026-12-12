@@ -75,7 +75,7 @@ const itemIcons: Record<ItemIconKind, ItemIconDefinition> = {
       <ellipse cx="39" cy="55" rx="23" ry="12" fill="#f5c54f" stroke="#ffdf88" stroke-width="3"/>
       <path d="M35 39v11c0 16 46 16 46 0V39" fill="#b98725"/>
       <ellipse cx="58" cy="39" rx="23" ry="12" fill="#f5c54f" stroke="#ffdf88" stroke-width="3"/>
-      <path d="M53 34h10m-10 5h10m-10 5h10" stroke="#b98725" stroke-width="3"/>`,
+      <path d="M58 32l11 7-11 7-11-7Z" fill="#b77416" stroke="#ffdf74" stroke-width="2"/>`,
   },
   weapon: {
     background: "#2c3342",
@@ -159,6 +159,7 @@ const itemIcons: Record<ItemIconKind, ItemIconDefinition> = {
       <path d="M30 50h38v11H30V50Z" fill="#4d3a2a"/>
       <path d="M47 19h5v40h-5V19Z" fill="#d6c092"/>
       <path d="M22 58h54v12H22V58Z" fill="#6d4d31"/>
+      <path d="M30 63h39" stroke-dasharray="5 6" stroke="#e9b261" stroke-width="5"/>
     `,
   },
   armor: {
@@ -198,6 +199,8 @@ const itemIcons: Record<ItemIconKind, ItemIconDefinition> = {
       <path d="M34 51h28c6 10 0 18-7 18H41c-7 0-13-8-7-18Z" fill="#d94d8c"/>
       <path d="M36 13h24v9H36v-9Z" fill="#6e5e86"/>
       <circle cx="56" cy="43" r="4" fill="#ffd8ed"/>
+      <path d="M35 24h26" stroke="#f5c172" stroke-width="4"/>
+      <path d="M38 59h20M48 49v20" stroke="#fff1cf" stroke-width="6"/>
     `,
   },
   food: {
@@ -206,7 +209,7 @@ const itemIcons: Record<ItemIconKind, ItemIconDefinition> = {
     shape: `
       <path d="M22 55c0-18 14-31 31-31 12 0 22 7 22 19 0 23-23 35-43 30-6-2-10-8-10-18Z" fill="#d79a45"/>
       <path d="M28 54c5 5 21 10 42-7" stroke="#8d5827" stroke-width="7" fill="none" stroke-linecap="round"/>
-      <circle cx="47" cy="38" r="4" fill="#f3cd7e"/>
+      <path d="m34 38 6 8m5-15 7 10m5-11 6 7" fill="none" stroke="#ffdb90" stroke-width="5" stroke-linecap="round"/>
     `,
   },
   ore: {
@@ -275,6 +278,7 @@ const itemIcons: Record<ItemIconKind, ItemIconDefinition> = {
       <path d="M29 25c10 0 13 8 8 16H22c-5-8-2-16 7-16Z" fill="#f0d79d"/>
       <path d="M35 55h31" stroke="#8e6e3f" stroke-width="4" stroke-linecap="round"/>
       <path d="M39 42h23" stroke="#8e6e3f" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="62" cy="65" r="9" fill="#bc4531" stroke="#782422" stroke-width="2"/>
     `,
   },
   default: {
@@ -340,10 +344,19 @@ export function getItemIconSrc(item: Pick<InventoryItem, "definitionId" | "type"
   const icon = itemIcons[kind];
   const svg = `
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+      <defs>
+        <radialGradient id="light" cx=".42" cy=".34" r=".7">
+          <stop stop-color="${icon.glow}" stop-opacity=".32"/>
+          <stop offset=".72" stop-color="${icon.glow}" stop-opacity=".04"/>
+          <stop offset="1" stop-color="#090a12" stop-opacity=".32"/>
+        </radialGradient>
+        <filter id="depth" x="-40%" y="-40%" width="180%" height="180%">
+          <feDropShadow dx="1" dy="4" stdDeviation="1.5" flood-color="#090a10" flood-opacity=".65"/>
+        </filter>
+      </defs>
       <rect width="96" height="96" rx="12" fill="${icon.background}"/>
-      <circle cx="70" cy="25" r="22" fill="${icon.glow}" opacity="0.22"/>
-      <circle cx="26" cy="76" r="16" fill="#000000" opacity="0.18"/>
-      ${icon.shape}
+      <rect width="96" height="96" rx="12" fill="url(#light)"/>
+      <g filter="url(#depth)">${icon.shape}</g>
     </svg>
   `;
   const src = `data:image/svg+xml,${encodeURIComponent(svg)}`;

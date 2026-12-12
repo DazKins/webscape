@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { cone, cylinder, sphere } from "../primitives";
+import { place, dodecahedron, cylinder, sphere, addContactShadow } from "../primitives";
 import { animation, createModelInstance, joint } from "../rig";
 import type { ModelFactory, ModelPose } from "../types";
 
@@ -7,9 +7,10 @@ const TAU = Math.PI * 2;
 
 export const createRatModel: ModelFactory = (options = {}) => {
   const root = new THREE.Group();
+  addContactShadow(root, 0.38, 0.53);
   root.name = "rat";
 
-  const body = joint("body", root, [0, 0.3, -0.02]);
+  const body = joint("body", root, [0, 0.265, -0.02]);
   const head = joint("head", body, [0, 0.035, 0.3]);
   const leftEar = joint("leftEar", head, [0.105, 0.12, 0.02]);
   const rightEar = joint("rightEar", head, [-0.105, 0.12, 0.02]);
@@ -23,9 +24,9 @@ export const createRatModel: ModelFactory = (options = {}) => {
   const leftBackLeg = joint("leftBackLeg", body, [0.16, -0.12, -0.19]);
   const rightBackLeg = joint("rightBackLeg", body, [-0.16, -0.12, -0.19]);
 
-  const furColor = options.color ?? 0x74675f;
+  const furColor = options.color ?? 0x76615a;
   const darkFurColor = new THREE.Color(furColor).multiplyScalar(0.7);
-  const bellyColor = new THREE.Color(furColor).offsetHSL(0.02, -0.12, 0.13);
+  const bellyColor = new THREE.Color(furColor).offsetHSL(0.018, 0.035, 0.23);
   const skinColor = 0xd49391;
   const innerEarColor = 0xeab0ad;
   const eyeColor = 0x171313;
@@ -44,14 +45,14 @@ export const createRatModel: ModelFactory = (options = {}) => {
   face.position.z = 0.075;
   head.add(face);
 
-  const muzzle = cone(0.105, 0.28, 8, darkFurColor);
+  const muzzle = cylinder(0.036, 0.13, 0.206, 8, darkFurColor);
   muzzle.rotation.x = Math.PI / 2;
-  muzzle.position.set(0, -0.035, 0.235);
+  muzzle.position.set(0, -0.024, 0.259);
   head.add(muzzle);
 
-  const nose = sphere(0.052, 7, 5, 0x4a2b30);
+  const nose = sphere(0.052, 7, 5, 0x854350);
   nose.scale.set(1.1, 0.8, 0.8);
-  nose.position.set(0, -0.035, 0.39);
+  nose.position.set(0, -0.024, 0.374);
   head.add(nose);
 
   addEar(leftEar, furColor, innerEarColor);
@@ -67,6 +68,16 @@ export const createRatModel: ModelFactory = (options = {}) => {
     head.add(catchlight);
   }
 
+  for (const side of [-1, 1]) {
+    const cheek = place(head, sphere(0.082, 7, 5, bellyColor), side * 0.052, -0.043, 0.267);
+    cheek.scale.set(0.92, 0.82, 1.14);
+    place(head, sphere(0.067, 7, 5, bellyColor), side * 0.094, -0.035, 0.166);
+    const tuft = place(body, dodecahedron(0.084, darkFurColor), side * 0.07, 0.154, 0.125);
+    tuft.scale.set(0.64, 0.73, 1.65);
+    tuft.rotation.x = 0.21;
+  }
+  leftEar.rotation.z = -0.39;
+  rightEar.rotation.z = 0.39;
   addWhiskers(head);
   for (const leg of [leftFrontLeg, rightFrontLeg, leftBackLeg, rightBackLeg]) {
     const haunch = sphere(0.092, 7, 5, furColor);
@@ -97,16 +108,18 @@ export const createRatModel: ModelFactory = (options = {}) => {
   };
 
   const idle = animation("idle", 1.8, true, (phase): ModelPose => {
-    const sniff = Math.sin(phase * TAU * 2);
+    const angle = phase * TAU;
+    const sniff = Math.sin(angle * 4) * (0.55 + 0.45 * Math.sin(angle));
+    const twitch = Math.max(0, Math.sin(angle - 1.33)) ** 12;
     const sway = Math.sin(phase * TAU);
     return {
       body: { position: [0, Math.max(0, sniff) ** 2 * 0.008, 0] },
-      head: { rotation: [sniff * 0.055, sway * 0.08, sway * 0.018] },
-      leftEar: { rotation: [0, 0, sniff * 0.08] },
+      head: { rotation: [sniff * 0.094 - 0.13 * twitch, sway * 0.19, sway * 0.04] },
+      leftEar: { rotation: [0.24 * twitch, 0, sniff * 0.08 - twitch * 0.25] },
       rightEar: { rotation: [0, 0, -sniff * 0.08] },
       tailBase: { rotation: [0, sway * 0.16, 0] },
-      tailMiddle: { rotation: [0, -sway * 0.2, 0] },
-      tailTip: { rotation: [0, sway * 0.25, 0] },
+      tailMiddle: { rotation: [0, Math.sin(angle - 1.2) * 0.24, 0] },
+      tailTip: { rotation: [0, Math.sin(angle - 2.4) * 0.32, 0] },
     };
   });
 
@@ -125,17 +138,18 @@ export const createRatModel: ModelFactory = (options = {}) => {
       leftBackLeg: { rotation: [oppositeStride * 0.55, 0, 0] },
       rightBackLeg: { rotation: [stride * 0.55, 0, 0] },
       tailBase: { rotation: [0.08, -stride * 0.22, 0] },
-      tailMiddle: { rotation: [0.06, stride * 0.3, 0] },
-      tailTip: { rotation: [0.04, -stride * 0.38, 0] },
+      tailMiddle: { rotation: [0.06, -Math.sin(phase * TAU - 1.2) * 0.32, 0] },
+      tailTip: { rotation: [0.04, -Math.sin(phase * TAU - 2.4) * 0.42, 0] },
     };
   });
 
   const attack = animation("attack", 0.32, false, (phase): ModelPose => {
-    const strike = Math.sin(phase * Math.PI);
+    const strike = THREE.MathUtils.smoothstep(phase, 0.18, 0.48) * (1 - THREE.MathUtils.smoothstep(phase, 0.55, 1));
+    const crouch = Math.sin(Math.min(1, phase / 0.35) * Math.PI);
     const pawSwipe = Math.sin(Math.min(phase / 0.7, 1) * Math.PI);
     return {
       body: {
-        position: [0, strike * 0.035, strike * 0.1],
+        position: [0, strike * 0.046 - crouch * 0.026, strike * 0.12 - crouch * 0.046],
         rotation: [-strike * 0.18, 0, 0],
       },
       head: { rotation: [-strike * 0.22, 0, 0] },
@@ -185,7 +199,7 @@ function addTailSegment(
 ) {
   // After rotation, cylinder +y points toward -z: its top is the distal end.
   const segment = cylinder(radiusBottom, radiusTop, length, 7, color);
-  segment.rotation.x = Math.PI / 2;
+  segment.rotation.x = -Math.PI / 2;
   segment.position.z = -length / 2;
   tailJoint.add(segment);
 }
@@ -193,11 +207,11 @@ function addTailSegment(
 function addWhiskers(head: THREE.Group) {
   const whiskerColor = 0xdbc9bc;
   for (const side of [-1, 1]) {
-    for (const [index, y] of [-0.065, -0.02, 0.025].entries()) {
-      const whisker = cylinder(0.004, 0.002, 0.28, 5, whiskerColor);
+    for (const [index, y] of [-0.065, -0.037, -0.009].entries()) {
+      const whisker = cylinder(0.003, 0.001, 0.195, 5, whiskerColor);
       whisker.rotation.z = Math.PI / 2 + side * (index - 1) * 0.08;
-      whisker.rotation.x = side * 0.2;
-      whisker.position.set(side * 0.18, y, 0.27);
+      whisker.rotation.y = side * 0.27;
+      whisker.position.set(side * 0.175, y, 0.275);
       head.add(whisker);
     }
   }

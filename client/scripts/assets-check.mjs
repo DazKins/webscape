@@ -54,11 +54,13 @@ try {
     check(lightingScene.fog?.isFog && noon.sun === 0 && noon.ambient < 0.2 && noon.lamp > 0, "dungeon must be foggy and lamp-lit at noon");
     lighting.update(0.75, focus, camera);
     check(noon.ambient === ambient.intensity && noon.sun === sun.intensity && noon.lamp === lamps[0].intensity, "dungeon lighting followed the outdoor clock");
+    check(!sun.castShadow, "dungeon still renders the outdoor shadow map");
     const originalNear = lightingScene.fog.near;
     camera.position.set(0, 10, 10); camera.lookAt(focus);
     lighting.update(0.75, focus, camera);
     check(lightingScene.fog.near > originalNear && lightingScene.fog.far - lightingScene.fog.near === 11, "camera zoom swallowed player in fog");
     lighting.setEnvironment("outdoor"); lighting.update(0.25, focus, camera);
+    check(sun.castShadow && sun.target.parent === lightingScene, "outdoor shadows did not resume");
     check(lightingScene.fog === null && ambient.intensity === 1 && sun.intensity > 0 && lamps[0].intensity === 0, "dungeon environment leaked into overworld");
     removeSource(); lantern.dispose();
     lighting.setEnvironment("dungeon"); lighting.update(0.25, focus, camera);
@@ -102,6 +104,13 @@ try {
     const torsoA = humanA.root.getObjectByName("tunic").children.find(o => o.isMesh);
     const torsoB = humanB.root.getObjectByName("tunic").children.find(o => o.isMesh);
     check(torsoA.geometry === torsoB.geometry && torsoA.material !== torsoB.material, "human geometry/appearance sharing incorrect");
+    const look = { hairStyle: "bob", hairColor: "golden", skinTone: "fair", tunicColor: "teal", shoeColor: "darkBrown", trousersColor: "navy" };
+    const blond = createModel("human", { appearance: look });
+    const dark = createModel("human", { appearance: { ...look, hairColor: "black" } });
+    const hairMesh = model => model.root.getObjectByName("hair").children[0];
+    check(hairMesh(blond).geometry !== hairMesh(dark).geometry, "baked hair colour leaked across appearances");
+    check(hairMesh(blond).material === hairMesh(dark).material, "hair batches do not share a palette material");
+    blond.dispose(); dark.dispose();
     const clone = humanA.clone();
     check(clone.getSocket("rightHand") !== humanA.getSocket("rightHand"), "clone socket points at original");
     clone.seek("run", 0.25);
@@ -113,7 +122,7 @@ try {
     chunk.terrain[0] = "water";
     const local = construct({kind:"chunk", chunk});
     const remote = await constructionClient.run({kind:"chunk", chunk});
-    for (const name of ["position", "normal", "color"]) {
+    for (const name of ["position", "normal", "color", "paving"]) {
       check(JSON.stringify([...local.surfaces.terrain.attributes[name].array]) === JSON.stringify([...remote.surfaces.terrain.attributes[name].array]), `worker ${name} mismatch`);
     }
     for (const name of ["position", "normal", "uv", "waterWeight"]) {

@@ -25,19 +25,19 @@ export default function DebugPanel({ game }: { game: Game }) {
 
   useEffect(() => {
     game.setRenderTimingEnabled(true);
-    let previousFrame = game.renderer.info.render.frame;
+    let previousFrame = game.renderedFrames;
     let previousTime = performance.now();
     const resetSample = () => {
       game.renderTiming?.reset();
-      previousFrame = game.renderer.info.render.frame;
+      previousFrame = game.renderedFrames;
       previousTime = performance.now();
       setStats(readStats(game, null));
     };
     const interval = window.setInterval(() => {
       if (document.hidden) return;
       const now = performance.now();
-      const frame = game.renderer.info.render.frame;
-      // Count actual WebGL renders, including the client's frame-rate cap.
+      const frame = game.renderedFrames;
+      // Count presented frames once, including when post-processing is active.
       const fps = Math.max(0, frame - previousFrame) * 1000 / (now - previousTime);
       setStats(readStats(game, fps));
       previousFrame = frame;

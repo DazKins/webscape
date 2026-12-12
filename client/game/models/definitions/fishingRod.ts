@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { cylinder, sphere, torus } from "../primitives";
+import { batchParts } from "../batch";
+import { place, cylinder, sphere, torus } from "../primitives";
 import { createModelInstance } from "../rig";
 import type { ModelFactory } from "../types";
 
@@ -58,5 +59,11 @@ export const createFishingRodModel: ModelFactory = () => {
   knob.position.set(-0.11, 0.21, 0);
   rod.add(knob);
 
+  for (const y of [0.05, 0.201, 0.468, 0.738, 1.008]) {
+    const r = y < 0.22 ? 0.04 : 0.032 - (y - 0.22) * 0.016;
+    place(rod, cylinder(r, r, 0.024, 8, 0xd8a453), Math.max(0, y - 0.22) * 0.08, y, 0);
+  }
+  place(rod, cylinder(0.069, 0.069, 0.026, 10, 0xc9803c), -0.055, 0.29, 0).rotation.z = Math.PI / 2;
+  batchParts(rod, "fishingRod");
   return createModelInstance(root);
 };

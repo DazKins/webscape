@@ -1,6 +1,7 @@
 import * as THREE from "three";
-import { cylinder, dodecahedron, sphere } from "../primitives";
-import { createModelInstance } from "../rig";
+import { batchParts } from "../batch";
+import { torus, place, cylinder, dodecahedron, sphere } from "../primitives";
+import { animation, createModelInstance } from "../rig";
 import type { ModelFactory } from "../types";
 
 export const createMagicStaffModel: ModelFactory = () => {
@@ -43,9 +44,9 @@ export const createMagicStaffModel: ModelFactory = () => {
   const crown = new THREE.Group();
   crown.name = "magicStaffCrown";
   crown.position.set(0.026, 1.31, 0);
-  const crystal = dodecahedron(0.115, 0xd9f6ff, {
+  const crystal = dodecahedron(0.115, 0x47cfea, {
     roughness: 0.22,
-    emissive: 0x8edcff,
+    emissive: 0x105078,
   });
   crystal.scale.set(0.78, 1.25, 0.78);
   crown.add(crystal);
@@ -56,7 +57,18 @@ export const createMagicStaffModel: ModelFactory = () => {
   crown.add(glow);
   root.add(crown);
 
-  return createModelInstance(root);
+  for (const y of [0.086, 0.67, 0.86, 1.15, 1.196]) {
+    place(root, cylinder(0.048, 0.051, 0.03, 8, 0xd5a154), y > 1 ? 0.024 : 0, y, 0);
+  }
+  place(root, torus(0.154, 0.014, 5, 12, 0xe0ac55), 0.026, 1.338, 0);
+  batchParts(root, "staff");
+  const pulse = animation("pulse", 2.6, true, phase => {
+    const wave = Math.sin(phase * Math.PI * 2);
+    return { magicStaffCrown: { position: [0, 0.024 + wave * 0.015, 0], rotation: [0, wave * 0.63, 0] } };
+  });
+  const instance = createModelInstance(root, { magicStaffCrown: crown }, [pulse]);
+  instance.play("pulse");
+  return instance;
 };
 
 function addConnectedShaftSegment(

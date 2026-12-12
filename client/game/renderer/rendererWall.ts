@@ -217,37 +217,47 @@ function createWallTexture(type: string): THREE.CanvasTexture {
   ctx.fillStyle = colorToCss(base);
   ctx.fillRect(0, 0, size, size);
 
-  for (let y = 0; y < size; y += 1) {
-    const shade = (noise(y, type.length) - 0.5) * 0.09;
-    ctx.fillStyle = colorToCss(offsetColor(base, shade));
-    ctx.fillRect(0, y, size, 1);
-  }
-
-  for (let x = 0; x < size; x += 8) {
-    const shade = (noise(x, type.charCodeAt(0) || 1) - 0.5) * 0.12;
-    ctx.fillStyle = colorToCss(offsetColor(base, shade));
-    ctx.globalAlpha = 0.22;
-    ctx.fillRect(x, 0, 2, size);
-  }
-  ctx.globalAlpha = 1;
-
   if (type === "stone") {
-    ctx.strokeStyle = colorToCss(offsetColor(base, -0.09));
-    ctx.lineWidth = 3;
+    ctx.fillStyle = "#505762";
+    ctx.fillRect(0, 0, size, size);
     for (let row = 0; row < 4; row++) {
-      const y = row * 32;
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(size, y);
-      for (let x = (row % 2) * 32; x <= size; x += 64) {
-        ctx.moveTo(x, y);
-        ctx.lineTo(x, y + 32);
+      for (let col = -1; col < 2; col++) {
+        const x = col * 64 + (row % 2) * 32, y = row * 32;
+        const shade = noise((col + 2) % 2, row + 9) * 0.11 - 0.05;
+        ctx.fillStyle = colorToCss(offsetColor(base, shade));
+        ctx.beginPath();
+        ctx.roundRect(x + 1, y + 1, 62, 30, 4);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff30";
+        ctx.fillRect(x + 5, y + 2, 54, 2);
+        ctx.fillStyle = "#23273e40";
+        ctx.fillRect(x + 4, y + 28, 56, 3);
       }
-      ctx.stroke();
     }
   } else if (type === "wood") {
-    ctx.fillStyle = colorToCss(offsetColor(base, -0.07));
-    for (let x = 0; x < size; x += 32) ctx.fillRect(x, 0, 2, size);
+    for (let x = 0; x < size; x += 32) {
+      ctx.fillStyle = colorToCss(base.clone().multiplyScalar(0.93 + noise(x, 6) * 0.24));
+      ctx.fillRect(x, 0, 32, size);
+      ctx.fillStyle = "#4d3024";
+      ctx.fillRect(x, 0, 2, size);
+      ctx.fillStyle = "#f1ad6159";
+      ctx.fillRect(x + 2, 0, 2, size);
+      for (let i = 0; i < 5; i++) {
+        const u = x + 7 + noise(x, i) * 21, v = 5 + noise(i, x) * 73;
+        ctx.fillStyle = "#47251533";
+        ctx.fillRect(u, v, 1.4, 12 + noise(x + i, 2) * 27);
+      }
+    }
+    for (const y of [9, 108]) {
+      ctx.fillStyle = "#613921";
+      ctx.fillRect(0, y, size, 12);
+      ctx.fillStyle = "#b47b46";
+      ctx.fillRect(0, y, size, 2);
+      for (let x = 16; x < size; x += 32) {
+        ctx.fillStyle = "#c69860";
+        ctx.fillRect(x - 2, y + 4, 4, 4);
+      }
+    }
   }
 
   const texture = new THREE.CanvasTexture(canvas);

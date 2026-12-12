@@ -46,6 +46,9 @@ try {
       return values;
     }
     function same(a, b) { return a.length === b.length && a.every((value, index) => Math.abs(value - b[index]) < 1e-6); }
+    // The lab keeps a human mounted. Release cache ownership first so the
+    // first model's materials are not also owned by that live preview.
+    clearSharedAssets();
     const modelCases = modelNames.map(name => ({ name, options: {} }));
     for (const name of ["chainmailChestplate", "ironLeggings", "leatherBoots"]) {
       modelCases.push({ name, options: { equipped: true } });
@@ -207,9 +210,16 @@ try {
       const target = new THREE.Vector3(2, 0.5, 3);
       projectile.update(0.5, target);
       const first = transforms(parent);
+      const trail = parent.getObjectByProperty("isInstancedMesh", true);
+      const sparks = trail?.instanceMatrix.array.slice();
+      projectile.update(0.25, target);
       projectile.update(0.5, target);
       check(same(first, transforms(parent)), `${Renderer.name}: depends on frame count`);
+      if (Renderer === RendererMagicBolt) {
+        check(trail?.visible && same(sparks, trail.instanceMatrix.array), "magic trail depends on frame count");
+      }
       projectile.update(1, target);
+      check(!trail?.visible, "trail remains visible on impact");
       check(transforms(parent).every(Number.isFinite), `${Renderer.name}: invalid impact pose`);
       projectile.dispose();
       check(parent.children.length === 0, `${Renderer.name}: not removed`);

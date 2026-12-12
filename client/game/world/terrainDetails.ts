@@ -37,11 +37,13 @@ export function createTerrainDetails(grid: TerrainHeightGrid, terrain: string[],
       if (taper <= 0.05) continue;
       if (appearance.detail === "grass") {
         for (let blade = 0; blade < 3; blade++) {
-          const angle = rotation + blade * Math.PI / 3;
-          const dx = Math.cos(angle) * 0.025, dz = Math.sin(angle) * 0.025;
+          const angle = rotation + blade * Math.PI * 2 / 3;
+          const dx = Math.cos(angle) * 0.036, dz = Math.sin(angle) * 0.036;
+          color.set(0x456538);
           vertex(cx - dx, height(cx - dx, cz - dz), cz - dz);
           vertex(cx + dx, height(cx + dx, cz + dz), cz + dz);
-          vertex(cx + dx * 1.4, height(cx, cz) + size * bladeScales[blade], cz + dz * 1.4);
+          color.set(blade === 1 ? 0xc7d864 : 0x9cc853);
+          vertex(cx + dz * 2.1, height(cx, cz) + size * bladeScales[blade], cz - dx * 2.1);
         }
       } else {
         for (let face = 0; face < 5; face++) {

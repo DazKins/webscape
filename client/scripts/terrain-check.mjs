@@ -65,8 +65,8 @@ try {
       const positions = surfaces.terrain.attributes.position.array, colors = surfaces.terrain.attributes.color.array;
       for (let i = 0; i < positions.length; i += 3) {
         const key = `${positions[i] + originX},${positions[i + 2] + originY}`;
-        const color = [...colors.slice(i, i + 3)], previous = seen.get(key);
-        if (previous) { shared++; check(color.every((v, j) => Math.abs(v - previous[j]) < 1e-6), `colour seam at ${key}`); }
+        const color = [...colors.slice(i, i + 3), surfaces.terrain.attributes.paving.array[i / 3]], previous = seen.get(key);
+        if (previous) { shared++; check(color.every((v, j) => Math.abs(v - previous[j]) < 1e-6), `colour or paving seam at ${key}`); }
         seen.set(key, color);
       }
       const water = surfaces.water.attributes;
@@ -83,6 +83,7 @@ try {
     check([...waterSeen.values()].some(v => v > 0 && v < 1), "shoreline does not fade");
     const roadChunk = snapshot(-4, -4);
     const roadBlend = createTerrainBlend(size, size, roadChunk.terrain, roadChunk.terrainBorder, -4, -4);
+    check(roadBlend(3.5, 2.5).paving === 1 && roadBlend(2.5, 2.5).paving === 0, "paving coverage leaked");
     check(roadBlend(3.5, 2.5).grass === 0, "grass intrudes into road centre");
     check(roadBlend(2.95, 2.5).grass < roadBlend(2.5, 2.5).grass, "grass does not taper toward road");
     const isolated = createTerrainBlend(1, 1, ["dirt"], [], -10, -10);
@@ -124,7 +125,40 @@ try {
     document.body.style.margin = "0";
     const camera = new THREE.PerspectiveCamera(40, 1200 / 900, 0.1, 100);
     camera.position.set(7, 11, 9); camera.lookAt(0, 0, 0);
-    renderer.render(scene, camera);
+    const { default: AmbientOcclusion } = await import("/game/ambientOcclusion.ts");
+    const effects = new AmbientOcclusion();
+    // A single unlit colour isolates occlusion from the sun and contact decals.
+    const fixture = new THREE.Scene();
+    fixture.background = new THREE.Color(0x87ceeb);
+    const paint = new THREE.MeshBasicMaterial({ color: 0xb4b4b4 });
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), paint);
+    ground.rotation.x = -Math.PI / 2;
+    const cube = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), paint);
+    cube.position.y = 0.5;
+    fixture.add(ground, cube);
+    const eye = new THREE.PerspectiveCamera(45, 1, 0.1, 1000);
+    eye.position.set(0, 2, 3);
+    eye.lookAt(0, 0, 0);
+    const gl = renderer.getContext();
+    for (const side of [256, 301]) {
+      renderer.setSize(side, side);
+      eye.far = side === 256 ? 1000 : 17;
+      eye.updateProjectionMatrix();
+      effects.render(renderer, fixture, eye);
+      const sample = (x, z) => {
+        const p = new THREE.Vector3(x, 0, z).project(eye);
+        const rgba = new Uint8Array(4);
+        gl.readPixels(Math.floor((p.x + 1) * side / 2), Math.floor((p.y + 1) * side / 2), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, rgba);
+        return rgba[0];
+      };
+      const flat = sample(1, 0.55), corner = sample(0, 0.55);
+      check(Math.abs(flat - 180) <= 2, `flat colour shifted to ${flat}`);
+      check(corner < flat - 4 && corner > 115, `unexpected occlusion at contact: ${corner} vs ${flat}`);
+      check(renderer.info.render.calls === 4, "render statistics lost scene or post-processing passes");
+      check(gl.getError() === gl.NO_ERROR, "WebGL error in occlusion pass");
+    }
+    renderer.setSize(1200, 900);
+    effects.render(renderer, scene, camera);
     return { errors, shared, drawCalls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
   });
   assert.deepEqual(result.errors, []);

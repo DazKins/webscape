@@ -1,9 +1,13 @@
 import * as THREE from "three";
 
+const sunOffset = new THREE.Vector3(-10, 17, 7);
+const shadowRight = new THREE.Vector3(0, 1, 0).cross(sunOffset).normalize();
+const shadowUp = sunOffset.clone().cross(shadowRight).normalize();
+
 const palettes = [
   { phase: 0, sky: 0xd5a18b, ambient: 0xffddc6, ambientPower: 0.65, sun: 0xffbc86, sunPower: 0.5, night: 0.35 },
-  { phase: 0.04, sky: 0x87ceeb, ambient: 0xffffff, ambientPower: 1, sun: 0xfff4df, sunPower: 0.8, night: 0 },
-  { phase: 0.44, sky: 0x87ceeb, ambient: 0xffffff, ambientPower: 1, sun: 0xfff4df, sunPower: 0.8, night: 0 },
+  { phase: 0.04, sky: 0x87ceeb, ambient: 0xbacdfb, ambientPower: 1, sun: 0xffe8c4, sunPower: 0.8, night: 0 },
+  { phase: 0.44, sky: 0x87ceeb, ambient: 0xbacdfb, ambientPower: 1, sun: 0xffe8c4, sunPower: 0.8, night: 0 },
   { phase: 0.48, sky: 0xd18b79, ambient: 0xffc6a5, ambientPower: 0.55, sun: 0xff9966, sunPower: 0.55, night: 0.25 },
   { phase: 0.5, sky: 0x555878, ambient: 0xb9b8e2, ambientPower: 0.35, sun: 0xa0b8ed, sunPower: 0.25, night: 0.75 },
   { phase: 0.54, sky: 0x111c35, ambient: 0x94acd9, ambientPower: 0.28, sun: 0xa4bff0, sunPower: 0.3, night: 1 },
@@ -25,6 +29,7 @@ type LightSource = {
 // All authored sources glow; the nearest eight cast local, unshadowed light.
 export default class EnvironmentLighting {
   private readonly ambient = new THREE.AmbientLight();
+  private readonly skylight = new THREE.HemisphereLight(0xcbe6ff, 0xffd6ac);
   private readonly sun = new THREE.DirectionalLight();
   private readonly sky = new THREE.Color();
   private readonly lights = Array.from({ length: 8 }, () => new THREE.PointLight(0xffbd70, 0, 7, 2));
@@ -35,9 +40,22 @@ export default class EnvironmentLighting {
 
   constructor(private readonly scene: THREE.Scene) {
     scene.background = this.sky;
-    this.sun.position.set(10, 10, 10);
+    // Keep shadow resolution concentrated around the playable area.
+    this.sun.castShadow = true;
+    const shadow = this.sun.shadow;
+    shadow.mapSize.set(1536, 1536);
+    Object.assign(shadow.camera, { left: -10, right: 10, bottom: -10, top: 10, near: 1, far: 43 });
+    shadow.camera.updateProjectionMatrix();
+    shadow.normalBias = 0.016;
+    shadow.bias = -0.00018;
+    scene.add(this.skylight, this.sun.target);
     scene.add(this.ambient, this.sun, ...this.lights);
     this.update(0, new THREE.Vector3());
+  }
+
+  configureRenderer(renderer: THREE.WebGLRenderer) {
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   }
 
   setEnvironment(environment: "outdoor" | "dungeon") {
@@ -83,6 +101,19 @@ export default class EnvironmentLighting {
     this.ambient.intensity = THREE.MathUtils.lerp(previous.ambientPower, next.ambientPower, blend);
     this.sun.intensity = THREE.MathUtils.lerp(previous.sunPower, next.sunPower, blend);
     const night = this.dungeon ? 1 : THREE.MathUtils.lerp(previous.night, next.night, blend);
+    // Snap in the shadow camera's plane, so each texel stays aligned with
+    // the scenery while the player moves in any direction.
+    const shadow = this.sun.shadow;
+    const texel = (shadow.camera.right - shadow.camera.left) / shadow.mapSize.x;
+    const target = this.sun.target.position.copy(focus);
+    for (const axis of [shadowRight, shadowUp]) {
+      const distance = focus.dot(axis);
+      target.addScaledVector(axis, Math.round(distance / texel) * texel - distance);
+    }
+    this.sun.position.copy(sunOffset).add(target);
+    this.sun.castShadow = !this.dungeon;
+    this.sun.intensity *= 3;
+    this.skylight.intensity = this.dungeon ? 0 : 0.74 * this.ambient.intensity;
     if (this.dungeon) {
       this.sky.copy(this.dungeonFog.color);
       this.ambient.color.set(0x9aa5b3);
