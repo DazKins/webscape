@@ -34,6 +34,9 @@ try {
     const { default: RendererArrow } = await import("/game/renderer/rendererArrow.ts");
     const { default: RendererMagicBolt } = await import("/game/renderer/rendererMagicBolt.ts");
     const { default: RendererChest } = await import("/game/renderer/rendererChest.ts");
+    const { default: TileMotion } = await import("/game/renderer/tileMotion.ts");
+    const { default: Camera } = await import("/game/camera.ts");
+    const { HUMAN_STRIDE_TILES, HUMAN_RUN_ANIMATION_SECONDS } = await import("/game/models/definitions/human.ts");
     const { default: Entity } = await import("/game/entity/entity.ts");
     const errors = [];
     let animations = 0;
@@ -103,7 +106,65 @@ try {
       for (const resource of owned) check(resource.userData.disposeCount() === 1, `${name}: resource not disposed exactly once`);
       resources += owned.size;
     }
+    // Alternate punctual and delayed packets. Once up to speed the player
+    // should travel continuously, without ever passing a confirmed tile.
+    for (const fps of [30, 60, 120]) {
+      const motion = new TileMotion(0, 0);
+      const camera = new Camera({ getKey: () => false }, { width: 1280, height: 720 });
+      const focus = new THREE.Vector3();
+      let target = 1;
+      for (let frame = 0; frame < fps * 5; frame++) {
+        if (frame / fps >= target * 0.5 + (target % 2) * 0.035) target++;
+        const distance = motion.update(0, target, 1 / fps, 0.5);
+        check(distance > 0 && motion.z <= target, `${fps}fps: pause or overshoot at frame ${frame}`);
+        if (frame > fps * 0.15) {
+          check(Math.abs(distance - 2 / fps) < 1e-6, `${fps}fps: uneven travel at frame ${frame}`);
+        }
+        focus.z = motion.z;
+        camera.update(focus, {}, 1 / fps);
+        const lag = focus.z - camera.getPosition().z;
+        check(lag >= 0 && lag < 0.08, `${fps}fps: camera lost player at frame ${frame}`);
+      }
+      motion.update(0, target, 0.5, 0.5);
+      check(!motion.moving && motion.z === target, `${fps}fps: failed to stop`);
+      focus.z = target;
+      const conversationTarget = new THREE.Vector3(0, 0, target + 2);
+      camera.update(focus, { conversationTarget }, 1);
+      check(Math.abs(camera.getPosition().z - target - 1) < 0.01, "camera: missed dialogue midpoint");
+      camera.update(focus, {}, 1);
+      check(Math.abs(camera.getPosition().z - target) < 0.01, "camera: failed to return to player");
+    }
+    const turn = new TileMotion(0, 0);
+    turn.update(1, 0, 0.5, 0.5);
+    turn.update(1, 1, 0.04, 0.5);
+    check(turn.x < 1 && turn.z === 0, "motion: cut across a corner");
+    const aroundCorner = turn.update(1, 1, 0.05, 0.5);
+    check(turn.x === 1 && turn.z > 0 && Math.abs(aroundCorner - 0.1) < 1e-6, "motion: lost travel on turn");
+    turn.update(1, 1, 1, 0.5);
+    check(Math.abs(turn.update(2, 2, 1, 0.5) - Math.SQRT2) < 1e-6, "motion: incorrect diagonal distance");
+    check(turn.update(10, 5, 0.01, 0.5) === 0 && turn.x === 10 && turn.z === 5, "motion: ran through teleport");
+
     const human = createModel("human");
+    const frames = Math.round(HUMAN_RUN_ANIMATION_SECONDS * 60);
+    for (const clip of ["run", "bowRun", "staffRun"]) {
+      for (const side of ["left", "right"]) {
+        const knee = human.root.getObjectByName(`${side}Knee`);
+        const ankle = human.root.getObjectByName(`${side}Ankle`);
+        const contacts = [];
+        for (let frame = 0; frame <= frames; frame++) {
+          const previous = knee.rotation.x;
+          const phase = frame / frames;
+          human.seek(clip, phase);
+          check(knee.rotation.x > 0.1, `${clip}/${side}: locked knee at ${phase}`);
+          if (frame > 0) check(Math.abs(knee.rotation.x - previous) < Math.PI / 12, `${clip}/${side}: knee snap at ${phase}`);
+          const foot = ankle.getWorldPosition(new THREE.Vector3());
+          if (foot.y <= 0.046) contacts.push(foot.z + phase * HUMAN_STRIDE_TILES);
+        }
+        check(contacts.length >= 5 && Math.max(...contacts) - Math.min(...contacts) < 0.001,
+          `${clip}/${side}: foot did not stay planted`);
+      }
+    }
+    human.seek("idle", 0);
     const attachments = new EquipmentAttachmentController(human);
     const bareObjects = [];
     human.root.traverse(object => bareObjects.push(object));

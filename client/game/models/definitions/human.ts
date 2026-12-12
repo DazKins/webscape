@@ -6,6 +6,8 @@ import { animation, createModelInstance, joint } from "../rig";
 import type { ModelFactory, ModelPose } from "../types";
 
 const TAU = Math.PI * 2;
+export const HUMAN_RUN_ANIMATION_SECONDS = 0.8;
+export const HUMAN_STRIDE_TILES = 1.6;
 
 export const HUMAN_CHOP_ANIMATION_SECONDS = 0.6;
 export const HUMAN_CHOP_CONTACT_SECONDS = 0.5;
@@ -184,11 +186,11 @@ export const createHumanModel: ModelFactory = (options = {}) => {
     };
   });
 
-  const run = animation("run", 0.8, true, (phase): ModelPose => {
+  const run = animation("run", HUMAN_RUN_ANIMATION_SECONDS, true, (phase): ModelPose => {
     const angle = phase * TAU;
     const stride = Math.cos(angle);
     const pump = Math.cos(angle - 0.28);
-    const bounce = -0.013 - 0.052 * Math.sin(angle + 0.32) ** 2;
+    const bounce = -0.023 - 0.047 * Math.sin(angle) ** 2;
     return {
       hips: { position: [0.015 * stride, bounce, 0] },
       torso: { rotation: [0.21, -stride * 0.155, -pump * 0.04] },
@@ -403,7 +405,7 @@ export const createHumanModel: ModelFactory = (options = {}) => {
     ...idle.sample(phase),
     leftHand: { rotation: [2.1, 0, 0] },
   }));
-  const bowRun = animation("bowRun", 0.8, true, (phase) => ({
+  const bowRun = animation("bowRun", HUMAN_RUN_ANIMATION_SECONDS, true, (phase) => ({
     ...run.sample(phase),
     leftShoulder: { rotation: [0, 0, -0.08] },
     leftElbow: { rotation: [-0.12, 0, 0] },
@@ -412,7 +414,7 @@ export const createHumanModel: ModelFactory = (options = {}) => {
   const staffIdle = animation("staffIdle", 2, true, (phase) => ({
     ...idle.sample(phase), ...staffArmPose(0.25, 0),
   }));
-  const staffRun = animation("staffRun", 0.8, true, (phase) => {
+  const staffRun = animation("staffRun", HUMAN_RUN_ANIMATION_SECONDS, true, (phase) => {
     // Lift the planted tip before the grip passes the body, keeping the
     // stride compact. The wrist cancels the arm's rotation throughout.
     const plantedUntil = 0.3;
@@ -604,15 +606,31 @@ function addLeg(
 
 // Swing feet clear the ground; stance feet stay level while travelling backward.
 function strideLegPose(side: "left" | "right", phase: number, bounce: number): ModelPose {
-  const angle = phase * TAU;
-  const swing = Math.max(0, Math.sin(angle));
-  const z = -Math.cos(angle) * 0.246;
-  // Lift the trailing heel first. The toe uncurls before the stance phase.
-  const lift = swing ** 2 * (0.18 + Math.cos(angle) * 0.086);
-  const roll = swing ** 2 * (0.29 + 0.52 * Math.cos(angle));
-  const y = 0.045 + lift - (0.54 + bounce);
+  // Contact is centred on phase 0.75. During stance, cancel the body's
+  // forward travel. The cubic swing matches that velocity at both ends.
+  const halfStance = 0.11;
+  const step = HUMAN_STRIDE_TILES * halfStance;
+  const offset = (phase + 0.75) % 1 - 0.5;
+  const t = ((phase + 0.25 - halfStance) % 1) / (1 - 2 * halfStance);
+  const swing = t < 1;
+  const z = swing
+    ? (2 * t - 1) * (step + (HUMAN_STRIDE_TILES + 2 * step) * t * (1 - t))
+    : -HUMAN_STRIDE_TILES * offset;
+  const arc = swing ? Math.sin(t * Math.PI) ** 2 : 0;
+  const lead = Math.sin(t * TAU);
+  const lift = arc * (0.18 + 0.045 * lead);
+  const roll = arc * (0.25 + 0.33 * lead);
+
+  // Ease into full extension. Raise the ankle slightly as the leg reaches
+  // its limit, preserving forward motion without snapping the knee straight.
   const upper = 0.26;
   const lower = 0.235;
+  const desired = Math.hypot(0.045 + lift - (0.54 + bounce), z);
+  const maxReach = upper + lower - 0.015;
+  const softZone = 0.04;
+  const excess = desired - (maxReach - softZone);
+  const reach = excess > 0 ? maxReach - softZone * Math.exp(-excess / softZone) : desired;
+  const y = -Math.sqrt(reach * reach - z * z);
   const knee = Math.acos(THREE.MathUtils.clamp(
     (y * y + z * z - upper * upper - lower * lower) / (2 * upper * lower), -1, 1,
   ));

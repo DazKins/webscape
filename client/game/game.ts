@@ -337,7 +337,8 @@ class Game extends EventTarget {
     if (conversationTarget) {
       const conversationDistance = this.deviceProfile.isMobileLayout ? 4.5 : 3;
       const conversationHeight = this.deviceProfile.isMobileLayout ? 4.1 : 3;
-      this.camera.update(myFocusPoint.clone().add(conversationTarget).multiplyScalar(0.5), {
+      this.camera.update(myFocusPoint, {
+        conversationTarget,
         distance: conversationDistance,
         height: conversationHeight,
       }, deltaSeconds);
@@ -422,13 +423,14 @@ class Game extends EventTarget {
   }
 
   update(deltaSeconds: number) {
+    // Follow this frame's interpolated position. Picking then uses the same
+    // camera transform as the world and HUD renderers.
+    this.entityRenderSystem.update(this.entities, deltaSeconds, this.getMyEntity()?.getId());
     if (this.loadingWorld) this.camera.snapTo(this.getEntityFocusPoint(this.myPlayerId) ?? new THREE.Vector3(this.observerFocus.x, 0, this.observerFocus.y));
     this.updateCamera(deltaSeconds);
     if (this.world) {
       this.world.update(this.camera, deltaSeconds, this.deviceProfile);
     }
-
-    this.entityRenderSystem.update(this.entities, deltaSeconds, this.getMyEntity()?.getId());
 
     this.lightingFocus.copy(this.getEntityFocusPoint(this.myPlayerId) ??
       this.lightingFocus.set(this.observerFocus.x, 0, this.observerFocus.y));

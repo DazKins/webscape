@@ -1,12 +1,11 @@
 import * as THREE from "three";
+import TileMotion from "./tileMotion";
 import Entity from "../entity/entity";
 import { createModel, type ModelInstance } from "../models";
 import EntityHealthBar from "../../ui/components/entityHealthBar";
 import { createReactCss2dObject, type ReactCss2dObject } from "../../util/reactCss2dObject";
 import EntityRenderer, { type TerrainHeightSampler } from "./renderer";
 
-// Keep the existing 20ms interpolation padding at the default tick interval.
-const INTERPOLATION_PADDING_SECONDS = 0.02;
 const HEALTH_BAR_Y = 0.75;
 const ANIMATION_FADE_SECONDS = 0.08;
 const ATTACK_ANIMATION_SECONDS = 0.32;
@@ -17,11 +16,7 @@ export default class RendererRat extends EntityRenderer {
   healthBar: ReactCss2dObject<{ currentHealth: number; maxHealth: number }> | null = null;
   private readonly visualRoot: THREE.Group;
   private readonly modelInstance: ModelInstance;
-  private segmentStartX: number;
-  private segmentStartZ: number;
-  private segmentTargetX: number;
-  private segmentTargetZ: number;
-  private segmentElapsedSeconds = Infinity;
+  private readonly motion: TileMotion;
   private readonly getTickSeconds: () => number;
   private targetRotationY = 0;
   private attackAnimationSecondsRemaining = 0;
@@ -51,10 +46,7 @@ export default class RendererRat extends EntityRenderer {
       this.sampleVisualHeight(position.x + 0.5, position.y + 0.5),
       position.y,
     );
-    this.segmentStartX = position.x;
-    this.segmentStartZ = position.y;
-    this.segmentTargetX = position.x;
-    this.segmentTargetZ = position.y;
+    this.motion = new TileMotion(position.x, position.y);
     this.scene.add(this.mesh);
   }
 
@@ -64,26 +56,10 @@ export default class RendererRat extends EntityRenderer {
       return;
     }
 
-    const targetX = position.x;
-    const targetZ = position.y;
-    if (targetX !== this.segmentTargetX || targetZ !== this.segmentTargetZ) {
-      this.segmentStartX = this.mesh.position.x;
-      this.segmentStartZ = this.mesh.position.z;
-      this.segmentTargetX = targetX;
-      this.segmentTargetZ = targetZ;
-      this.segmentElapsedSeconds = 0;
-      this.faceTravelDirection(targetX - this.segmentStartX, targetZ - this.segmentStartZ);
-    }
-
-    this.segmentElapsedSeconds += deltaSeconds;
-    const progress = Math.min(this.segmentElapsedSeconds / (this.getTickSeconds() + INTERPOLATION_PADDING_SECONDS), 1);
-    const renderedX = THREE.MathUtils.lerp(this.segmentStartX, this.segmentTargetX, progress);
-    const renderedZ = THREE.MathUtils.lerp(this.segmentStartZ, this.segmentTargetZ, progress);
-    this.mesh.position.set(
-      renderedX,
-      this.sampleVisualHeight(renderedX + 0.5, renderedZ + 0.5),
-      renderedZ,
-    );
+    this.motion.update(position.x, position.y, deltaSeconds, this.getTickSeconds());
+    const { x, z } = this.motion;
+    this.mesh.position.set(x, this.sampleVisualHeight(x + 0.5, z + 0.5), z);
+    if (this.motion.moving) this.targetRotationY = this.motion.heading;
     this.updateFacing(deltaSeconds);
     if (this.attackAnimationSecondsRemaining > 0) {
       this.modelInstance.play("attack", ANIMATION_FADE_SECONDS);
@@ -92,7 +68,7 @@ export default class RendererRat extends EntityRenderer {
         this.attackAnimationSecondsRemaining - deltaSeconds,
       );
     } else {
-      this.modelInstance.play(this.isMoving() ? "run" : "idle", ANIMATION_FADE_SECONDS);
+      this.modelInstance.play(this.motion.moving ? "run" : "idle", ANIMATION_FADE_SECONDS);
     }
     this.modelInstance.update(deltaSeconds);
     this.updateHealthBar();
@@ -116,10 +92,6 @@ export default class RendererRat extends EntityRenderer {
     this.scene.remove(this.mesh);
   }
 
-  private isMoving() {
-    return this.segmentElapsedSeconds < (this.getTickSeconds() + INTERPOLATION_PADDING_SECONDS);
-  }
-
   private updateHealthBar() {
     const health = this.entity.getComponent("health");
     if (health) {
@@ -141,13 +113,6 @@ export default class RendererRat extends EntityRenderer {
       this.healthBar.dispose();
       this.healthBar = null;
     }
-  }
-
-  private faceTravelDirection(deltaX: number, deltaZ: number) {
-    if (deltaX === 0 && deltaZ === 0) {
-      return;
-    }
-    this.targetRotationY = Math.atan2(deltaX, deltaZ);
   }
 
   private updateFacing(deltaSeconds: number) {

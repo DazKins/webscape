@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import TileMotion from "./tileMotion";
 import Entity from "../entity/entity";
 import { createModel, type HumanAppearance, type ModelInstance } from "../models";
 import EntityHealthBar from "../../ui/components/entityHealthBar";
@@ -11,6 +12,8 @@ import {
   HUMAN_CHOP_ANIMATION_SECONDS,
   HUMAN_CHOP_CONTACT_SECONDS,
   HUMAN_PICKUP_ANIMATION_SECONDS,
+  HUMAN_RUN_ANIMATION_SECONDS,
+  HUMAN_STRIDE_TILES,
 } from "../models/definitions/human";
 
 const HUMAN_HEALTH_BAR_Y = 1.55;
@@ -20,7 +23,6 @@ const HUMAN_ANIMATION_FADE_SECONDS = 0.12;
 const HUMAN_ATTACK_ANIMATION_SECONDS = 0.38;
 const HUMAN_FISH_WAIT_ANIMATION_SECONDS = 3.2;
 const HUMAN_IDLE_ANIMATION_SECONDS = 2;
-const HUMAN_RUN_ANIMATION_SECONDS = 0.8;
 const HUMAN_MODEL_FORWARD_ROTATION_OFFSET = 0;
 const HUMAN_ROTATION_SPEED_RADIANS_PER_SECOND = 10;
 
@@ -30,11 +32,7 @@ export default class RendererHuman extends EntityRenderer {
   private readonly visualRoot: THREE.Group;
   private readonly modelInstance: ModelInstance;
   private readonly equipmentAttachments: EquipmentAttachmentController;
-  private segmentStartX: number;
-  private segmentStartZ: number;
-  private segmentTargetX: number;
-  private segmentTargetZ: number;
-  private segmentElapsedSeconds = Infinity;
+  private readonly motion: TileMotion;
   private targetRotationY = HUMAN_MODEL_FORWARD_ROTATION_OFFSET;
   private attackAnimationSecondsRemaining = 0;
   private pickupPendingSeconds = 0;
@@ -77,10 +75,7 @@ export default class RendererHuman extends EntityRenderer {
       this.sampleVisualHeight(position.x + 0.5, position.y + 0.5),
       position.y,
     );
-    this.segmentStartX = position.x;
-    this.segmentStartZ = position.y;
-    this.segmentTargetX = position.x;
-    this.segmentTargetZ = position.y;
+    this.motion = new TileMotion(position.x, position.y);
     this.scene.add(this.mesh);
   }
 
@@ -91,30 +86,13 @@ export default class RendererHuman extends EntityRenderer {
       return;
     }
 
-    const targetX = position.x;
-    const targetZ = position.y;
-    if (targetX !== this.segmentTargetX || targetZ !== this.segmentTargetZ) {
-      this.segmentStartX = this.mesh.position.x;
-      this.segmentStartZ = this.mesh.position.z;
-      this.segmentTargetX = targetX;
-      this.segmentTargetZ = targetZ;
-      this.segmentElapsedSeconds = 0;
-      this.faceDirection(targetX - this.segmentStartX, targetZ - this.segmentStartZ);
-    }
-
-    this.segmentElapsedSeconds += deltaSeconds;
-    const progress = Math.min(this.segmentElapsedSeconds / this.getTickSeconds(), 1);
-    const renderedX = THREE.MathUtils.lerp(this.segmentStartX, this.segmentTargetX, progress);
-    const renderedZ = THREE.MathUtils.lerp(this.segmentStartZ, this.segmentTargetZ, progress);
-    this.mesh.position.set(
-      renderedX,
-      this.sampleVisualHeight(renderedX + 0.5, renderedZ + 0.5),
-      renderedZ,
-    );
-    if (!this.isMoving()) {
-      this.faceSynchronizedTarget(targetX, targetZ);
-    }
+    const distance = this.motion.update(position.x, position.y, deltaSeconds, this.getTickSeconds());
+    const { x, z } = this.motion;
+    this.mesh.position.set(x, this.sampleVisualHeight(x + 0.5, z + 0.5), z);
+    if (this.motion.moving) this.targetRotationY = this.motion.heading;
+    else this.faceSynchronizedTarget(position.x, position.y);
     this.updateFacing(deltaSeconds);
+    let animationSeconds = deltaSeconds;
     const isPickingUp = this.updatePickupAnimation(deltaSeconds);
     const isFishing = !isPickingUp && this.updateFishingAnimation();
     if (isPickingUp) {
@@ -137,9 +115,13 @@ export default class RendererHuman extends EntityRenderer {
         );
       } else {
         this.updateLocomotionAnimation();
+        if (this.motion.moving) {
+          // Match the feet to actual distance, including diagonal steps.
+          animationSeconds = distance * HUMAN_RUN_ANIMATION_SECONDS / HUMAN_STRIDE_TILES;
+        }
       }
     }
-    this.modelInstance.update(deltaSeconds);
+    this.modelInstance.update(animationSeconds);
     const equipped = this.entity.getComponent("equipped") as EquippedComponent | undefined;
     this.equipmentAttachments.update(equipped, deltaSeconds);
     this.equipmentAttachments.seekWeaponAnimation("draw", this.bowDrawPhase);
@@ -168,13 +150,13 @@ export default class RendererHuman extends EntityRenderer {
   private updatePickupAnimation(deltaSeconds: number): boolean {
     if (this.pickupPendingSeconds > 0) {
       this.pickupPendingSeconds = Math.max(0, this.pickupPendingSeconds - deltaSeconds);
-      if (!this.isMoving()) {
+      if (!this.motion.moving) {
         this.pickupPendingSeconds = 0;
         this.pickupAnimationSecondsRemaining = HUMAN_PICKUP_ANIMATION_SECONDS;
         this.modelInstance.playAt("pickup", 0, HUMAN_ANIMATION_FADE_SECONDS);
       }
     }
-    if (this.isMoving()) this.pickupAnimationSecondsRemaining = 0;
+    if (this.motion.moving) this.pickupAnimationSecondsRemaining = 0;
     if (this.pickupAnimationSecondsRemaining <= 0) return false;
     this.pickupAnimationSecondsRemaining = Math.max(0, this.pickupAnimationSecondsRemaining - deltaSeconds);
     return true;
@@ -203,10 +185,6 @@ export default class RendererHuman extends EntityRenderer {
     this.scene.remove(this.mesh);
   }
 
-  private isMoving() {
-    return this.segmentElapsedSeconds < this.getTickSeconds();
-  }
-
   private updateLocomotionAnimation() {
     const equipped = this.entity.getComponent("equipped") as EquippedComponent | undefined;
     const weapon = equipped?.slots?.weapon?.renderModel;
@@ -220,7 +198,7 @@ export default class RendererHuman extends EntityRenderer {
     if (phase === null || phaseStartedTick === null) {
       this.previousLocomotionPhaseKey = null;
       this.modelInstance.play(
-        this.isMoving() ? runName : idleName,
+        this.motion.moving ? runName : idleName,
         HUMAN_ANIMATION_FADE_SECONDS,
       );
       return;

@@ -18,6 +18,8 @@ export default class Camera {
   private minHeight: number;
   private maxHeight: number;
   private cameraTarget: THREE.Vector3;
+  private readonly conversationOffset = new THREE.Vector3();
+  private readonly focus = new THREE.Vector3();
 
   constructor(input: Input, viewport: ViewportSize) {
     this.camera = new THREE.PerspectiveCamera(
@@ -44,7 +46,10 @@ export default class Camera {
     this.cameraTarget = new THREE.Vector3(0, 0, 0);
   }
 
-  snapTo(target: THREE.Vector3) { this.cameraTarget.copy(target); }
+  snapTo(target: THREE.Vector3) {
+    this.cameraTarget.copy(target);
+    this.conversationOffset.set(0, 0, 0);
+  }
 
   getPosition(): THREE.Vector3 {
     return this.camera.position;
@@ -67,7 +72,11 @@ export default class Camera {
     );
   }
 
-  update(target: THREE.Vector3, options: { distance?: number; height?: number } = {}, deltaSeconds = 1 / 60) {
+  update(
+    target: THREE.Vector3,
+    options: { distance?: number; height?: number; conversationTarget?: THREE.Vector3 } = {},
+    deltaSeconds = 1 / 60,
+  ) {
     const frameScale = deltaSeconds * 60;
     const smoothing = 1 - Math.pow(0.9, frameScale);
     let heightChangedByInput = false;
@@ -91,7 +100,18 @@ export default class Camera {
     const desiredDistance = options.distance ?? this.distance;
     const desiredHeight = options.height ?? this.height;
 
-    this.cameraTarget.lerp(target, smoothing);
+    // Track travel tightly, keeping gentle transitions for slopes and dialogue.
+    const follow = 1 - Math.exp(-deltaSeconds / 0.04);
+    this.cameraTarget.x += (target.x - this.cameraTarget.x) * follow;
+    this.cameraTarget.z += (target.z - this.cameraTarget.z) * follow;
+    this.cameraTarget.y += (target.y - this.cameraTarget.y) * (1 - Math.exp(-deltaSeconds / 0.09));
+    if (options.conversationTarget) {
+      this.focus.subVectors(options.conversationTarget, target).multiplyScalar(0.5);
+      this.conversationOffset.lerp(this.focus, smoothing);
+    } else {
+      this.conversationOffset.multiplyScalar(1 - smoothing);
+    }
+    this.focus.addVectors(this.cameraTarget, this.conversationOffset);
     this.renderedDistance += (desiredDistance - this.renderedDistance) * smoothing;
     if (heightChangedByInput && options.height === undefined) {
       this.renderedHeight = desiredHeight;
@@ -100,12 +120,12 @@ export default class Camera {
     }
 
     this.camera.position.x =
-      this.cameraTarget.x + Math.cos(this.angle) * this.renderedDistance;
-    this.camera.position.y = this.cameraTarget.y + this.renderedHeight;
+      this.focus.x + Math.cos(this.angle) * this.renderedDistance;
+    this.camera.position.y = this.focus.y + this.renderedHeight;
     this.camera.position.z =
-      this.cameraTarget.z + Math.sin(this.angle) * this.renderedDistance;
+      this.focus.z + Math.sin(this.angle) * this.renderedDistance;
 
-    this.camera.lookAt(this.cameraTarget);
+    this.camera.lookAt(this.focus);
   }
 
   onResize(viewport: ViewportSize) {
