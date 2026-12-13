@@ -6,6 +6,7 @@ import ContextMenu from "./contextMenu";
 import panelStyles from "./uiPanel.module.css";
 import Game from "../../game/game";
 import { InventoryUpdateEvent, InventoryUpdateEventName } from "../../events/inventory";
+import { PlayerVitalsUpdateEventName } from "../../events/playerVitals";
 
 type Props = {
   game: Game;
@@ -22,6 +23,7 @@ export type InventoryItem = {
   type: string;
   renderModel?: string;
   equipmentSlot?: string;
+  healAmount?: number;
   combatStats?: {
     minDamage: number;
     maxDamage: number;
@@ -56,13 +58,15 @@ export function ItemQuantity({ item }: { item: InventoryItem }) {
   );
 }
 
-function ItemSummary({ item }: { item: InventoryItem }) {
+function ItemSummary({ item, hint }: { item: InventoryItem; hint?: string }) {
   const stats = item.combatStats;
   return (
     <div className={styles.summary}>
       <img src={getItemIconSrc(item)} alt="" />
       <div>
         {item.name}
+        {item.healAmount && <small>Restores up to {item.healAmount} HP</small>}
+        {hint && <small>{hint}</small>}
         {item.stackable && <small>Quantity {item.quantity.toLocaleString()}</small>}
         {stats && stats.maxDamage > 0 && <small>Damage {stats.minDamage}–{stats.maxDamage}</small>}
         {stats && stats.armorBonus > 0 && <small>Armor +{stats.armorBonus}</small>}
@@ -141,6 +145,17 @@ function useInventoryState(props: Props) {
 
 export function InventoryBackpackContent(props: Props) {
   const { items, grid } = useInventoryState(props);
+  const [missingHealth, setMissingHealth] = useState(0);
+  useEffect(() => {
+    const update = () => {
+      const health = props.game.getMyEntity()?.getComponent("health");
+      setMissingHealth(health?.currentHealth > 0 ? health.maxHealth - health.currentHealth : 0);
+    };
+    update();
+    props.game.addEventListener(PlayerVitalsUpdateEventName, update);
+    return () => props.game.removeEventListener(PlayerVitalsUpdateEventName, update);
+  }, [props.game]);
+
   const slotCount = grid.width * grid.height;
   const [draggedItemId, setDraggedItemId] = useState<string | null>(null);
   const gridRef = useRef<HTMLDivElement>(null);
@@ -222,7 +237,7 @@ export function InventoryBackpackContent(props: Props) {
     const top = anchor.top - bounds.height - 8;
     element.style.left = `${Math.max(8, Math.min(anchor.left + (anchor.width - bounds.width) / 2, window.innerWidth - bounds.width - 8))}px`;
     element.style.top = `${Math.max(8, Math.min(top >= 8 ? top : anchor.bottom + 8, window.innerHeight - bounds.height - 8))}px`;
-  }, [tooltip, tooltipItem]);
+  }, [tooltip, tooltipItem, missingHealth]);
 
   useEffect(() => {
     if (!tooltip) return;
@@ -298,6 +313,10 @@ export function InventoryBackpackContent(props: Props) {
               onClick={(event) => {
                 // Touch opens on release so it can distinguish a tap from a drag.
                 if (event.detail && (event.nativeEvent as PointerEvent).pointerType !== "mouse") return;
+                if (event.detail && item.healAmount && missingHealth > 0) {
+                  props.game.handleDrinkItem(item.id);
+                  return;
+                }
                 const bounds = event.currentTarget.getBoundingClientRect();
                 openMenu(item.id, event.currentTarget, bounds.left, bounds.bottom);
               }}
@@ -366,7 +385,9 @@ export function InventoryBackpackContent(props: Props) {
       )}
       {tooltip && tooltipItem && !menu && createPortal(
         <div ref={tooltipRef} className={styles.itemTooltip} role="tooltip">
-          <ItemSummary item={tooltipItem} />
+          <ItemSummary item={tooltipItem} hint={tooltipItem.healAmount
+            ? (missingHealth > 0 ? "Click to drink" : "Health is full")
+            : undefined} />
         </div>,
         document.getElementById("uiLayerRoot")!,
       )}
@@ -380,6 +401,12 @@ export function InventoryBackpackContent(props: Props) {
           trigger={triggerRef.current}
           onClose={() => setMenu(null)}
           actions={[
+            ...(selectedItem.healAmount ? [{
+              label: "Drink",
+              detail: missingHealth > 0 ? `+${Math.min(selectedItem.healAmount, missingHealth)} HP` : "full health",
+              disabled: missingHealth <= 0,
+              onSelect: () => props.game.handleDrinkItem(selectedItem.id),
+            }] : []),
             ...(selectedItem.equipmentSlot ? [{
               label: "Equip",
               onSelect: () => props.game.handleEquipItem(selectedItem.id),

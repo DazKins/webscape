@@ -53,8 +53,8 @@ func (h *ClientCommandHandler) HandleCommand(clientID string, cmd command.Comman
 		h.handleChatCommand(clientID, cmd)
 	case command.CommandTypeInteract:
 		h.handleInteractCommand(clientID, cmd)
-	case command.CommandTypeEquip:
-		h.handleEquipCommand(clientID, cmd)
+	case command.CommandTypeEquip, command.CommandTypeDrop, command.CommandTypeDrink:
+		h.handleItemCommand(clientID, cmd)
 	case command.CommandTypeUnequip:
 		h.handleUnequipCommand(clientID, cmd)
 	case command.CommandTypeBankDeposit, command.CommandTypeBankWithdraw, command.CommandTypeBankClose:
@@ -63,8 +63,6 @@ func (h *ClientCommandHandler) HandleCommand(clientID string, cmd command.Comman
 		h.handleTradeCommand(clientID, cmd)
 	case command.CommandTypeInventoryMove:
 		h.handleInventoryMoveCommand(clientID, cmd)
-	case command.CommandTypeDrop:
-		h.handleDropCommand(clientID, cmd)
 	case command.CommandTypeConversationOption:
 		h.handleConversationOptionCommand(clientID, cmd)
 	default:
@@ -163,7 +161,7 @@ func (h *ClientCommandHandler) handleInteractCommand(clientID string, cmd comman
 	h.game.HandleInteract(clientID, model.EntityId(uuid), component.InteractionOption(option), cmd.StreamID)
 }
 
-func (h *ClientCommandHandler) handleDropCommand(clientID string, cmd command.Command) {
+func (h *ClientCommandHandler) handleItemCommand(clientID string, cmd command.Command) {
 	itemID, ok := cmd.Data["itemId"].(string)
 	if !ok {
 		return
@@ -172,21 +170,14 @@ func (h *ClientCommandHandler) handleDropCommand(clientID string, cmd command.Co
 	if err != nil {
 		return
 	}
-	h.game.HandleDrop(clientID, model.ItemId(id), cmd.StreamID)
-}
-
-func (h *ClientCommandHandler) handleEquipCommand(clientID string, cmd command.Command) {
-	itemId, ok := cmd.Data["itemId"].(string)
-	if !ok {
-		return
+	switch cmd.Type {
+	case command.CommandTypeEquip:
+		h.game.HandleEquip(clientID, model.ItemId(id), cmd.StreamID)
+	case command.CommandTypeDrop:
+		h.game.HandleDrop(clientID, model.ItemId(id), cmd.StreamID)
+	case command.CommandTypeDrink:
+		h.game.HandleDrink(clientID, model.ItemId(id), cmd.StreamID)
 	}
-	uuidValue, err := uuid.Parse(itemId)
-	if err != nil {
-		log.Printf("Invalid item UUID: %v", err)
-		return
-	}
-
-	h.game.HandleEquip(clientID, model.ItemId(uuidValue), cmd.StreamID)
 }
 
 func (h *ClientCommandHandler) handleUnequipCommand(clientID string, cmd command.Command) {

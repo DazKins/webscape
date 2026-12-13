@@ -6,6 +6,16 @@ import (
 	"webscape/server/util"
 )
 
+func TestSerializeItemIncludesHealingOnlyForPotions(t *testing.T) {
+	potion := SerializeItem(model.NewItem("healthPotion")).(util.JObject)
+	if potion["healAmount"] != util.JNumber(25) {
+		t.Fatalf("potion healAmount = %v, want 25", potion["healAmount"])
+	}
+	if _, ok := SerializeItem(model.NewItem("bread")).(util.JObject)["healAmount"]; ok {
+		t.Fatal("bread should not offer the drink action")
+	}
+}
+
 func TestSerializeItemIncludesEquipmentRenderModel(t *testing.T) {
 	serialized, ok := SerializeItem(model.NewItem("leatherHelmet")).(util.JObject)
 	if !ok {

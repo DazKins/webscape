@@ -790,6 +790,10 @@ class Game extends EventTarget {
     this.wsClient.sendMessage(createCommand("drop", { itemId }));
   }
 
+  handleDrinkItem(itemId: string) {
+    this.wsClient.sendMessage(createCommand("drink", { itemId }));
+  }
+
   handleUnequipSlot(slot: string) {
     this.wsClient.sendMessage(
       createCommand("unequip", {

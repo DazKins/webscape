@@ -35,7 +35,8 @@
   background: var(--brass);
   transform: rotate(45deg);
 }
-.container [role="menuitem"]:is(:hover,:focus-visible) { background: var(--hover); color: var(--gold); }
+.container [role="menuitem"][aria-disabled="true"] { color: var(--muted); cursor: default; }
+.container [role="menuitem"]:not([aria-disabled="true"]):is(:hover,:focus-visible) { background: var(--hover); color: var(--gold); }
 @media (pointer: coarse) {
   .container [role="menuitem"] { min-height: 46px; }
 }

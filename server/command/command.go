@@ -15,6 +15,7 @@ const (
 	CommandTypeEquip              = "equip"
 	CommandTypeUnequip            = "unequip"
 	CommandTypeDrop               = "drop"
+	CommandTypeDrink              = "drink"
 	CommandTypeInventoryMove      = "inventoryMove"
 	CommandTypeBankDeposit        = "bankDeposit"
 	CommandTypeBankWithdraw       = "bankWithdraw"

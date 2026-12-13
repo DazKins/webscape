@@ -128,6 +128,7 @@ var itemDefinitions = validateItemDefinitions(map[string]ItemDefinition{
 		Name:        "Health Potion",
 		Type:        "consumable",
 		RenderModel: "healthPotion",
+		HealAmount:  25,
 	},
 	"bread": {
 		Name:        "Bread",

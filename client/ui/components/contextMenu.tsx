@@ -9,7 +9,7 @@ type Props = {
   heading?: React.ReactNode;
   x: number;
   y: number;
-  actions: { label: string; onSelect: () => void }[];
+  actions: { label: string; detail?: string; disabled?: boolean; onSelect: () => void }[];
   onClose: () => void;
   trigger?: HTMLElement | null;
 };
@@ -87,12 +87,13 @@ export default function ContextMenu({ game, name, heading, x, y, actions, onClos
     >
       <div className={styles.name}>{heading ?? name}</div>
       {actions.map((action) => (
-        <button type="button" role="menuitem" key={action.label} onClick={() => {
+        <button type="button" role="menuitem" key={action.label} aria-disabled={action.disabled} onClick={() => {
+          if (action.disabled) return;
           action.onSelect();
           game.setPointerOverUi(false);
           onClose();
         }}>
-          {action.label}
+          {action.label}{action.detail && ` (${action.detail})`}
         </button>
       ))}
     </div>,

@@ -34,6 +34,9 @@ func serializeItemPresentation(definition model.ItemDefinition, name string, sta
 	if definition.EquipmentSlot != "" {
 		itemObj["equipmentSlot"] = util.JString(string(definition.EquipmentSlot))
 	}
+	if definition.HealAmount > 0 {
+		itemObj["healAmount"] = util.JNumber(definition.HealAmount)
+	}
 	if stats != nil {
 		attackMethod := stats.AttackMethod
 		if attackMethod == "" {

@@ -28,6 +28,12 @@ Ordinary items stack only when their definition permits stacking and their
 `definitionId` matches. Items with individual properties stay separate and have
 quantity 1. Standard shop offers do not buy customised instances at the base price.
 
+The `healthPotion` definition restores up to 25 HP. The backpack uses the
+server-provided `healAmount` to offer **Drink** and sends the selected item's
+UUID in `{"type":"drink","data":{"itemId":"…"}}`. The server checks ownership
+and consumes one potion only if the player is alive and missing health.
+Health and inventory changes arrive together in the next game update.
+
 ## Content references
 
 Loot, gathering yields and quest rewards use the same reference shape:

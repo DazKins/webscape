@@ -39,6 +39,7 @@ func TestCommandHandlerIgnoresGameplayBeforeRegistration(t *testing.T) {
 		command.CommandTypeEquip,
 		command.CommandTypeUnequip,
 		command.CommandTypeDrop,
+		command.CommandTypeDrink,
 		command.CommandTypeInventoryMove,
 		command.CommandTypeConversationOption,
 	} {
@@ -50,14 +51,16 @@ func TestCommandHandlerIgnoresGameplayBeforeRegistration(t *testing.T) {
 	}
 }
 
-func TestCommandHandlerRejectsInvalidDropPayloadsWithoutPanicking(t *testing.T) {
+func TestCommandHandlerRejectsInvalidItemPayloadsWithoutPanicking(t *testing.T) {
 	testGame := newCommandHandlerTestGame(t)
 	handler := NewClientCommandHandler(testGame, func(string) (model.EntityId, string, bool) { return model.EntityId{}, "", false })
 	testGame.HandleRegister("client", model.NewEntityId(), "Player")
 	for _, payload := range []map[string]any{
 		nil, {}, {"itemId": nil}, {"itemId": 42}, {"itemId": "bad-id"}, {"itemId": model.NewItemId().String()},
 	} {
-		handler.HandleCommand("client", command.Command{Type: command.CommandTypeDrop, Data: payload})
+		for _, typ := range []command.CommandType{command.CommandTypeDrop, command.CommandTypeDrink, command.CommandTypeEquip} {
+			handler.HandleCommand("client", command.Command{Type: typ, Data: payload})
+		}
 	}
 }
 

@@ -14,6 +14,7 @@ type ItemDefinition struct {
 	RenderModel   string           `json:"renderModel"`
 	EquipmentSlot EquipmentSlot    `json:"equipmentSlot,omitempty"`
 	CombatStats   *ItemCombatStats `json:"combatStats,omitempty"`
+	HealAmount    int              `json:"healAmount,omitempty"`
 	Stackable     bool             `json:"stackable"`
 }
 
@@ -21,6 +22,9 @@ func validateItemDefinitions(definitions map[string]ItemDefinition) map[string]I
 	for id, definition := range definitions {
 		if id == "" || definition.Name == "" || definition.Type == "" || definition.RenderModel == "" {
 			panic("invalid item definition: " + id)
+		}
+		if definition.HealAmount < 0 || (definition.HealAmount > 0 && definition.Type != "consumable") {
+			panic("invalid healing item: " + id)
 		}
 		if definition.EquipmentSlot != "" {
 			if _, ok := ParseEquipmentSlot(string(definition.EquipmentSlot)); !ok || definition.Stackable {
