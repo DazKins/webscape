@@ -10,7 +10,14 @@
   box-shadow: var(--shadow);
   pointer-events: none;
 }
-.map { display: block; width: 100%; height: 100%; }
+.map {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  pointer-events: auto;
+}
 .location {
   position: absolute;
   top: calc(100% + 5px);

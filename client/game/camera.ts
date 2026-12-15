@@ -2,6 +2,8 @@ import * as THREE from "three";
 import type Input from "../input.ts";
 import type { ViewportSize } from "../responsive.ts";
 
+const NORTH_ANGLE = Math.PI / 2;
+
 export default class Camera {
   private camera: THREE.PerspectiveCamera;
   private input: Input;
@@ -61,9 +63,13 @@ export default class Camera {
     return this.camera;
   }
 
+  faceNorth() {
+    this.angle = NORTH_ANGLE;
+  }
+
   getMapRotation(): number {
     // World +X is east and +Z is south; rotate north-up terrain into camera space.
-    return Math.PI / 2 - this.angle;
+    return NORTH_ANGLE - this.angle;
   }
 
   // Shift the projection, keeping the same world position, scale and picking ray math.

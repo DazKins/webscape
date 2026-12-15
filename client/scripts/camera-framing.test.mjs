@@ -13,6 +13,21 @@ function createScene() {
   return { camera, target, lens };
 }
 
+test("facing north aligns the camera and minimap without changing the orbit distance or height", () => {
+  const { camera, target, lens } = createScene();
+  camera.orbitByDrag({ x: 350, y: 0 });
+  camera.update(target);
+  const offset = lens.position.clone().sub(target);
+  assert.notEqual(camera.getMapRotation(), 0);
+
+  camera.faceNorth();
+  camera.update(target);
+  assert.equal(camera.getMapRotation(), 0);
+  assert.ok(Math.abs(lens.position.x - target.x) < 1e-8);
+  assert.ok(Math.abs(lens.position.z - target.z - Math.hypot(offset.x, offset.z)) < 1e-8);
+  assert.equal(lens.position.y - target.y, offset.y);
+});
+
 test("mobile panels leave the player visible and pickable after rotating", () => {
   const { camera, target, lens } = createScene();
   const position = lens.position.clone();
