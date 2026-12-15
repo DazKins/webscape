@@ -1067,7 +1067,7 @@ func (g *Game) HandleMove(clientID string, x int, y int, streamIDs ...string) {
 	}
 	targetChunk, _ := g.world.GlobalToChunk(x, y)
 	state := g.clients[clientID]
-	if state == nil || !state.loadedChunks[targetChunk] || g.world.GetStaticWall(x, y) {
+	if state == nil || !state.loadedChunks[targetChunk] || g.world.GetStaticWall(x, y) || g.spatialIndex.BlocksMovement(x, y) {
 		return
 	}
 

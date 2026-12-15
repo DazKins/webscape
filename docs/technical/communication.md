@@ -12,6 +12,8 @@ Commands use `{ "type": ..., "data": ... }`. Server messages use `{ "metadata": 
 
 On each 500 ms game tick, the server runs its ECS systems and then synchronizes every client's visible chunks and entities. Every client receives `gameUpdate` with `serverTick`, even when `entities` is an empty array. The entity array contains only changed serializable components; a `null` component value removes it. If a fact must survive reconnect or interest re-entry—position, health, inventory, quest progress, whether a door is open—it belongs in replicated state.
 
+Each loaded chunk in `chunkUpdate` can include `blockedTiles`, the row-major indices of blocked terrain. An omitted list means no terrain blockers. The client combines these indices with walls and current entity footprints for movement targeting. The server validates destinations and finds routes.
+
 Inventory rearranging uses optimistic presentation. The client sends `inventoryMove`
 with `{itemId, slot, sequence}` and immediately previews moves and swaps over its
 confirmed inventory. Each `gameUpdate` includes the connection-scoped

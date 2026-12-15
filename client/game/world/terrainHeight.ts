@@ -186,10 +186,12 @@ export function createTileHighlightGeometry(
   const xCoords = tileCoordinates(tileX);
   const zCoords = tileCoordinates(tileY);
   const positions: number[] = [];
+  const uvs: number[] = [];
   const indices: number[] = [];
 
   for (const z of zCoords) {
     for (const x of xCoords) {
+      uvs.push(x - tileX, z - tileY);
       positions.push(
         x,
         sampleTerrainHeight(grid, x, z) + HIGHLIGHT_SURFACE_OFFSET,
@@ -212,7 +214,7 @@ export function createTileHighlightGeometry(
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
   geometry.setIndex(indices);
-  geometry.computeVertexNormals();
+  geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
   return geometry;
 }
 
