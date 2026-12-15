@@ -262,7 +262,8 @@ class Game extends EventTarget {
   }
 
   private handleSceneDrag(event: PointerEvent, delta: { x: number; y: number }) {
-    if (this.input.isPointerBlocked() || event.buttons !== 1) {
+    const primaryOrMiddle = event.buttons === 1 || (event.pointerType === "mouse" && event.buttons === 4);
+    if (this.input.isPointerBlocked() || !primaryOrMiddle) {
       return;
     }
     this.camera.orbitByDrag(delta);

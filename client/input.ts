@@ -105,6 +105,9 @@ class Input {
     this.pointerPosition.x = event.clientX;
     this.pointerPosition.y = event.clientY;
     this.pointerButtons[event.button] = true;
+    if (event.pointerType === "mouse" && event.button === 1 && !this.isPointerBlocked()) {
+      event.preventDefault(); // Keep browser autoscroll from taking over the drag.
+    }
 
     window.clearTimeout(this.activePointer?.longPressTimer);
     const activePointer = {
