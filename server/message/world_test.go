@@ -8,6 +8,29 @@ import (
 	"webscape/server/game/world"
 )
 
+func TestChunkUpdateIncludesBlockedTerrainIndices(t *testing.T) {
+	msg := NewChunkUpdateMessage([]world.Chunk{
+		{Blockers: []bool{true, false, false, true}},
+		{Blockers: []bool{false, false, false, false}},
+	}, nil)
+	var wire struct {
+		Data struct {
+			Load []struct {
+				BlockedTiles []int `json:"blockedTiles"`
+			} `json:"load"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal([]byte(msg.Marshal()), &wire); err != nil {
+		t.Fatal(err)
+	}
+	if got := wire.Data.Load[0].BlockedTiles; len(got) != 2 || got[0] != 0 || got[1] != 3 {
+		t.Fatalf("blocked tile indices = %v", got)
+	}
+	if len(wire.Data.Load[1].BlockedTiles) != 0 {
+		t.Fatal("blocked tiles leaked into another chunk")
+	}
+}
+
 func TestWorldMessageContainsOnlyMetadataAndRegistries(t *testing.T) {
 	testWorld, err := world.LoadFromGameFolder("../../game-project")
 	if err != nil {

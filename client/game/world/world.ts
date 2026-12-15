@@ -9,9 +9,10 @@ import Input from "../../input";
 import Camera from "../camera";
 import type { DeviceProfile, ViewportSize } from "../../responsive";
 import { wallMaterial, type WorldWall } from "../renderer/rendererWall";
-import { isPointWithinClipDepth } from "../fogVisibility";
+import type Entity from "../entity/entity";
+import TileMarker from "./tileMarker";
+import { isObjectVisible, isPointWithinClipDepth } from "../fogVisibility";
 import {
-  createTileHighlightGeometry,
   getTileHeight,
   sampleTerrainHeight,
   type TerrainHeightGrid,
@@ -27,6 +28,7 @@ export type ChunkLoad = {
   terrain: string[];
   heights: number[];
   walls: WorldWall[];
+  blockedTiles?: number[];
 };
 export type ChunkUpdate = { load?: ChunkLoad[]; unload?: ChunkCoordinate[] };
 
@@ -34,6 +36,8 @@ type ChunkVisual = {
   data: ChunkLoad;
   root: THREE.Group;
   terrainMesh: THREE.Mesh;
+  walls?: THREE.Group;
+  blockedTiles: Set<number>;
   waterMaterial?: THREE.ShaderMaterial;
   grid: TerrainHeightGrid;
   revision: number;
@@ -44,9 +48,10 @@ class World {
   readonly input: Input;
   readonly chunkSize: ChunkCoordinate;
   readonly chunks = new Map<string, ChunkVisual>();
-  readonly highlightMesh: THREE.Mesh;
-  highlightedTile: { x: number; y: number } | undefined;
-  selectedTileSeconds = 0;
+  private readonly hover: TileMarker;
+  private readonly click: TileMarker;
+  private blockerIds: string[] = [];
+  private readonly occupied = new Set<string>();
   waterAnimationTime = 0;
   private readonly pointerRaycaster = new THREE.Raycaster();
   private readonly pointerNdc = new THREE.Vector2();
@@ -61,17 +66,35 @@ class World {
   private dirty = new Set<string>();
   private completed = new Map<string, { visual: ChunkVisual; revision: number; surfaces: ChunkSurfaces }>();
 
-  constructor(scene: THREE.Scene, chunkSize: ChunkCoordinate, input: Input, readonly atlas: Chart[] = []) {
+  constructor(
+    scene: THREE.Scene,
+    chunkSize: ChunkCoordinate,
+    input: Input,
+    readonly atlas: Chart[] = [],
+    private readonly getEntityObject?: (id: string) => THREE.Object3D | null | undefined,
+  ) {
     this.scene = scene;
     this.chunkSize = chunkSize;
     this.input = input;
-    this.highlightMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(1, 1),
-      new THREE.MeshBasicMaterial({ color: 0xd8d8d8, transparent: true, opacity: 0.32, side: THREE.DoubleSide })
-    );
-    this.highlightMesh.renderOrder = 2;
-    this.highlightMesh.visible = false;
-    scene.add(this.highlightMesh);
+    this.hover = new TileMarker(scene, "hover");
+    this.click = new TileMarker(scene, "click");
+  }
+
+  setMovementBlockers(entities: Entity[]) {
+    this.pointerTileValid = false;
+    this.occupied.clear();
+    this.blockerIds = [];
+    for (const entity of entities) {
+      const metadata = entity.getComponent("metadata");
+      const position = entity.getComponent("position");
+      if (!position || metadata?.blocksMovement !== true || entity.getComponent("openable")?.isOpen) continue;
+      this.blockerIds.push(entity.getId());
+      for (let y = 0; y < (metadata.height ?? 1); y++) {
+        for (let x = 0; x < (metadata.width ?? 1); x++) {
+          this.occupied.add(`${position.x + x},${position.y + y}`);
+        }
+      }
+    }
   }
 
   isReady() {
@@ -86,11 +109,6 @@ class World {
     for (const coordinate of update.unload ?? []) {
       this.disposeChunk(coordinate);
       this.addAffected(affected, coordinate);
-      if (this.highlightedTile && chunkKey(this.globalToChunk(this.highlightedTile.x, this.highlightedTile.y).coordinate) === chunkKey(coordinate)) {
-        this.highlightMesh.visible = false;
-        this.highlightedTile = undefined;
-        this.selectedTileSeconds = 0;
-      }
     }
     for (const data of update.load ?? []) {
       this.disposeChunk(data.coordinate);
@@ -136,27 +154,43 @@ class World {
     this.previousPointerViewProjection.copy(this.pointerViewProjection);
     this.pointerTileValid = true;
     this.pointerRaycaster.setFromCamera(this.pointerNdc, innerCamera);
-    const hits = this.pointerRaycaster.intersectObjects([...this.chunks.values()].map((chunk) => chunk.terrainMesh), false);
-    this.pointerTile = undefined;
-    if (hits.length > 0 && isPointWithinClipDepth(hits[0].point, innerCamera)) {
-      const x = Math.floor(hits[0].point.x);
-      const y = Math.floor(hits[0].point.z);
-      const converted = this.globalToChunk(x, y);
-      if (this.chunks.has(chunkKey(converted.coordinate))) this.pointerTile = { x, y };
+    // A tree crown or wall can obscure an otherwise walkable tile behind it.
+    // Only exact hits count here. Interaction menus have their own padded picking.
+    const targets: THREE.Object3D[] = [];
+    for (const chunk of this.chunks.values()) {
+      targets.push(chunk.terrainMesh);
+      if (chunk.walls) targets.push(chunk.walls);
     }
+    for (const id of this.blockerIds) {
+      const object = this.getEntityObject?.(id);
+      if (object) targets.push(object);
+    }
+    const hit = this.pointerRaycaster.intersectObjects(targets, true).find(hit =>
+      isObjectVisible(hit.object) && isPointWithinClipDepth(hit.point, innerCamera));
+    this.pointerTile = undefined;
+    if (!hit) return undefined;
+    const x = Math.floor(hit.point.x);
+    const y = Math.floor(hit.point.z);
+    const { coordinate, local } = this.globalToChunk(x, y);
+    const chunk = this.chunks.get(chunkKey(coordinate));
+    if (!chunk || hit.object !== chunk.terrainMesh) return undefined;
+    if (chunk.blockedTiles.has(local.y * this.chunkSize.x + local.x) || this.occupied.has(`${x},${y}`)) return undefined;
+    this.pointerTile = { x, y };
     return this.pointerTile;
   }
 
-  showTileIndicator(tile: { x: number; y: number }) {
-    const converted = this.globalToChunk(tile.x, tile.y);
-    const visual = this.chunks.get(chunkKey(converted.coordinate));
-    if (!visual) return;
-    this.highlightMesh.geometry.dispose();
-    this.highlightMesh.geometry = createTileHighlightGeometry(visual.grid, converted.local.x, converted.local.y);
-    this.highlightMesh.position.set(converted.origin.x, 0, converted.origin.y);
-    this.highlightMesh.visible = true;
-    this.highlightedTile = tile;
-    this.selectedTileSeconds = 0.34;
+  showClick(tile: { x: number; y: number }) {
+    this.placeMarker(this.click, tile);
+  }
+
+  private placeMarker(marker: TileMarker, tile: { x: number; y: number }) {
+    if (marker.tile?.x === tile.x && marker.tile.y === tile.y) {
+      marker.restartPulse();
+      return;
+    }
+    const { coordinate, origin } = this.globalToChunk(tile.x, tile.y);
+    const chunk = this.chunks.get(chunkKey(coordinate));
+    if (chunk) marker.show(tile, chunk.grid, origin);
   }
 
   update(camera: Camera, deltaSeconds: number, profile: DeviceProfile) {
@@ -171,19 +205,10 @@ class World {
     for (const chunk of this.chunks.values()) {
       if (chunk.waterMaterial) chunk.waterMaterial.uniforms.time.value = this.waterAnimationTime * WATER_GLINT_SPEED;
     }
-    if (profile.canHover && !profile.isCoarsePointer) {
-      const hovered = this.getPointerTile(camera, profile);
-      if (hovered && (!this.highlightedTile || hovered.x !== this.highlightedTile.x || hovered.y !== this.highlightedTile.y)) {
-        this.showTileIndicator(hovered);
-      } else if (!hovered) {
-        this.highlightMesh.visible = false;
-        this.highlightedTile = undefined;
-      }
-      return;
-    }
-    this.selectedTileSeconds = Math.max(0, this.selectedTileSeconds - deltaSeconds);
-    this.highlightMesh.visible = this.selectedTileSeconds > 0;
-    if (!this.highlightMesh.visible) this.highlightedTile = undefined;
+    this.click.update(deltaSeconds);
+    const hovered = profile.canHover && !profile.isCoarsePointer ? this.getPointerTile(camera, profile) : undefined;
+    if (!hovered) this.hover.hide();
+    else this.placeMarker(this.hover, hovered);
   }
 
   dispose() {
@@ -193,14 +218,8 @@ class World {
     for (const chunk of [...this.chunks.values()]) {
       this.disposeChunk(chunk.data.coordinate);
     }
-    this.scene.remove(this.highlightMesh);
-    this.highlightMesh.geometry.dispose();
-    const material = this.highlightMesh.material;
-    if (Array.isArray(material)) {
-      material.forEach((value) => value.dispose());
-    } else {
-      material.dispose();
-    }
+    this.hover.dispose();
+    this.click.dispose();
   }
 
   private createChunk(data: ChunkLoad): ChunkVisual {
@@ -211,7 +230,9 @@ class World {
     const terrainMesh = new THREE.Mesh(new THREE.BufferGeometry(), createGroundMaterial());
     terrainMesh.receiveShadow = true;
     root.add(terrainMesh);
-    return { data, root, terrainMesh, grid, revision: 0 };
+    const blockedTiles = new Set(data.blockedTiles);
+    for (const wall of data.walls ?? []) blockedTiles.add(wall.y * this.chunkSize.x + wall.x);
+    return { data, root, terrainMesh, blockedTiles, grid, revision: 0 };
   }
 
   private createGrid(data: ChunkLoad): TerrainHeightGrid {
@@ -299,6 +320,7 @@ class World {
       walls.add(mesh);
     }
     chunk.root.add(walls);
+    chunk.walls = walls;
     this.pointerTileValid = false;
   }
 
@@ -306,6 +328,10 @@ class World {
     const key = chunkKey(coordinate);
     const chunk = this.chunks.get(key);
     if (!chunk) return;
+    for (const marker of [this.hover, this.click]) {
+      const tile = marker.tile;
+      if (tile && chunkKey(this.globalToChunk(tile.x, tile.y).coordinate) === key) marker.hide();
+    }
     this.scene.remove(chunk.root);
     disposeObject(chunk.root);
     this.chunks.delete(key);

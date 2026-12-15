@@ -12,7 +12,7 @@ for (const hz of [30, 60, 120, 144, 240]) {
   const deltas = [];
   const document = { hidden: false, addEventListener: (_, fn) => { visibilityChanged = fn; } };
   vm.runInNewContext(loop, {
-    document, game: { update: delta => deltas.push(delta) },
+    document, registration: { phase: 'registered' }, game: { update: delta => deltas.push(delta) },
     requestAnimationFrame: fn => { callback = fn; return 1; },
     cancelAnimationFrame: () => { callback = undefined; },
   });
@@ -43,18 +43,15 @@ try {
   });
   browser = await chromium.launch({ headless: true });
   const page = await browser.newPage({ viewport: { width: 800, height: 600 }, deviceScaleFactor: 2 });
-  await page.route(`${url}/`, route => route.fulfill({ contentType: 'text/html', body: '<div id="scene" style="width:800px;height:600px"></div><div id="hud"></div>' }));
+  const errors = [];
+  page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+  page.on('pageerror', error => errors.push(error.message));
+  await page.route(`${url}/main.js`, route => route.fulfill({ contentType: 'text/javascript', body: '' }));
   await page.goto(url);
   const result = await page.evaluate(async () => {
-    const { default: RefreshRuntime } = await import('/@react-refresh');
-    RefreshRuntime.injectIntoGlobalHook(window);
-    window.$RefreshReg$ = () => {};
-    window.$RefreshSig$ = () => type => type;
-    window.__vite_plugin_react_preamble_installed__ = true;
     const { default: Game } = await import('/game/game.ts');
     const { default: Camera } = await import('/game/camera.ts');
-    const { default: World } = await import('/game/world/world.ts');
-    const game = new Game(document.getElementById('scene'), document.getElementById('hud'));
+    const game = new Game(document.getElementById('sceneLayerRoot'), document.getElementById('hudLayerRoot'));
     const input = { isPointerBlocked: () => false, getPointerPosition: () => ({ x: 400, y: 300 }), getKey: key => key === 'arrowleft' };
     const viewport = { width: 800, height: 600 };
     const positions = [30, 60, 144].map(fps => {
@@ -63,8 +60,21 @@ try {
       for (let i = 0; i < fps; i++) camera.update(target, {}, 1 / fps);
       return camera.getPosition().toArray();
     });
-    const world = new World(game.scene, { x: 2, y: 2 }, input);
-    world.applyChunkUpdate({ load: [{ coordinate: { x: 0, y: 0 }, terrain: Array(4).fill('grass'), heights: Array(4).fill(0), walls: [] }] });
+    game.registerWorld({ chunkSize: { x: 4, y: 4 } });
+    const world = game.world;
+    world.applyChunkUpdate({ load: [{
+      coordinate: { x: 0, y: 0 }, terrain: Array(16).fill('grass'), heights: Array(16).fill(0),
+      blockedTiles: [2], walls: [{ id: 'wall', type: 'stone', x: 3, y: 0 }],
+    }] });
+    // Wait for worker-built terrain to be installed before testing raycasts.
+    for (let attempt = 0; !world.isReady(); attempt++) {
+      if (attempt >= 500 || world.hasBuildError()) throw new Error('terrain failed to load');
+      world.update(game.camera, 0.016, { ...viewport, canHover: false });
+      await new Promise(resolve => setTimeout(resolve, 10));
+    }
+    game.loadingWorld = false;
+    game.setRegistrationBlocked(false);
+    game.input.pointerPosition = { x: 400, y: 300 };
     game.scene.updateMatrixWorld(true);
     const camera = game.camera.getInnerCamera();
     camera.position.set(0.5, 5, 0.5);
@@ -79,21 +89,80 @@ try {
     camera.position.x += 0.1;
     world.getPointerTile(game.camera, viewport);
     const moved = count;
+    const moves = [];
+    game.registerWsClient({ sendMessage: command => moves.push(command) });
+    const hover = (dt = 0.016) => world.update(game.camera, dt, { ...viewport, canHover: true });
+    const aim = (x, y, offset = 0) => {
+      camera.position.set(x + 0.5, 5, y + 0.5 + offset);
+      camera.lookAt(x + 0.5, 0, y + 0.5);
+      hover();
+    };
+    const tap = (pointerType = 'mouse') => {
+      for (const event of ['pointerdown', 'pointerup']) {
+        window.dispatchEvent(new PointerEvent(event, { pointerType, clientX: 400, clientY: 300, button: 0 }));
+      }
+    };
+    const checkBlocked = name => {
+      tap();
+      if (world.hover.mesh.visible || world.click.mesh.visible || moves.length) throw new Error(name + ' allowed movement');
+    };
+    aim(2, 0);
+    checkBlocked('terrain');
+    aim(3, 0);
+    checkBlocked('wall');
+    const update = components => game.handleGameUpdate({
+      entities: Object.entries(components).map(([componentId, data]) => ({ entityId: 'object', componentId, data })),
+    });
+    update({ position: { x: 0, y: 1 }, metadata: { blocksMovement: true }, renderable: { type: 'tree' } });
+    game.entityRenderSystem.update(game.entities, 0);
+    game.scene.updateMatrixWorld(true);
+    aim(0, 0, 5);
+    checkBlocked('tree over clear ground');
+    game.getEntity('object').setAvailableInteractions(['chop']);
+    let menuTarget;
+    game.addEventListener('interactionMenuOpen', event => { menuTarget = event.entityId; });
+    window.dispatchEvent(new MouseEvent('contextmenu', { clientX: 400, clientY: 300, button: 2 }));
+    if (menuTarget !== 'object') throw new Error('tree interactions were blocked');
+    update({ renderable: null, metadata: { blocksMovement: true, width: 2, height: 2 } });
+    aim(1, 2);
+    checkBlocked('footprint');
+    update({ openable: { isOpen: false } });
+    aim(1, 2);
+    checkBlocked('closed door');
+    update({ openable: { isOpen: true } });
+    hover();
+    if (!world.hover.mesh.visible) throw new Error('stationary pointer missed opened door');
+    tap();
+    hover(0.08);
+    game.renderer.render(game.scene, camera);
+    aim(1, 0);
+    if (world.hover.tile?.y !== 0 || world.click.tile?.y !== 2) throw new Error('click followed hover');
+    hover(0.35);
+    if (world.click.mesh.visible || !world.hover.mesh.visible) throw new Error('click did not expire independently');
+    update({ openable: null, metadata: null, position: null });
+    aim(1, 2);
+    tap('touch');
+    world.update(game.camera, 0.03, { ...viewport, canHover: false, isCoarsePointer: true });
+    if (world.hover.mesh.visible || !world.click.mesh.visible) throw new Error('touch feedback missing');
+    const beforeUnload = count;
     world.applyChunkUpdate({ unload: [{ x: 0, y: 0 }] });
     const unloaded = world.getPointerTile(game.camera, viewport);
+    if (world.click.mesh.visible) throw new Error('click remained on unloaded chunk');
     world.dispose();
     const pixelRatio = game.renderer.getPixelRatio();
     game.renderer.dispose();
-    return { positions, tile, stationary, moved, count, unloaded, pixelRatio };
+    return { positions, tile, stationary, moved, count, beforeUnload, moves, unloaded, pixelRatio };
   });
   assert.equal(result.pixelRatio, 1.5);
   for (const position of result.positions) position.forEach((value, axis) => assert.ok(Math.abs(value - result.positions[0][axis]) < 1e-9));
   assert.deepEqual(result.tile, { x: 0, y: 0 });
   assert.equal(result.stationary, 1);
   assert.equal(result.moved, 2);
-  assert.equal(result.count, 3);
+  assert.deepEqual(errors, []);
+  assert.deepEqual(result.moves, Array(2).fill({ type: 'move', data: { x: 1, y: 2 } }));
+  assert.equal(result.count, result.beforeUnload + 1);
   assert.equal(result.unloaded, undefined);
-  console.log('Performance checks passed: frame cap, tab suspension, camera timing, pixel ratio, terrain picking cache.');
+  console.log('Performance checks passed: frame cap, tab suspension, camera timing, pixel ratio, terrain picking cache, movement blockers and click feedback.');
 } finally {
   await browser?.close();
   server.kill();

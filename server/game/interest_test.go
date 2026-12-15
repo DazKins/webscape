@@ -113,6 +113,35 @@ func TestMovementCommandIsLimitedToLoadedAuthoredChunks(t *testing.T) {
 	}
 }
 
+func TestBlockedMovePreservesCurrentDestinationUntilDoorOpens(t *testing.T) {
+	gameWorld, err := world.LoadFromGameFS(interestWorldFS())
+	if err != nil {
+		t.Fatal(err)
+	}
+	game := NewGameWithWorldAndChunkRadius(gameWorld, 0)
+	game.RegisterSender(func(string, message.Message) {})
+	playerID := model.NewEntityId()
+	game.HandleRegister("client", playerID, "player")
+	door := game.componentManager.CreateNewEntity(
+		component.NewCPosition(math.Vec2{X: 0, Y: 1}),
+		component.NewCMetadata(util.JObject{"blocksMovement": util.JBool(true)}),
+		component.NewCOpenable(false),
+	)
+	game.HandleMove("client", 1, 1)
+	original := game.componentManager.GetEntityComponent(component.ComponentIdPathing, playerID)
+	game.HandleMove("client", 0, 1)
+	if original == nil || game.componentManager.GetEntityComponent(component.ComponentIdPathing, playerID) != original {
+		t.Fatal("a move into a closed door replaced the active path")
+	}
+	game.componentManager.SetEntityComponent(door, component.NewCOpenable(true))
+	game.HandleMove("client", 0, 1)
+	path := game.componentManager.GetEntityComponent(component.ComponentIdPathing, playerID).(*component.CPathing)
+	target := path.GetTarget()
+	if got := target.Position.Unwrap(); got != (math.Vec2{X: 0, Y: 1}) {
+		t.Fatalf("move through open door targeted %v", got)
+	}
+}
+
 func interestWorldFS() fstest.MapFS {
 	manifest := `{"formatVersion":2,"id":"interest","world":{"chunkSize":{"x":2,"y":2}},"files":{"chunks":["chunks/0.json","chunks/1.json","chunks/2.json"],"conversations":[],"quests":[]}}`
 	return fstest.MapFS{

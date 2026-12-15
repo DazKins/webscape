@@ -241,15 +241,15 @@ class Game extends EventTarget {
   }
 
   private handleSceneTap() {
-    if (!this.world || this.input.isPointerBlocked()) {
+    if (!this.world || this.loadingWorld || this.input.isPointerBlocked()) {
       return;
     }
 
     const tile = this.world.getPointerTile(this.camera, this.viewport);
-    if (tile) {
-      this.world.showTileIndicator(tile);
-      this.handleMoveClick(tile.x, tile.y);
-    }
+    if (!tile) return;
+    this.closeActiveConversation();
+    this.wsClient.sendMessage(createCommand("move", tile));
+    this.world.showClick(tile);
   }
 
   private handleSceneLongPress(clientX: number, clientY: number) {
@@ -417,6 +417,7 @@ class Game extends EventTarget {
     if (emptyEntities.length > 0) {
       this.entities = this.entities.filter((e) => !e.isEmpty());
     }
+    if (entityComponentsUpdates.length) this.world?.setMovementBlockers(this.entities);
     // UI observers read a complete snapshot, including removed components.
     const inventoryAcknowledged = this.inventoryPrediction.acknowledge(gameUpdate.inventoryMoveSequence);
     if (inventoryChanged || inventoryAcknowledged) this.dispatchEvent(new InventoryUpdateEvent());
@@ -561,7 +562,8 @@ class Game extends EventTarget {
     this.quests = worldUpdate.quests ?? [];
     const chunkSize = worldUpdate.chunkSize ?? { x: 32, y: 32 };
     this.observerFocus = worldUpdate.playerSpawn ?? { x: 0, y: 0 };
-    this.world = new World(this.scene, chunkSize, this.input, worldUpdate.atlas);
+    this.world = new World(this.scene, chunkSize, this.input, worldUpdate.atlas,
+      id => this.entityRenderSystem.getRenderers()[id]?.getObject3D());
     this.ambientOcclusion ??= new AmbientOcclusion();
     this.dayCycle.configure(worldUpdate.dayCycle, this.serverTickMilliseconds);
     this.lighting.setEnvironment(worldUpdate.environment === "dungeon" ? "dungeon" : "outdoor");
@@ -666,17 +668,6 @@ class Game extends EventTarget {
       createCommand("interact", {
         entityId,
         option,
-      })
-    );
-  }
-
-  handleMoveClick(x: number, y: number) {
-    if (this.loadingWorld) return;
-    this.closeActiveConversation();
-    this.wsClient.sendMessage(
-      createCommand("move", {
-        x,
-        y,
       })
     );
   }
