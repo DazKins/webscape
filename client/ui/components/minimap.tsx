@@ -8,7 +8,9 @@ import DayCycleIndicator from "./dayCycleIndicator";
 const SIZE = 192;
 const CENTER = SIZE / 2;
 const MAP_RADIUS = 74;
-const TILE_SCALE = 4;
+const DEFAULT_TILE_SCALE = 4;
+const MIN_TILE_SCALE = 2;
+const MAX_TILE_SCALE = 12;
 const inks: Record<string, string> = {
   grass: "#728450", grassShort: "#849258", grassLong: "#576e44", stone: "#aba28b",
   dirt: "#986f50", road: "#ddc391", water: "#427982",
@@ -23,6 +25,16 @@ export default function Minimap({ game }: { game: Game }) {
     const canvas = canvasRef.current;
     const context = canvas?.getContext("2d");
     if (!canvas || !context) return;
+
+    let tileScale = DEFAULT_TILE_SCALE;
+    const zoom = (event: WheelEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const unit = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 :
+        event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? SIZE : 1;
+      const factor = 2 ** (-event.deltaY * unit / 400);
+      tileScale = Math.max(MIN_TILE_SCALE, Math.min(MAX_TILE_SCALE, tileScale * factor));
+    };
 
     // Chunk payloads are replaced on updates. Unloaded chunks can be collected.
     const terrainImages = new WeakMap<ChunkLoad, HTMLCanvasElement>();
@@ -48,10 +60,11 @@ export default function Minimap({ game }: { game: Game }) {
       context.clip();
       if (world && focus) {
         context.rotate(rotation);
-        context.scale(TILE_SCALE, TILE_SCALE);
+        context.save();
+        context.scale(tileScale, tileScale);
         context.translate(-focus.x, -focus.z);
         context.imageSmoothingEnabled = false;
-        const radius = MAP_RADIUS / TILE_SCALE;
+        const radius = MAP_RADIUS / tileScale;
         for (const { data } of world.chunks.values()) {
           const x = data.coordinate.x * world.chunkSize.x;
           const y = data.coordinate.y * world.chunkSize.y;
@@ -61,11 +74,10 @@ export default function Minimap({ game }: { game: Game }) {
           let terrainImage = terrainImages.get(data);
           if (!terrainImage) {
             terrainImage = document.createElement("canvas");
-            terrainImage.width = world.chunkSize.x * TILE_SCALE;
-            terrainImage.height = world.chunkSize.y * TILE_SCALE;
+            terrainImage.width = world.chunkSize.x;
+            terrainImage.height = world.chunkSize.y;
             const terrainContext = terrainImage.getContext("2d");
             if (!terrainContext) continue;
-            terrainContext.scale(TILE_SCALE, TILE_SCALE);
             data.terrain.forEach((type, index) => {
               terrainContext.fillStyle = inks[type] ?? "#827563";
               terrainContext.fillRect(index % world.chunkSize.x, Math.floor(index / world.chunkSize.x), 1, 1);
@@ -76,17 +88,21 @@ export default function Minimap({ game }: { game: Game }) {
           }
           context.drawImage(terrainImage, x, y, world.chunkSize.x, world.chunkSize.y);
         }
+        context.restore();
+
+        // Keep the waypoint the same size and inside the rim at every zoom.
         const target = game.waypoint;
         if (target && target.mapId === world.atlas[0]?.id) {
-          const dx = target.x + 0.5 - focus.x, dy = target.y + 0.5 - focus.z;
-          const clamp = Math.min(1, (radius - 2) / Math.max(1, Math.hypot(dx, dy)));
-          context.translate(focus.x + dx * clamp, focus.z + dy * clamp);
+          const dx = (target.x + 0.5 - focus.x) * tileScale;
+          const dy = (target.y + 0.5 - focus.z) * tileScale;
+          const clamp = Math.min(1, (MAP_RADIUS - 8) / Math.max(1, Math.hypot(dx, dy)));
+          context.translate(dx * clamp, dy * clamp);
           context.rotate(Math.PI / 4 - rotation);
           context.fillStyle = "#ffbb40";
           context.strokeStyle = "#492517";
-          context.lineWidth = 0.4;
-          context.fillRect(-1, -1, 2, 2);
-          context.strokeRect(-1, -1, 2, 2);
+          context.lineWidth = 1.6;
+          context.fillRect(-4, -4, 8, 8);
+          context.strokeRect(-4, -4, 8, 8);
         }
       }
       context.restore();
@@ -151,9 +167,11 @@ export default function Minimap({ game }: { game: Game }) {
     const updateName = () => setLocation(game.worldName);
     updateName();
     draw();
+    canvas.addEventListener("wheel", zoom, { passive: false });
     game.addEventListener("worldChanged", updateName);
     game.addEventListener("frameRendered", draw);
     return () => {
+      canvas.removeEventListener("wheel", zoom);
       game.removeEventListener("worldChanged", updateName);
       game.removeEventListener("frameRendered", draw);
     };
@@ -161,12 +179,20 @@ export default function Minimap({ game }: { game: Game }) {
 
   return (
     <div data-hud="map" className={styles.minimap}>
-      <canvas
-        ref={canvasRef}
+      <button
+        type="button"
         className={styles.map}
-        role="img"
-        aria-label="Local terrain minimap and compass, rotating with the camera. The white dot is you; the chevron points in the direction your character is facing."
-      />
+        aria-label="Face north"
+        aria-description="Scroll to zoom the minimap. The white dot is you. The chevron shows which way you face."
+        title="Click to face north · Scroll to zoom the minimap"
+        onClick={() => game.camera.faceNorth()}
+        onPointerEnter={() => game.setPointerOverUi(true)}
+        onPointerLeave={() => game.setPointerOverUi(false)}
+        onPointerDown={event => event.stopPropagation()}
+        onContextMenu={event => { event.preventDefault(); event.stopPropagation(); }}
+      >
+        <canvas ref={canvasRef} aria-hidden="true" />
+      </button>
       {location && <div className={styles.location}>{location}</div>}
       <DayCycleIndicator game={game} />
       <WorldMap game={game} />

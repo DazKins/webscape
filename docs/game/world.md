@@ -1,6 +1,12 @@
 # Willowbrook and the outer roads
 
-Press **M** or tap the folded map beside the minimap. The map faces north, even when the camera turns. The white dot follows your character. Drag to pan, zoom in for people and services, or choose a destination by name. Tap a location to set a gold waypoint. The diamond on the rotating minimap points toward it while it is out of range. Tap the waypoint in the map footer to clear it. **M** or **Escape** closes the map. The game keeps running while you read it.
+Click or tap the minimap to turn the camera and compass north. Scroll over the minimap to zoom in or out.
+
+Press **M** or tap the folded map beside the minimap to open the world map. North stays at the top. A blue dot with a pulsing ring marks your position. Drag to pan, zoom in for people and services, or choose a destination by name. **M** or **Escape** closes the map. The game keeps running while you read it.
+
+Tap a location to set a gold waypoint. If the waypoint is out of range, a diamond on the rim of the minimap points toward it. Tap the gold diamond on the world map or the waypoint in the footer to clear it.
+
+![The blue player marker in Willowbrook Village and a gold waypoint to the east](world-map.jpg)
 
 The overworld has 27 regions. Each uses a 32 × 32 tile grid. The coordinates below identify regions, while the map footer shows individual tile coordinates.
 

@@ -91,6 +91,7 @@ function MapView({ game, chart, size }: { game: Game; chart: Chart; size: Point 
   const current = game.world!.atlas[0];
   const exit = chart.landmarks.find(p => p.destination === current.id);
   const focus = current === chart ? player : exit;
+  const focusStyle = current === chart ? styles.player : styles.you;
   const images = useMemo(() => chart.regions.map(region => paintRegion(region, size)), [chart, size]);
   const left = Math.min(...chart.regions.map(r => r.x)) * size.x;
   const top = Math.min(...chart.regions.map(r => r.y)) * size.y;
@@ -100,6 +101,7 @@ function MapView({ game, chart, size }: { game: Game; chart: Chart; size: Point 
   const [center, setCenter] = useState(middle);
   const [zoom, setZoom] = useState(1);
   const drag = useRef<{ start: Point; center: Point } | null>(null);
+  const didPan = useRef(false);
   const fit = Math.min(viewport.x / (right - left + 4), viewport.y / (bottom - top + 4));
   const scale = fit * zoom;
   const position = (x: number, y: number) => ({
@@ -175,30 +177,33 @@ function MapView({ game, chart, size }: { game: Game; chart: Chart; size: Point 
       <button aria-label="Zoom in" onClick={() => zoomBy(1.5)}>+</button>
     </div>
     <div className={styles.view} onWheel={e => zoomBy(e.deltaY > 0 ? 0.8 : 1.25)}>
-      <canvas ref={canvas} aria-label="North-up map. Drag to pan, tap to mark a waypoint."
+      <canvas ref={canvas} aria-label="North-up map. Drag to pan, tap to mark a waypoint, tap the marker to clear it."
         onPointerDown={e => {
           if (!e.isPrimary || e.button !== 0) return;
           e.currentTarget.setPointerCapture(e.pointerId);
+          didPan.current = false;
           drag.current = { start: { x: e.clientX, y: e.clientY }, center };
         }}
         onPointerMove={e => {
           if (!drag.current || !e.isPrimary) return;
           const { start, center } = drag.current;
+          if (!didPan.current && Math.hypot(e.clientX - start.x, e.clientY - start.y) <= 5) return;
+          didPan.current = true;
           setCenter({
             x: Math.max(left, Math.min(right, center.x - (e.clientX - start.x) / scale)),
             y: Math.max(top, Math.min(bottom, center.y - (e.clientY - start.y) / scale)),
           });
         }}
         onPointerCancel={() => { drag.current = null; }}
-        onPointerUp={e => {
-          if (!drag.current || !e.isPrimary) return;
-          const { start } = drag.current;
-          drag.current = null;
-          if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 5) return;
+        onPointerUp={e => { if (e.isPrimary) drag.current = null; }}
+        onClick={e => {
+          // Placing on pointerup would send a touch's following click to the new pin.
+          if (didPan.current) return;
           const p = { x: Math.floor(center.x + (e.nativeEvent.offsetX - viewport.x / 2) / scale),
             y: Math.floor(center.y + (e.nativeEvent.offsetY - viewport.y / 2) / scale) };
           const r = regionAt(chart, size, p);
-          if (r) placePin({ ...p, name: r.name });
+          if (pin?.mapId === chart.id && pin.x === p.x && pin.y === p.y) placePin();
+          else if (r) placePin({ ...p, name: r.name });
         }} />
       {chart.regions.map(r => {
         const town = chart.landmarks.some(l => l.kind === "shop" && regionAt(chart, size, l) === r);
@@ -222,16 +227,17 @@ function MapView({ game, chart, size }: { game: Game; chart: Chart; size: Point 
           style={at} title={label} aria-label={label}
           onClick={() => placePin(p)}><Icon kind={p.kind} /></button>;
       })}
-      {focus && <span className={styles.you} title={current === chart ? "You" : current.name}
+      {focus && <span className={focusStyle} title={current === chart ? "You" : current.name}
         style={position(focus.x + 0.5, focus.y + 0.5)} />}
-      {pin?.mapId === chart.id && <span className={styles.pin} style={position(pin.x + 0.5, pin.y + 0.5)} />}
+      {pin?.mapId === chart.id && <button className={styles.pin} style={position(pin.x + 0.5, pin.y + 0.5)}
+        title="Clear waypoint" aria-label={`Clear waypoint at ${pin.name} (${pin.x}, ${pin.y})`} onClick={() => placePin()} />}
       <span className={styles.north} aria-hidden="true">N</span>
     </div>
     <div className={styles.legend}>
       {(Object.keys(legend) as Landmark["kind"][]).map(kind => <span data-kind={kind} key={kind}><Icon kind={kind} />{legend[kind]}</span>)}
     </div>
     <footer>
-      <span><i className={styles.you} />{current === chart ? region?.name : current.name + " entrance"} {focus && <small>({focus.x}, {focus.y})</small>}</span>
+      <span><i className={focusStyle} />{current === chart ? region?.name : current.name + " entrance"} {focus && <small>({focus.x}, {focus.y})</small>}</span>
       {pin?.mapId === chart.id ? <button onClick={() => placePin()} title="Clear waypoint" aria-label="Clear waypoint">
         ◆ {pin.name} ({pin.x}, {pin.y}) ×
       </button> : <small>Drag to pan · Tap to pin · Zoom for detail</small>}
