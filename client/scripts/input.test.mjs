@@ -24,13 +24,17 @@ function setup() {
 }
 
 const pointer = (pointerType, button = 0, clientX = 100) => ({
-  pointerId: 1, pointerType, button, buttons: 1, clientX, clientY: 100,
+  pointerId: 1, pointerType, button, buttons: [1, 4, 2][button], clientX, clientY: 100,
+  defaultPrevented: false,
+  preventDefault() { this.defaultPrevented = true; },
 });
 
 test("mouse holds never trigger long-press; only primary releases tap", () => {
   for (const button of [0, 1, 2]) {
     const { input, calls, hold } = setup();
-    input.onPointerDown(pointer("mouse", button));
+    const down = pointer("mouse", button);
+    input.onPointerDown(down);
+    assert.equal(down.defaultPrevented, button === 1);
     hold();
     assert.deepEqual(calls, []);
     input.onPointerUp(pointer("mouse", button));
