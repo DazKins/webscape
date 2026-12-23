@@ -173,7 +173,9 @@ export default function OnboardingOverlay({ state, allowGuests, signInEnabled, o
           </form>
         ) : (
           <div className={styles.status} aria-live="polite">
-            <div className={styles.spinner} aria-hidden="true" />
+            <div className={styles.spinner} aria-hidden="true">
+              <Glyph name="star" size={16} />
+            </div>
             <h1 id="onboarding-title">
               {state.phase === "signingOut" ? "Signing out…" : state.phase === "reconnecting"
                 ? "Finding the path back…"

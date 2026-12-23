@@ -44,13 +44,24 @@
 .error { color: var(--danger); }
 .status h1 { font-size: 24px; }
 .spinner {
-  width: 18px;
-  height: 18px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
   margin: 0 auto 16px;
-  border: 2px solid var(--rule);
-  border-top-color: var(--gold);
-  border-right-color: var(--gold);
-  animation: turn 1.5s infinite ease-in-out;
+  color: var(--gold);
+}
+.spinner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(var(--rule) 25%, var(--gold) 90%, var(--ivory));
+  mask: radial-gradient(closest-side, transparent 84%, black 89%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .spinner::before { animation: turn 1.2s linear infinite; }
 }
 @keyframes turn { to { transform: rotate(1turn); } }
 .warning {
