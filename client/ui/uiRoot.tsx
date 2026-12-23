@@ -73,19 +73,20 @@ function useKeyboardInsets() {
   }, []);
 }
 
-function Dock<T extends MobileTab>({ game, tabs, active, onChange, label, className, children }: {
+function Dock<T extends MobileTab>({ game, tabs, active, onChange, label, position, children }: {
   game: Game;
   tabs: T[];
-  active: T;
+  active: T | null;
   onChange: (tab: T) => void;
   label: string;
-  className: string;
+  position: "left" | "right" | "mobile";
   children: React.ReactNode;
 }) {
+  const collapsible = position === "mobile";
   const stop = (event: SyntheticEvent) => event.stopPropagation();
   const leave = () => game.setPointerOverUi(false);
   return (
-    <section className={`${panelStyles.panel} ${className}`}
+    <section className={`${panelStyles.panel} ${styles[position]}`} data-collapsed={active === null || undefined}
       aria-label={label} onClick={stop} onContextMenu={stop}
       onPointerEnter={() => game.setPointerOverUi(true)} onPointerLeave={leave}
       onPointerDown={event => { stop(event); game.setPointerOverUi(true); }}
@@ -93,19 +94,22 @@ function Dock<T extends MobileTab>({ game, tabs, active, onChange, label, classN
       onPointerUp={event => { stop(event); if (event.pointerType !== "mouse") leave(); }}>
       <div className={styles.tabs} style={{
         "--tab-count": tabs.length,
-        "--tab-index": tabs.indexOf(active),
+        "--tab-index": active === null ? undefined : tabs.indexOf(active),
       } as CSSProperties}>
-        <span className={styles.marker} aria-hidden="true" />
+        {active !== null && <span className={styles.marker} aria-hidden="true" />}
         {tabs.map(tab => (
           <button key={tab} type="button" className={styles.tabButton}
-            aria-pressed={tab === active} aria-label={tab === "combat" ? "Activity Log" : labels[tab]}
-            title={labels[tab]} onClick={() => onChange(tab)}>
+            aria-pressed={collapsible ? undefined : tab === active}
+            aria-expanded={collapsible ? tab === active : undefined}
+            aria-label={tab === "combat" ? "Activity Log" : labels[tab]}
+            title={collapsible && tab === active ? `Collapse ${labels[tab]}` : labels[tab]}
+            onClick={() => onChange(tab)}>
             <Glyph name={tab} />
             <span>{labels[tab]}</span>
           </button>
         ))}
       </div>
-      <div key={active} className={styles.panelBody}>{children}</div>
+      {active !== null && <div key={active} className={styles.panelBody}>{children}</div>}
     </section>
   );
 }
@@ -115,13 +119,14 @@ function Hud({ game, profile, name, debugMode }: {
 }) {
   const [left, setLeft] = useState<LeftTab>("chat");
   const [right, setRight] = useState<RightTab>("inventory");
-  const [mobile, setMobile] = useState<MobileTab>("inventory");
+  const [mobile, setMobile] = useState<MobileTab | null>("inventory");
+  const mobilePanelOpen = profile.isMobileLayout && mobile !== null;
   const chats = useChatHistory(game);
   const conversation = useConversation(game);
   const talking = conversation !== null;
 
   useLayoutEffect(() => {
-    if (!profile.isMobileLayout && !talking) return;
+    if (!mobilePanelOpen && !talking) return;
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     // Keep the action visible above bottom panels or to the left of side panels.
     if (profile.isMobileLayout && !profile.isPortrait) {
@@ -131,7 +136,7 @@ function Hud({ game, profile, name, debugMode }: {
       game.camera.setPanelOffset(0, shift, reduceMotion);
     }
     return () => game.camera.setPanelOffset(0, 0, reduceMotion);
-  }, [talking, game, profile.isMobileLayout, profile.isPortrait, profile.width, profile.height]);
+  }, [talking, game, mobilePanelOpen, profile.isMobileLayout, profile.isPortrait, profile.width, profile.height]);
 
   const content = (tab: MobileTab) => {
     switch (tab) {
@@ -149,16 +154,17 @@ function Hud({ game, profile, name, debugMode }: {
       <PlayerVitals game={game} name={name} />
       {debugMode && <DebugPanel game={game} />}
       {profile.isMobileLayout ? (
-        <Dock game={game} tabs={mobileTabs} active={mobile} onChange={setMobile}
-          label="Game panels" className={styles.mobile}>
-          {content(mobile)}
+        <Dock game={game} tabs={mobileTabs} active={mobile}
+          onChange={tab => setMobile(current => current === tab ? null : tab)}
+          label="Game panels" position="mobile">
+          {mobile !== null && content(mobile)}
         </Dock>
       ) : (
         <>
           <Dock game={game} tabs={leftTabs} active={left} onChange={setLeft}
-            label="Message panels" className={styles.left}>{content(left)}</Dock>
+            label="Message panels" position="left">{content(left)}</Dock>
           <Dock game={game} tabs={rightTabs} active={right} onChange={setRight}
-            label="Character panels" className={styles.right}>{content(right)}</Dock>
+            label="Character panels" position="right">{content(right)}</Dock>
         </>
       )}
       <InteractionMenu game={game} />

@@ -57,7 +57,7 @@
   font: 600 17px var(--title-font);
   border-radius: var(--small-radius);
 }
-.tabButton[aria-pressed="true"] { color: var(--gold); }
+.tabButton[aria-pressed="true"], .tabButton[aria-expanded="true"] { color: var(--gold); }
 .marker {
   position: absolute;
   pointer-events: none;
@@ -118,6 +118,21 @@
   min-height: 54px;
   font: 550 clamp(11px, 3vw, 13px)/1.2 var(--body-font);
 }
+.mobile[data-collapsed] { height: auto; }
+.mobile .tabButton[aria-expanded="true"] {
+  position: relative;
+}
+.mobile .tabButton[aria-expanded="true"]::after {
+  content: "";
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  top: 12px;
+  left: calc(50% + 14px);
+  transform: rotate(45deg);
+}
 [data-layout="portrait"] .marker {
   background: linear-gradient(to top, transparent, #f7c5671c);
 }
@@ -131,6 +146,13 @@
   max-height: 400px;
   height: auto;
   margin-block: auto;
+}
+[data-layout="landscape"] .mobile[data-collapsed] { width: var(--rail); }
+[data-layout="landscape"] .mobile .tabButton[aria-expanded="true"]::after {
+  top: calc(50% - 4px);
+  left: auto;
+  right: 2px;
+  transform: rotate(-45deg);
 }
 [data-layout="landscape"] .mobile .tabs {
   flex-direction: column;
