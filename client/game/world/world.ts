@@ -11,6 +11,8 @@ import type { DeviceProfile, ViewportSize } from "../../responsive";
 import { wallMaterial, type WorldWall } from "../renderer/rendererWall";
 import type Entity from "../entity/entity";
 import TileMarker from "./tileMarker";
+import { mayHitBlocker } from "./blockerBounds";
+import TerrainMesh from "./terrainMesh";
 import { isObjectVisible, isPointWithinClipDepth } from "../fogVisibility";
 import {
   getTileHeight,
@@ -156,16 +158,7 @@ class World {
     this.pointerRaycaster.setFromCamera(this.pointerNdc, innerCamera);
     // A tree crown or wall can obscure an otherwise walkable tile behind it.
     // Only exact hits count here. Interaction menus have their own padded picking.
-    const targets: THREE.Object3D[] = [];
-    for (const chunk of this.chunks.values()) {
-      targets.push(chunk.terrainMesh);
-      if (chunk.walls) targets.push(chunk.walls);
-    }
-    for (const id of this.blockerIds) {
-      const object = this.getEntityObject?.(id);
-      if (object) targets.push(object);
-    }
-    const hit = this.pointerRaycaster.intersectObjects(targets, true).find(hit =>
+    const hit = this.intersectPointerTargets().find(hit =>
       isObjectVisible(hit.object) && isPointWithinClipDepth(hit.point, innerCamera));
     this.pointerTile = undefined;
     if (!hit) return undefined;
@@ -177,6 +170,19 @@ class World {
     if (chunk.blockedTiles.has(local.y * this.chunkSize.x + local.x) || this.occupied.has(`${x},${y}`)) return undefined;
     this.pointerTile = { x, y };
     return this.pointerTile;
+  }
+
+  private intersectPointerTargets() {
+    const targets: THREE.Object3D[] = [];
+    for (const chunk of this.chunks.values()) {
+      targets.push(chunk.terrainMesh);
+      if (chunk.walls) targets.push(chunk.walls);
+    }
+    for (const id of this.blockerIds) {
+      const object = this.getEntityObject?.(id);
+      if (object && mayHitBlocker(this.pointerRaycaster.ray, object)) targets.push(object);
+    }
+    return this.pointerRaycaster.intersectObjects(targets, true);
   }
 
   showClick(tile: { x: number; y: number }) {
@@ -227,7 +233,7 @@ class World {
     root.position.set(data.coordinate.x * this.chunkSize.x, 0, data.coordinate.y * this.chunkSize.y);
     this.scene.add(root);
     const grid = this.createGrid(data);
-    const terrainMesh = new THREE.Mesh(new THREE.BufferGeometry(), createGroundMaterial());
+    const terrainMesh = new TerrainMesh(new THREE.BufferGeometry(), createGroundMaterial());
     terrainMesh.receiveShadow = true;
     root.add(terrainMesh);
     const blockedTiles = new Set(data.blockedTiles);
