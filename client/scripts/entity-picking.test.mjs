@@ -91,3 +91,64 @@ test("menu visibility retains partially visible models and rejects fully fogged 
   applyFogClipping(view, null);
   assert.equal(view.far, 100);
 });
+
+test("both padding rings retain their priority, depth and tie ordering", () => {
+  const inner = entity("inner", 6, 0, 2);
+  const outer = entity("outer", 12, 3, 2);
+  assert.equal(pick(100, 100, [outer, inner]), "inner");
+  assert.equal(pick(100, 100, [inner, entity("nearer", -6, 2, 2)]), "nearer");
+  assert.equal(pick(100, 100, [entity("later sample", -6, 0, 2), inner]), "inner");
+  assert.equal(pick(100, 100, [entity("first"), entity("second")]), "first");
+});
+
+test("a material-hidden drop target stays selectable under a moving parent", () => {
+  const item = entity("drop", 60, 0, 2);
+  const target = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.MeshBasicMaterial({ visible: false }));
+  target.position.x = -60;
+  item.add(target);
+  item.updateMatrixWorld();
+  assert.equal(pick(100, 100, [item]), "drop");
+  item.rotation.z = Math.PI / 2;
+  item.updateMatrixWorld();
+  assert.equal(pick(100, 100, [item]), null);
+  assert.equal(pick(160, 160, [item]), "drop");
+  target.visible = false;
+  assert.equal(pick(160, 160, [item]), null);
+});
+
+test("padding reaches outside the viewport with a shifted perspective camera", () => {
+  const view = new THREE.PerspectiveCamera(90, 1, 0.1, 100);
+  view.setViewOffset(200, 200, 40, 20, 200, 200);
+  view.updateMatrixWorld();
+  const target = entity("edge", 0, -10, 0.1);
+  target.position.set(-1.12, 0.5, 0).unproject(view);
+  target.position.multiplyScalar(-10 / target.position.z);
+  target.updateMatrixWorld();
+  assert.equal(pickEntityAtScreenPoint(0, 50, view, viewport, [target]), "edge");
+  assert.equal(pickEntityAtScreenPoint(1, 50, view, viewport, [target]), null);
+});
+
+test("custom raycasts can hit beyond their geometry and suppress child traversal", () => {
+  const target = entity("custom", 80, 0, 1);
+  target.add(entity("child", -80, 2));
+  target.updateMatrixWorld();
+  target.raycast = (raycaster, hits) => {
+    hits.push({ object: target, distance: 10, point: raycaster.ray.at(10, new THREE.Vector3()) });
+    return false;
+  };
+  assert.equal(pick(100, 100, [target]), "custom");
+});
+
+test("a scaled, rotated mesh can project beyond its world sphere into the fog cutoff", () => {
+  const view = new THREE.PerspectiveCamera(90, 1, 0.1, 10);
+  const group = new THREE.Group();
+  group.userData.entityId = "edge";
+  group.scale.z = 10;
+  group.position.z = -18;
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 16));
+  mesh.rotation.y = Math.PI / 4;
+  group.add(mesh);
+  group.updateMatrixWorld();
+  // The world sphere starts at depth 10.89, but the front face is at depth 8.
+  assert.equal(pickEntityAtScreenPoint(100, 100, view, viewport, [group]), "edge");
+});

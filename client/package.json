@@ -7,6 +7,8 @@
     "build:watch": "vite build --watch",
     "inventory:check": "node --test scripts/inventory-prediction.test.mjs",
     "clock:check": "node --test scripts/day-cycle.test.mjs",
+    "picking:check": "node --test scripts/entity-picking.test.mjs",
+    "picking:bench": "node scripts/entity-picking-bench.mjs",
     "ui:art": "node scripts/ui-art.mjs",
     "model:screenshot": "node scripts/model-screenshot.mjs",
     "model:check": "node scripts/model-check.mjs",
