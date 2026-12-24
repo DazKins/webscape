@@ -158,6 +158,27 @@ try {
   assert.deepEqual(result.tile, { x: 0, y: 0 });
   assert.equal(result.stationary, 1);
   assert.equal(result.moved, 2);
+  await page.goto(url + '/?render=smoke');
+  const smoke = await page.evaluate(async () => {
+    const { default: Game } = await import('/game/game.ts');
+    const root = document.getElementById('sceneLayerRoot');
+    const game = new Game(root, document.getElementById('hudLayerRoot'));
+    game.registerWorld({ chunkSize: { x: 4, y: 4 } });
+    const canvas = game.renderer.domElement;
+    const initial = [canvas.width, canvas.height, canvas.clientWidth, canvas.clientHeight];
+    root.style.width = '600px';
+    game.onViewportResize();
+    const resized = [canvas.width, canvas.height, canvas.clientWidth, canvas.clientHeight];
+    const shadows = game.renderer.shadowMap.enabled;
+    const occlusion = !!game.ambientOcclusion;
+    game.world.dispose();
+    game.renderer.dispose();
+    return { initial, resized, shadows, occlusion };
+  });
+  assert.deepEqual(smoke, {
+    initial: [400, 300, 800, 600], resized: [300, 300, 600, 600],
+    shadows: false, occlusion: false,
+  });
   assert.deepEqual(errors, []);
   assert.deepEqual(result.moves, Array(2).fill({ type: 'move', data: { x: 1, y: 2 } }));
   assert.equal(result.count, result.beforeUnload + 1);

@@ -73,6 +73,8 @@ TypeScript is strict in both frontends (`noUnusedLocals`, `noUnusedParameters`, 
 
 There is no dedicated frontend test runner configured. For frontend changes, run the relevant build at minimum: `cd client && pnpm run build`, `cd editor && pnpm run build`, or both.
 
+On shared hosts, run costly builds and WebGL checks one at a time. For interaction checks with software WebGL, append `?render=smoke` to the Vite development URL. It caps the 3D pixel ratio at 0.5 and skips shadows and ambient occlusion. Use normal rendering for screenshots, performance measurements and visual review. Production builds ignore this option.
+
 For Go changes, add focused `_test.go` files near the package under test and run `go test ./...`. Existing coverage focuses on content loading, world validation, conversations, quests, loot, and combat event emission. Prioritize new tests for game systems, component serialization, authored content parsing, command handling, event subscriber routing, client interest filtering, state-before-event ordering, WebSocket message payloads, and schema/runtime compatibility.
 
 For content or schema changes, validate by running `go test ./...` and then `go run .` after rebuilding `client/dist`. If the editor format helpers changed, also run `cd editor && pnpm run build`.
