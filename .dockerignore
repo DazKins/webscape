@@ -7,3 +7,6 @@
 __debug_bin*
 editor
 map-editor
+**/.model-previews
+client/scripts/*.mjs
+server/**/*_test.go
