@@ -39,6 +39,8 @@ go test ./...
 
 For frontend changes, run `pnpm run build` in `client/`, `editor/`, or both as applicable. These commands type-check and build the frontends. Generated `dist/` files must not be edited by hand.
 
+During iteration, run `pnpm run check` in the frontend you changed to type-check without bundling. Both `check` and `build` reuse TypeScript's previous analysis in `node_modules/.cache/tsconfig.tsbuildinfo`. Delete that file for a cold check. Run the full build before submitting changes.
+
 See [persistence](persistence.md) for PostgreSQL integration tests and [authentication](authentication.md#validation) for authentication checks.
 
 ## Client build identifier
