@@ -76,7 +76,8 @@ type clientStreamState struct {
 	// Session-scoped acknowledgement travels with the authoritative tick snapshot.
 	inventoryMoveSequence uint64
 	loadedChunks          map[world.ChunkCoord]bool
-	baseline              map[component.ComponentId]map[model.EntityId]util.Json
+	baseline              componentSnapshot
+	lastView              *viewKey
 }
 
 type pendingClientEvent struct {
@@ -282,9 +283,7 @@ func (g *Game) update() tickTimings {
 	timings.systems = time.Since(systemsStarted)
 	syncStarted := time.Now()
 	for _, instance := range g.allInstances() {
-		for clientID := range instance.clients {
-			instance.syncClient(clientID)
-		}
+		instance.syncClients()
 	}
 	timings.sync = time.Since(syncStarted)
 	eventsStarted := time.Now()
@@ -782,7 +781,8 @@ func (g *Game) handleRegister(clientID string, id model.EntityId, name string, p
 	}
 	// Re-send the visible snapshot after admission so private player components
 	// and gameplay interactions replace the observer-only view.
-	state.baseline = make(map[component.ComponentId]map[model.EntityId]util.Json)
+	state.baseline = make(componentSnapshot)
+	state.lastView = nil
 
 	g.sendMessage(clientID, message.NewRegisteredMessage(id.String(), normalizedName))
 	if !hadViewerStream {
@@ -795,7 +795,7 @@ func newClientStreamState() *clientStreamState {
 	return &clientStreamState{
 		streamID:     "",
 		loadedChunks: make(map[world.ChunkCoord]bool),
-		baseline:     make(map[component.ComponentId]map[model.EntityId]util.Json),
+		baseline:     make(componentSnapshot),
 	}
 }
 
@@ -825,7 +825,7 @@ func (g *Game) IsRegistered(clientID string) bool {
 	return ok
 }
 
-func (g *Game) syncClient(clientID string) {
+func (g *Game) syncClientInPass(clientID string, pass *syncPass) {
 	state := g.clients[clientID]
 	if state == nil {
 		return
@@ -874,64 +874,13 @@ func (g *Game) syncClient(clientID string) {
 	}
 	state.loadedChunks = nextChunks
 
-	visible := g.spatialIndex.EntitiesInChunks(nextChunks)
+	updated, removed := g.componentDelta(pass, state, viewKey{center: center, registered: registered}, playerID)
+	var interactions map[model.EntityId][]component.InteractionOption
 	if registered {
-		visible[playerID] = true
-	}
-	updated := make(map[component.ComponentId]map[model.EntityId]util.Json)
-	removed := make(map[component.ComponentId][]model.EntityId)
-	for componentID, entities := range g.componentManager.GetAllComponents() {
-		if !registered && !isPublicObserverComponent(componentID) {
-			continue
-		}
-		if state.baseline[componentID] == nil {
-			state.baseline[componentID] = make(map[model.EntityId]util.Json)
-		}
-		for entityID, value := range entities {
-			if !visible[entityID] || !g.componentVisibleToPlayer(componentID, entityID, playerID) {
-				continue
-			}
-			serializable, ok := value.(component.SerializeableComponent)
-			if !ok {
-				continue
-			}
-			serialized := serializable.Serialize()
-			if util.JsonEqual(state.baseline[componentID][entityID], serialized) {
-				continue
-			}
-			if updated[componentID] == nil {
-				updated[componentID] = make(map[model.EntityId]util.Json)
-			}
-			updated[componentID][entityID] = serialized
-			state.baseline[componentID][entityID] = serialized
-		}
-	}
-	for componentID, entities := range state.baseline {
-		for entityID := range entities {
-			if visible[entityID] && g.componentVisibleToPlayer(componentID, entityID, playerID) && g.componentManager.GetEntityComponent(componentID, entityID) != nil {
-				continue
-			}
-			removed[componentID] = append(removed[componentID], entityID)
-			delete(entities, entityID)
-		}
-	}
-	interactions := map[model.EntityId][]component.InteractionOption{}
-	if registered && (len(updated) > 0 || len(removed) > 0) {
-		interactions = g.availableInteractionsForGameUpdate(updated, removed)
+		interactions = pass.interactions
 	}
 	// Every tick is a clock heartbeat, even when the entity delta is empty.
 	g.sendMessage(clientID, message.NewGameUpdateMessage(g.currentTick, updated, removed, interactions, state.inventoryMoveSequence))
-}
-
-func (g *Game) componentVisibleToPlayer(id component.ComponentId, entity, player model.EntityId) bool {
-	switch id {
-	case component.ComponentIdTrading, component.ComponentIdBanking:
-		return entity == player
-	case component.ComponentIdBank:
-		return entity == player && g.componentManager.GetEntityComponent(component.ComponentIdBanking, player) != nil
-	default:
-		return true
-	}
 }
 
 func isPublicObserverComponent(componentID component.ComponentId) bool {
@@ -1563,27 +1512,4 @@ func (g *Game) getInteractionOptionsForEntity(entityId model.EntityId) []compone
 	}
 
 	return options
-}
-
-func (g *Game) availableInteractionsForGameUpdate(
-	updatedComponents map[component.ComponentId]map[model.EntityId]util.Json,
-	removedComponents map[component.ComponentId][]model.EntityId,
-) map[model.EntityId][]component.InteractionOption {
-	entityIds := make(map[model.EntityId]bool)
-	for _, entities := range updatedComponents {
-		for entityId := range entities {
-			entityIds[entityId] = true
-		}
-	}
-	for _, entities := range removedComponents {
-		for _, entityId := range entities {
-			entityIds[entityId] = true
-		}
-	}
-
-	result := make(map[model.EntityId][]component.InteractionOption, len(entityIds))
-	for entityId := range entityIds {
-		result[entityId] = g.getInteractionOptionsForEntity(entityId)
-	}
-	return result
 }
