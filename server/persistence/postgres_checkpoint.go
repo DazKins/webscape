@@ -95,6 +95,9 @@ func sameComponent(a, b snapshot.Component) bool {
 	if a.Version != b.Version {
 		return false
 	}
+	if bytes.Equal(a.Data, b.Data) {
+		return true
+	}
 	canonical := func(data []byte) []byte {
 		var value any
 		decoder := json.NewDecoder(bytes.NewReader(data))
