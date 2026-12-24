@@ -79,23 +79,32 @@ The simulation clock resets to zero and day/night starts at daybreak. Map additi
 appear immediately after restart without reconciling saved world entities.
 
 Restored players stay outside the active ECS until they reconnect using their
-verified account. Offline players are also captured in saves. Absence from a
-checkpoint does not delete an existing player row. Starter inventory is not granted
-again. If a saved position is missing or blocked in the current map, the player is
-moved to spawn. Movement, combat, banking, trading, and other transient activities
-reset. Clearing browser storage does not remove account progress. Legacy anonymous
-characters still require explicit account association; see [Authentication](authentication.md).
+verified account. Absence from a checkpoint does not delete an existing player
+row. Starter inventory is not granted again. If a saved position is missing or
+blocked in the current map, the player is moved to spawn. Movement, combat,
+banking, trading, and other transient activities reset. Clearing browser storage
+does not remove account progress. Legacy anonymous characters still require
+explicit account association. See [Authentication](authentication.md).
 
 The game captures player components under its mutex. Component codecs own versioned
 payloads and validation; all players are validated before any are installed, including
 cross-player item ownership checks. Only components attached to players need save
 support. Game systems and commands have no database dependency.
 
+A full `Game.Snapshot` always includes offline accounts. The first PostgreSQL
+checkpoint also captures every account so migrations and spawn corrections persist.
+Later checkpoints capture online accounts and offline records replaced since the
+previous capture, including disconnects and instance expiry. Offline components
+remain immutable until admission. Route offline replacements through `retainPlayer`.
+Only a successful commit advances the store's cursor. A stale or missing cursor
+forces a full capture, including after a failed write or restore.
+
 The adapter compares player records against its last successful baseline and writes
 only changed rows. Each checkpoint is a transaction, preserving atomic changes across
 players too. Loads use a consistent transaction. Saves follow ticks, registered-player
 disconnects, and graceful shutdown. Captures and writes are serialized; database I/O
 runs outside the game mutex. Failures stop the server instead of resetting progress.
+Even an idle checkpoint updates the timestamp on the locked connection.
 Abrupt termination restores the latest committed checkpoint.
 
 Only the current player-save format (version 2) is supported. Legacy world snapshots
@@ -122,5 +131,12 @@ Integration tests create unique world keys and remove their rows afterward. Use 
 isolated test database: rollback tests also install and remove a temporary test constraint.
 Without that variable, database integration tests are skipped; snapshot/restore,
 configuration and coordinator tests still run under `go test ./...`.
+
+To measure warm checkpoints with 1,000 accounts or a 10,000-item bank, set
+`WEBSCAPE_TEST_DATABASE_URL` to the isolated database above and run
+
+```sh
+GOMAXPROCS=1 go test ./server/persistence -run '^$' -bench '^BenchmarkPostgresCheckpoint$' -benchtime=10x -benchmem
+```
 
 For provider-free testing, see [no-auth testing mode](authentication.md#no-auth-testing-mode) (`auth.mode: "none"` with `server.devMode: true`).
