@@ -77,6 +77,11 @@ export type CombatResolvedPayload = {
 
 const SERVER_TICK_MILLISECONDS = 500;
 
+// Opt in only for interaction tests on software WebGL. Keep the DOM,
+// camera and picking in CSS pixels even with a smaller drawing buffer.
+const smokeRender = import.meta.env.DEV && new URLSearchParams(location.search).get("render") === "smoke";
+const pixelRatio = () => Math.min(window.devicePixelRatio || 1, smokeRender ? 0.5 : 1.5);
+
 class Game extends EventTarget {
   worldName = "";
   private readonly mapLoading = new MapLoading();
@@ -141,9 +146,9 @@ class Game extends EventTarget {
     this.observerFocus = { x: 0, y: 0 };
 
     this.renderer = new THREE.WebGLRenderer({ powerPreference: "low-power" });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    this.renderer.setPixelRatio(pixelRatio());
     this.renderer.setSize(this.viewport.width, this.viewport.height);
-    this.lighting.configureRenderer(this.renderer);
+    if (!smokeRender) this.lighting.configureRenderer(this.renderer);
     this.renderer.setClearColor(0x87ceeb);
     sceneLayerRoot.appendChild(this.renderer.domElement);
 
@@ -498,7 +503,7 @@ class Game extends EventTarget {
 
     this.viewport = nextViewport;
     this.deviceProfile = getDeviceProfile(nextViewport);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    this.renderer.setPixelRatio(pixelRatio());
     this.camera.onResize(nextViewport);
     this.renderer.setSize(nextViewport.width, nextViewport.height);
     this.cssRenderer2d.setSize(nextViewport.width, nextViewport.height);
@@ -564,7 +569,7 @@ class Game extends EventTarget {
     this.observerFocus = worldUpdate.playerSpawn ?? { x: 0, y: 0 };
     this.world = new World(this.scene, chunkSize, this.input, worldUpdate.atlas,
       id => this.entityRenderSystem.getRenderers()[id]?.getObject3D());
-    this.ambientOcclusion ??= new AmbientOcclusion();
+    if (!smokeRender) this.ambientOcclusion ??= new AmbientOcclusion();
     this.dayCycle.configure(worldUpdate.dayCycle, this.serverTickMilliseconds);
     this.lighting.setEnvironment(worldUpdate.environment === "dungeon" ? "dungeon" : "outdoor");
   }
