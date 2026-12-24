@@ -45,6 +45,7 @@ type World struct {
 	chunkSize     ChunkCoord
 	chunks        map[ChunkCoord]*Chunk
 	entities      []WorldEntity
+	blockedTiles  map[math.Vec2]bool // Authored entity footprints, independent of live instances.
 	playerSpawn   math.Vec2
 	conversations *ConversationRegistry
 	quests        *QuestRegistry
@@ -152,6 +153,7 @@ func loadMap(gameFS fs.FS, format gameFormat, paths []string, conversations *Con
 		manaSettings:  format.Mana,
 		chunkSize:     format.World.ChunkSize,
 		chunks:        make(map[ChunkCoord]*Chunk),
+		blockedTiles:  make(map[math.Vec2]bool),
 		conversations: conversations,
 		quests:        quests,
 	}
@@ -203,6 +205,7 @@ func loadMap(gameFS fs.FS, format gameFormat, paths []string, conversations *Con
 				w.playerSpawn = global
 			}
 			w.entities = append(w.entities, authoredEntity)
+			w.indexAuthoredBlocker(authoredEntity, global)
 		}
 	}
 	if spawnCount != 1 {

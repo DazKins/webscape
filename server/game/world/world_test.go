@@ -10,7 +10,7 @@ import (
 func TestLoadChunksConvertsNegativeLocalPositionsToGlobal(t *testing.T) {
 	gameFS := chunkFS([]string{"chunks/a.json", "chunks/b.json"}, map[string]string{
 		"chunks/a.json": testChunk("a", 0, 0, `[{"id":"player_spawn","components":{"position":{"x":1,"y":1},"playerSpawn":{}}}]`),
-		"chunks/b.json": testChunk("b", -2, 1, `[{"id":"tree","components":{"position":{"x":3,"y":2},"metadata":{"width":1,"height":1}}}]`),
+		"chunks/b.json": testChunk("b", -2, 1, `[{"id":"tree","components":{"position":{"x":3,"y":2},"metadata":{"width":1,"height":1,"blocksMovement":true}}}]`),
 	})
 	loaded, err := LoadFromGameFS(gameFS)
 	if err != nil {
@@ -20,6 +20,9 @@ func TestLoadChunksConvertsNegativeLocalPositionsToGlobal(t *testing.T) {
 	position, ok := entityPosition(entities[1])
 	if !ok || position.X != -5 || position.Y != 6 {
 		t.Fatalf("global position = %#v, want (-5,6)", position)
+	}
+	if !loaded.IsAuthoredBlocked(position) {
+		t.Fatal("tree does not block its global tile")
 	}
 	coord, local := loaded.GlobalToChunk(-1, -1)
 	if coord != (ChunkCoord{X: -1, Y: -1}) || local.X != 3 || local.Y != 3 {
