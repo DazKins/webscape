@@ -83,4 +83,6 @@ Recent commits use short, imperative, lowercase subjects such as `add baseline b
 
 ## Agent-Specific Instructions
 
+When linked worktrees share a busy Linux host, use the [shared check queue](docs/technical/development.md#running-checks-on-a-busy-linux-host) for short CPU- or memory-heavy checks. Keep servers outside the queue and inspect saved failures before repeating expensive work.
+
 Respect the server ECS design in `server/AGENTS.md`. Avoid broad refactors unless they are necessary for the requested change. When touching JSON formats, update all four surfaces together when applicable: `schema/`, `editor/src/*Format.ts`, `server/game/world`, and `game-project/` examples/content. This development environment may require proxy environment variables for network access; when changing proxy settings, scope the change to the smallest command possible.
