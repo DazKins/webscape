@@ -160,6 +160,7 @@ async function logout() {
 
 const wsClient = new WebSocketClient({
   beforeConnect: checkSession,
+  registerOnOpen: () => !!registration.name,
   onUnavailable: () => setRegistration({ phase: "connectionError", error: "Could not connect. Please try again." }),
   onConnect: () => {
     if (registration.name) {
@@ -200,6 +201,11 @@ const wsClient = new WebSocketClient({
         break;
       case "gameUpdate":
         game.handleGameUpdate(data);
+        // Direct registration can precede world and chunkUpdate. Keep the
+        // scene and HUD blocked until we have applied the player's snapshot.
+        if (registration.phase === "registering" && game.myPlayerId) {
+          setRegistration({ phase: "registered", error: "", idleWarningUntil: undefined });
+        }
         break;
       case "world":
         game.registerWorld(data);
@@ -212,7 +218,7 @@ const wsClient = new WebSocketClient({
         lastActivitySent = 0;
         game.registerMyPlayerId(data.entityId);
         if (!guest && !username) window.localStorage.setItem(`playerName:${accountId}`, data.name);
-        setRegistration({ phase: "registered", name: data.name, error: "", idleWarningUntil: undefined });
+        registration.name = data.name;
         break;
       case "inactivity":
         idleTimeoutMs = data.timeoutMs;

@@ -136,9 +136,11 @@ func TestAuthenticatedWebSocketOwnershipAndRevocation(t *testing.T) {
 		}
 	}
 	// Old cookies cannot reconnect or receive a new world snapshot.
-	if old, _, err := websocket.DefaultDialer.Dial(socketURL, req.Header); err == nil {
-		old.Close()
-		t.Fatal("logged-out cookie reconnected")
+	for _, url := range []string{socketURL, socketURL + "?register=immediate"} {
+		if old, _, err := websocket.DefaultDialer.Dial(url, req.Header); err == nil {
+			old.Close()
+			t.Fatal("logged-out cookie reconnected")
+		}
 	}
 	// A short-lived provider token also closes an otherwise idle socket.
 	provider.MutateClaims = func(claims map[string]any) { claims["exp"] = time.Now().Add(2 * time.Second).Unix() }
