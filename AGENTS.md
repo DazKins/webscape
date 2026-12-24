@@ -18,6 +18,7 @@ Generated output in `client/dist` and `editor/dist` must not be edited by hand.
 - `cd editor && pnpm install --frozen-lockfile`: install editor dependencies from `editor/pnpm-lock.yaml`.
 - `cd client && pnpm run dev`: run the playable client Vite dev server. The Go server still serves `/ws` on `8080`; check wiring before relying on Vite alone.
 - `cd editor && pnpm run dev`: run the editor Vite dev server.
+- Run `pnpm run check` in either frontend for incremental type checks between edits. Keep the full build for final validation.
 - `cd client && pnpm run build`: type-check the playable client and build `client/dist`.
 - `cd editor && pnpm run build`: type-check the editor and build `editor/dist`.
 - `go run .`: load `config.json` and start the Go server; build `client/dist` first.
