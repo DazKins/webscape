@@ -80,3 +80,43 @@ func TestBankHasNoBackpackSlotLimit(t *testing.T) {
 		t.Fatal("items lost")
 	}
 }
+
+func TestBankSerializationTracksLiveItemPointers(t *testing.T) {
+	bank, inventory := NewCBank(), NewCInventory()
+	gold, sword := model.CreateGold(20), model.NewItem("ironSword")
+	for _, item := range []*model.Item{gold, sword} {
+		if !inventory.AddItem(item) || !bank.Transfer(inventory, true, item.Id, item.Quantity) {
+			t.Fatal("deposit failed")
+		}
+	}
+	stack := bank.GetItem(gold.Id)
+	weapon := bank.GetAllItems()[1]
+	previous := bank.Serialize()
+	other := &CBank{storage: *bank.storage.Clone()}
+	if !util.JsonEqual(previous, other.Serialize()) {
+		t.Fatal("independent snapshots of the same contents should compare equal")
+	}
+	check := func(change func()) {
+		t.Helper()
+		before := util.JObject{"items": util.JArrayFrom(bank.GetAllItems(), SerializeItem)}
+		change()
+		current := bank.Serialize()
+		want := util.JObject{"items": util.JArrayFrom(bank.GetAllItems(), SerializeItem)}
+		if !util.JsonEqual(previous, before) || !util.JsonEqual(want, current) || util.JsonEqual(previous, current) {
+			t.Fatal("live mutation lost or previous bank snapshot changed")
+		}
+		if snapshot, ok := current.(*util.JObject); !ok || snapshot != bank.Serialize() {
+			t.Fatal("unchanged bank snapshot was rebuilt")
+		}
+		previous = current
+	}
+	check(func() { stack.Quantity++ })
+	check(func() { weapon.Properties = &model.ItemProperties{CustomName: "Sword"} })
+	check(func() { weapon.Properties.CustomName = "Heirloom" })
+	check(func() { weapon.Properties.CombatStats = &model.ItemCombatStats{MaxDamage: 12} })
+	check(func() { weapon.Properties.CombatStats.MaxDamage++ })
+	check(func() { weapon.Properties.CombatStats = nil })
+	check(func() { weapon.Properties = nil })
+	check(func() { weapon.DefinitionID = "woodenBow" })
+	check(func() { weapon.Id = model.NewItemId() })
+}

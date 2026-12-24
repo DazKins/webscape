@@ -2,6 +2,7 @@ package component
 
 import (
 	"fmt"
+	"weak"
 	"webscape/server/game/model"
 	"webscape/server/util"
 )
@@ -11,13 +12,68 @@ const ComponentIdBanker = ComponentId("banker")
 const ComponentIdBanking = ComponentId("banking")
 
 // CBank belongs to the character; bankers only grant access to it.
-type CBank struct{ storage CInventory }
+type CBank struct {
+	storage CInventory
+	// Only a live replication baseline or outgoing message should keep the
+	// expanded item JSON alive, especially for players retained offline.
+	snapshot weak.Pointer[bankSnapshot]
+}
+
+type bankSnapshot struct {
+	wire  util.JObject
+	items []model.Item
+}
 
 func NewCBank() *CBank            { return &CBank{storage: *NewCInventory()} }
 func (*CBank) GetId() ComponentId { return ComponentIdBank }
+
+// Serialize returns a read-only snapshot. GetItem and GetAllItems expose live
+// pointers, so even an unchanged storage slice needs a value check.
 func (c *CBank) Serialize() util.Json {
-	return util.JObject{"items": util.JArrayFrom(c.storage.items, SerializeItem)}
+	items := c.storage.items
+	previous := c.snapshot.Value()
+	prefix := 0
+	if previous != nil {
+		for prefix < min(len(items), len(previous.items)) && sameBankItem(items[prefix], &previous.items[prefix]) {
+			prefix++
+		}
+		if prefix == len(items) && prefix == len(previous.items) {
+			return &previous.wire
+		}
+	}
+
+	// Deposits append, and withdrawals often leave a long prefix intact.
+	// Share immutable values without modifying an earlier message or baseline.
+	next := &bankSnapshot{items: make([]model.Item, len(items))}
+	wire := make(util.JArray, len(items))
+	if prefix > 0 {
+		copy(next.items, previous.items[:prefix])
+		copy(wire, previous.wire["items"].(util.JArray)[:prefix])
+	}
+	for i := prefix; i < len(items); i++ {
+		next.items[i] = *items[i].Clone()
+		wire[i] = SerializeItem(items[i])
+	}
+	next.wire = util.JObject{"items": wire}
+	c.snapshot = weak.Make(next)
+	return &next.wire
 }
+
+func sameBankItem(a, b *model.Item) bool {
+	if a.Id != b.Id || a.DefinitionID != b.DefinitionID || a.Quantity != b.Quantity {
+		return false
+	}
+	x, y := a.Properties, b.Properties
+	if x == nil || y == nil {
+		return x == y
+	}
+	if x.CustomName != y.CustomName {
+		return false
+	}
+	left, right := x.CombatStats, y.CombatStats
+	return left == right || (left != nil && right != nil && *left == *right)
+}
+
 func (c *CBank) GetItem(id model.ItemId) *model.Item { return c.storage.GetItem(id) }
 func (c *CBank) GetAllItems() []*model.Item          { return c.storage.GetAllItems() }
 
