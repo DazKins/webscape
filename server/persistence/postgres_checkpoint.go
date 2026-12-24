@@ -90,11 +90,14 @@ func samePlayer(a, b map[string]snapshot.Component) bool {
 	return true
 }
 
-// jsonb reorders keys; compare canonical JSON without rounding numbers.
 func sameComponent(a, b snapshot.Component) bool {
 	if a.Version != b.Version {
 		return false
 	}
+	if bytes.Equal(a.Data, b.Data) {
+		return true
+	}
+	// jsonb can reorder keys. Compare canonical JSON without rounding numbers.
 	canonical := func(data []byte) []byte {
 		var value any
 		decoder := json.NewDecoder(bytes.NewReader(data))
