@@ -90,24 +90,23 @@ func validateMapLinks(maps map[string]*World) error {
 	return nil
 }
 
+func (w *World) indexAuthoredBlocker(e WorldEntity, at math.Vec2) {
+	metadata, _ := e.Components["metadata"].(map[string]any)
+	if metadata["blocksMovement"] != true {
+		return
+	}
+	if openable, ok := e.Components["openable"].(map[string]any); ok && openable["isOpen"] == true {
+		return
+	}
+	width, height := entitySize(e)
+	for y := at.Y; y < at.Y+height; y++ {
+		for x := at.X; x < at.X+width; x++ {
+			w.blockedTiles[math.Vec2{X: x, Y: y}] = true
+		}
+	}
+}
+
 // IsAuthoredBlocked is used when restoring locations against freshly authored maps.
 func (w *World) IsAuthoredBlocked(pos math.Vec2) bool {
-	if w.GetStaticWall(pos.X, pos.Y) {
-		return true
-	}
-	for _, e := range w.entities {
-		metadata, _ := e.Components["metadata"].(map[string]any)
-		if metadata["blocksMovement"] != true {
-			continue
-		}
-		if openable, ok := e.Components["openable"].(map[string]any); ok && openable["isOpen"] == true {
-			continue
-		}
-		at, _ := entityPosition(e)
-		width, height := entitySize(e)
-		if pos.X >= at.X && pos.X < at.X+width && pos.Y >= at.Y && pos.Y < at.Y+height {
-			return true
-		}
-	}
-	return false
+	return w.GetStaticWall(pos.X, pos.Y) || w.blockedTiles[pos]
 }

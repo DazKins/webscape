@@ -2,7 +2,6 @@ package game
 
 import (
 	"fmt"
-	"webscape/server/game/collision"
 	"webscape/server/game/component"
 	"webscape/server/game/model"
 	"webscape/server/game/world"
@@ -49,15 +48,12 @@ func (g *Game) decodeSnapshotPlayers(s gameSnapshot) (map[model.EntityId][]compo
 				}
 			}
 		}
-		checker := collision.Checker{World: w}
-		if w == g.world {
-			checker.ComponentManager = g.componentManager
-		}
 		components = component.IdleComponents(components, 0)
 		for _, c := range components {
 			if position, ok := c.(*component.CPosition); ok {
 				pos := position.GetPosition()
-				if checker.IsBlocked(pos.X, pos.Y) || w.IsAuthoredBlocked(pos) {
+				// Other maps have authored terrain and objects but no live instance at startup.
+				if w.IsAuthoredBlocked(pos) || (w == g.world && g.spatialIndex.BlocksMovement(pos.X, pos.Y)) {
 					position.SetPosition(w.GetPlayerSpawn())
 				}
 			}

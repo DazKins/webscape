@@ -127,10 +127,14 @@ func (g *Game) playerComponents(id model.EntityId) []component.Component {
 	return values
 }
 func (g *Game) safePosition(pos math.Vec2) math.Vec2 {
-	checker := collision.Checker{World: g.world, ComponentManager: g.componentManager}
+	checker := collision.Checker{World: g.world, ComponentManager: g.componentManager, SpatialIndex: g.spatialIndex}
 	for radius := 0; radius <= 8; radius++ {
 		for y := -radius; y <= radius; y++ {
 			for x := -radius; x <= radius; x++ {
+				// Earlier radii already checked the interior of this square.
+				if y > -radius && y < radius && x > -radius && x < radius {
+					continue
+				}
 				candidate := pos.Add(math.Vec2{X: x, Y: y})
 				if !checker.IsBlocked(candidate.X, candidate.Y) {
 					return candidate

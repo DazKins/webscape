@@ -14,7 +14,7 @@ import (
 	"github.com/google/uuid"
 )
 
-func instanceFixture(t *testing.T) *Game {
+func instanceFixture(t *testing.T, caveEntities ...world.WorldEntity) *Game {
 	t.Helper()
 	files := fstest.MapFS{}
 	put := func(path string, v any) {
@@ -39,6 +39,7 @@ func instanceFixture(t *testing.T) *Game {
 			entities = append(entities, entity("enter", 2, 1, map[string]any{"portal": map[string]string{"mode": "newInstance", "mapId": "cave", "arrivalId": "arrival"}}), entity("shared", 1, 2, map[string]any{"portal": map[string]string{"mode": "shared", "mapId": "cave", "arrivalId": "arrival"}}))
 		} else {
 			entities = append(entities, entity("return", 2, 1, map[string]any{"portal": map[string]string{"mode": "return"}}), entity("boss", 4, 4, map[string]any{"health": map[string]int{"maxHealth": 10, "currentHealth": 10}}), entity("chest", 5, 4, map[string]any{"lootable": map[string]any{"once": true, "items": []map[string]any{{"definitionId": "gold", "count": 1}}}, "requiresDefeated": map[string]string{"entityId": "boss"}}))
+			entities = append(entities, caveEntities...)
 		}
 		put(path, map[string]any{"formatVersion": 2, "id": "chunk", "coordinate": map[string]int{"x": 0, "y": 0}, "terrain": terrain, "heights": make([]int, 64), "blockers": make([]bool, 64), "walls": []any{}, "entities": entities})
 	}
