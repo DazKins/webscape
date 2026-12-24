@@ -28,6 +28,21 @@ pnpm install --frozen-lockfile
 pnpm run dev
 ```
 
+## Live gameplay during client edits
+
+After installing client dependencies, use two terminals for a local guest session. From the repository root, start Go with the test configuration. It checks that the static directory exists even when Vite serves the client.
+
+```sh
+mkdir -p client/dist
+WEBSCAPE_CONFIG=config.vite.json go run .
+```
+
+In the other terminal, run `cd client && pnpm run dev:game` and open **http://127.0.0.1:5173**. Vite serves the current source and proxies auth and gameplay to Go on 127.0.0.1:18080. Keep the exact browser origin for guest cookies and WebSocket checks. Both ports must be free. If needed, change the two addresses in `config.vite.json` together with your browser URL.
+
+Client edits now use Vite's hot updates or automatic reload. A full page reload starts a fresh guest session. Restart Go after server or authored content changes. Stop both processes with Ctrl+C. Run the production client build for final validation.
+
+This configuration is for loopback testing only. It disables identity verification, persistence and admin commands. Keep both listeners private. Use the regular setup for OIDC, hosted previews and production.
+
 ## Build and validation
 
 Run Go checks from the repository root:

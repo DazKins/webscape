@@ -4,6 +4,7 @@
   "scripts": {
     "check": "tsc --noEmit",
     "dev": "vite",
+    "dev:game": "vite --config vite.game.config.js",
     "build": "tsc --noEmit && vite build",
     "build:watch": "vite build --watch",
     "inventory:check": "node --test scripts/inventory-prediction.test.mjs",

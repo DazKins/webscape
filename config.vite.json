@@ -1,0 +1,18 @@
+{
+  "formatVersion": 1,
+  "server": {
+    "devMode": true,
+    "address": "127.0.0.1:18080",
+    "tickIntervalMs": 500
+  },
+  "auth": {
+    "mode": "none",
+    "publicUrl": "http://127.0.0.1:5173",
+    "sessionLifetimeSeconds": 28800
+  },
+  "adminCommands": { "enabled": false },
+  "client": { "folder": "client/dist" },
+  "game": { "folder": "game-project" },
+  "streaming": { "chunkRadius": 1 },
+  "persistence": { "driver": "none" }
+}
