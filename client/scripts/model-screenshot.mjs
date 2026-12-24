@@ -29,7 +29,10 @@ try {
     const outputDirectory = options.output ?? path.resolve(".model-previews", "gallery");
     await mkdir(outputDirectory, { recursive: true });
     for (const model of models) {
-      await openPreview(page, baseUrl, { model, view: options.view });
+      // Switching in the lab disposes the old model, resets the pose and
+      // reframes the camera without rebuilding the WebGL context.
+      await page.selectOption("#model", model, { force: true });
+      await waitForRender(page);
       const output = path.join(outputDirectory, `${safeName(model)}.png`);
       await page.screenshot({ path: output });
       process.stdout.write(`${output}\n`);
@@ -44,9 +47,7 @@ try {
               input.value = String(value);
               input.dispatchEvent(new Event("input", { bubbles: true }));
             }, phase);
-            await page.evaluate(() => new Promise(resolve => {
-              requestAnimationFrame(() => requestAnimationFrame(resolve));
-            }));
+            await waitForRender(page);
             const output = path.join(outputDirectory, `${safeName(model)}-${safeName(animation)}-${formatPhase(phase)}.png`);
             await page.screenshot({ path: output });
           }
@@ -79,6 +80,12 @@ try {
   server.kill("SIGTERM");
 }
 
+async function waitForRender(page) {
+  await page.evaluate(() => new Promise(resolve => {
+    requestAnimationFrame(() => requestAnimationFrame(resolve));
+  }));
+}
+
 async function openPreview(page, baseUrl, capture) {
   const query = new URLSearchParams({
     model: capture.model,
@@ -100,7 +107,7 @@ async function openPreview(page, baseUrl, capture) {
       query.set(key, value);
     }
   }
-  await page.goto(`${baseUrl}/model-lab.html?${query}`, { waitUntil: "networkidle" });
+  await page.goto(`${baseUrl}/model-lab.html?${query}`, { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => window.__MODEL_LAB_READY__ === true);
 }
 
