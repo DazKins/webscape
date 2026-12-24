@@ -72,3 +72,22 @@ func TestRandomWalkSystemStaysWithinMaxDistance(t *testing.T) {
 		t.Fatalf("position = %#v, want origin %#v", position.GetPosition(), origin)
 	}
 }
+
+func TestRandomWalkSystemRequiresPosition(t *testing.T) {
+	manager := component.NewComponentManager()
+	walk := component.NewCRandomWalk(2, 3)
+	id := manager.CreateNewEntity(walk)
+	s := RandomWalkSystem{SystemBase: SystemBase{ComponentManager: manager}}
+
+	s.Update()
+	if walk.HasOrigin() || walk.GetWalkTimer() != 2 {
+		t.Fatal("a walker without a position should remain untouched")
+	}
+
+	position := math.Vec2{X: 4, Y: 5}
+	manager.SetEntityComponent(id, component.NewCPosition(position))
+	s.Update()
+	if !walk.GetOrigin().Eq(position) || walk.GetWalkTimer() != 1 {
+		t.Fatal("walker should initialize its origin and advance once positioned")
+	}
+}

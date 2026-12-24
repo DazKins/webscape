@@ -8,32 +8,41 @@ import (
 )
 
 func TestSocialParticipantsShareFacingAndPauseWandering(t *testing.T) {
-	for _, trading := range []bool{false, true} {
-		manager := component.NewComponentManager()
-		player, target := model.NewEntityId(), model.NewEntityId()
-		active := component.Component(component.NewCActiveConversation("greeting", target, "start"))
-		if trading {
-			active = &component.CTrading{TargetEntityId: target}
-		}
-		manager.SetEntityComponents(player, component.NewCPosition(math.Vec2{}), active)
-		manager.SetEntityComponents(target, component.NewCPosition(math.Vec2{X: 1}), component.NewCRandomWalk(0, 5))
-		facing := FacingSystem{SystemBase: SystemBase{ComponentManager: manager}}
-		facing.Update()
-		assertFacingTarget(t, manager, player, target)
-		assertFacingTarget(t, manager, target, player)
-		// World is nil: any attempted random move would fail. Active participants must be skipped.
-		walker := RandomWalkSystem{SystemBase: SystemBase{ComponentManager: manager}}
-		walker.Update()
-		if !isSocialParticipant(manager, target) {
-			t.Fatal("NPC not held by social interaction")
-		}
-		manager.RemoveComponent(active.GetId(), player)
-		facing.Update()
-		assertNoFacing(t, manager, player)
-		assertNoFacing(t, manager, target)
-		if isSocialParticipant(manager, target) {
-			t.Fatal("NPC remains held after interaction")
-		}
+	target := model.NewEntityId()
+	for _, active := range []component.Component{
+		component.NewCActiveConversation("greeting", target, "start"),
+		&component.CTrading{TargetEntityId: target},
+		&component.CBanking{TargetEntityId: target},
+	} {
+		t.Run(string(active.GetId()), func(t *testing.T) {
+			manager := component.NewComponentManager()
+			actorWalk := component.NewCRandomWalk(3, 5)
+			targetWalk := component.NewCRandomWalk(3, 5)
+			otherWalk := component.NewCRandomWalk(3, 5)
+			actor := manager.CreateNewEntity(component.NewCPosition(math.Vec2{}), actorWalk, active)
+			manager.SetEntityComponents(target, component.NewCPosition(math.Vec2{X: 1}), targetWalk)
+			manager.CreateNewEntity(component.NewCPosition(math.Vec2{X: 2}), otherWalk)
+			base := SystemBase{ComponentManager: manager}
+			facing := FacingSystem{SystemBase: base}
+			walker := RandomWalkSystem{SystemBase: base}
+
+			facing.Update()
+			assertFacingTarget(t, manager, actor, target)
+			assertFacingTarget(t, manager, target, actor)
+			walker.Update()
+			if actorWalk.GetWalkTimer() != 3 || targetWalk.GetWalkTimer() != 3 || otherWalk.GetWalkTimer() != 2 {
+				t.Fatal("only the actor and target should pause wandering")
+			}
+
+			manager.RemoveComponent(active.GetId(), actor)
+			facing.Update()
+			assertNoFacing(t, manager, actor)
+			assertNoFacing(t, manager, target)
+			walker.Update()
+			if actorWalk.GetWalkTimer() != 2 || targetWalk.GetWalkTimer() != 2 || otherWalk.GetWalkTimer() != 1 {
+				t.Fatal("all walkers should advance after the interaction ends")
+			}
+		})
 	}
 }
 

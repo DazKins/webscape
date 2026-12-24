@@ -19,11 +19,15 @@ func socialParticipants(manager *component.ComponentManager) []socialParticipant
 	return result
 }
 
-func isSocialParticipant(manager *component.ComponentManager, id model.EntityId) bool {
-	for _, pair := range socialParticipants(manager) {
-		if pair.Actor == id || pair.Target == id {
-			return true
-		}
+func socialParticipantIds(manager *component.ComponentManager) map[model.EntityId]bool {
+	pairs := socialParticipants(manager)
+	if len(pairs) == 0 {
+		return nil
 	}
-	return false
+	ids := make(map[model.EntityId]bool, 2*len(pairs))
+	for _, pair := range pairs {
+		ids[pair.Actor] = true
+		ids[pair.Target] = true
+	}
+	return ids
 }

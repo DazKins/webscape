@@ -26,13 +26,21 @@ type RandomWalkSystem struct {
 }
 
 func (s *RandomWalkSystem) Update() {
-	entityIds := s.ComponentManager.GetEntitiesWithComponents(component.ComponentIdPosition, component.ComponentIdRandomWalk)
+	walkers := s.ComponentManager.GetComponent(component.ComponentIdRandomWalk)
+	if len(walkers) == 0 {
+		return
+	}
 
-	for _, entityId := range entityIds {
+	participants := socialParticipantIds(s.ComponentManager)
+	for entityId, value := range walkers {
+		position := s.ComponentManager.GetEntityComponent(component.ComponentIdPosition, entityId)
+		if position == nil {
+			continue
+		}
 		if s.ComponentManager.GetEntityComponent(component.ComponentIdCombatState, entityId) != nil {
 			continue
 		}
-		if isSocialParticipant(s.ComponentManager, entityId) {
+		if participants[entityId] {
 			continue
 		}
 		if s.ComponentManager.GetEntityComponent(component.ComponentIdInteracting, entityId) != nil {
@@ -42,8 +50,8 @@ func (s *RandomWalkSystem) Update() {
 			continue
 		}
 
-		randomwalkComponent := s.ComponentManager.GetEntityComponent(component.ComponentIdRandomWalk, entityId).(*component.CRandomWalk)
-		positionComponent := s.ComponentManager.GetEntityComponent(component.ComponentIdPosition, entityId).(*component.CPosition)
+		randomwalkComponent := value.(*component.CRandomWalk)
+		positionComponent := position.(*component.CPosition)
 		if !randomwalkComponent.HasOrigin() {
 			randomwalkComponent.SetOrigin(positionComponent.GetPosition())
 		}
