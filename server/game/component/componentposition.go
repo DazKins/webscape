@@ -35,3 +35,8 @@ func (c *CPosition) GetPosition() math.Vec2 {
 func (c *CPosition) SetPosition(position math.Vec2) {
 	c.position = position
 }
+
+func (c *CPosition) MatchesSnapshot(previous util.Json) bool {
+	obj, ok := previous.(util.JObject)
+	return ok && len(obj) == 2 && obj["x"] == util.JNumber(c.position.X) && obj["y"] == util.JNumber(c.position.Y)
+}
