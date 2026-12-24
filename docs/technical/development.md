@@ -98,3 +98,23 @@ player UUID in the list. Use the `accountId` from `/auth/session` while signed i
 (the same entity ID returned on game registration), not a display name or OIDC
 subject. Slash commands and their replies are private and never broadcast as chat.
 Unknown commands or arguments, such as `/reset someone`, do not change state.
+
+## Running checks on a busy Linux host
+
+Several worktrees can share one machine and one Git repository. On a small host, overlapping WebGL sessions and builds can slow browser actions enough to time out. Use a short, focused check while editing, then run the usual full validation before submitting.
+
+- Check `nproc`, `uptime`, `free -h` and `vmstat 1 5` if tests suddenly slow down. Compare runnable tasks with CPU count. Look for low available memory and sustained swap traffic. Allocated swap alone does not show active memory pressure.
+- For a Go iteration, narrow the package and test name. For example, `GOMAXPROCS=2 go test -p 2 ./server/game -run '^TestClientInterest'` bounds concurrency for this invocation. Let Go reuse its build and test caches unless you specifically need an uncached result.
+- For a browser check, reuse one Chromium process with isolated contexts and close each page after use. Keep long-running servers outside the queue below.
+- For large searches, start with filenames or counts and narrow by directory. For example, `git grep -l 'gameUpdate' -- client server` skips generated artifacts. Keep bulky logs in a temporary file and inspect the failing section before rerunning a command.
+
+When several agents are active, they can voluntarily queue short, expensive commands across linked worktrees with util-linux `flock`. Run from the repository root. Each invocation holds the same lock while its command runs and returns that command's exit status.
+
+```sh
+lock="$(git rev-parse --path-format=absolute --git-common-dir)/webscape-check.lock"
+flock --close "$lock" pnpm --dir client run build
+flock --close "$lock" env GOMAXPROCS=2 go test -p 2 ./...
+flock --close "$lock" sh -c 'cd client && node scripts/performance-check.mjs'
+```
+
+Pick the command relevant to the change. Only commands using the same lock queue together. Independent clones and unwrapped jobs still compete for resources. The lock file can remain after exit. Deleting it during a run can allow another command to start concurrently.
