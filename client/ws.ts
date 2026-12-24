@@ -2,6 +2,7 @@ type WebSocketClientOptions = {
   maxReconnectAttempts?: number;
   reconnectDelay?: number;
   beforeConnect?: () => Promise<boolean>;
+  registerOnOpen?: () => boolean;
   onConnect?: () => void;
   onDisconnect?: (event: CloseEvent) => void;
   onUnavailable?: () => void;
@@ -32,7 +33,8 @@ export class WebSocketClient {
       if (this.stopped || generation !== this.generation) return;
       if (!allowed) { this.stopped = true; return; }
       const protocol = location.protocol === "https:" ? "wss" : "ws";
-      const ws = new WebSocket(`${protocol}://${location.host}/ws`);
+      const query = this.options.registerOnOpen?.() ? "?register=immediate" : "";
+      const ws = new WebSocket(`${protocol}://${location.host}/ws${query}`);
       this.ws = ws;
       const current = () => !this.stopped && generation === this.generation && this.ws === ws;
       ws.onopen = () => {

@@ -147,6 +147,35 @@ func TestInstanceReconnectExpiryAndUnpausedTick(t *testing.T) {
 		t.Fatal("expired instance was resurrected")
 	}
 }
+
+func TestImmediateReconnectSendsOnlyFreshInstanceStream(t *testing.T) {
+	g := instanceFixture(t)
+	var sent []message.Message
+	g.RegisterSender(func(_ string, m message.Message) { sent = append(sent, m) })
+	id := admitInstancePlayer(g, "a")
+	instance := enterInstance(t, g, "a", id, "enter")
+	oldStream := instance.clients["a"].streamID
+	g.HandleLeave("a")
+	sent = nil
+	g.HandleRegister("b", id, "a")
+	if g.clientInstance("b") != instance || g.clients["b"] != nil {
+		t.Fatal("direct registration did not resume the original instance")
+	}
+	token := instance.clients["b"].streamID
+	if token == "" || token == oldStream {
+		t.Fatal("reconnect did not rotate the instance stream")
+	}
+	want := []message.MessageType{message.MessageTypeRegistered, message.MessageTypeWorld, message.MessageTypeChunkUpdate, message.MessageTypeGameUpdate}
+	if len(sent) != len(want) {
+		t.Fatalf("got %d messages, want %d", len(sent), len(want))
+	}
+	for i, m := range sent {
+		if m.Metadata.Type != want[i] || m.StreamID != token {
+			t.Fatalf("message %d: got %s on stream %q, want %s on %q", i, m.Metadata.Type, m.StreamID, want[i], token)
+		}
+	}
+}
+
 func TestInstanceSnapshotsAndSharedMaps(t *testing.T) {
 	g := instanceFixture(t)
 	a := admitInstancePlayer(g, "a")

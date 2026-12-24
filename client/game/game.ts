@@ -506,6 +506,7 @@ class Game extends EventTarget {
 
   registerMyPlayerId(myPlayerId: string) {
     this.myPlayerId = myPlayerId;
+    if (this.loadingWorld) this.mapLoading.show(this.worldName || "Entering the world");
     this.dispatchEvent(new Event(PlayerVitalsUpdateEventName));
   }
 
@@ -543,7 +544,8 @@ class Game extends EventTarget {
     this.readyFrames = 0;
     this.loadingStarted = performance.now();
     this.worldName = worldUpdate.displayName ?? "";
-    this.mapLoading.show(worldUpdate.displayName ?? "Entering the world");
+    // An observer may still need to enter a name or retry registration.
+    if (this.myPlayerId) this.mapLoading.show(this.worldName || "Entering the world");
     this.input.setWorldBlocked(true);
     this.dispatchEvent(new Event("worldChanged"));
     this.touchInteractionTargetId = null;

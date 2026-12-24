@@ -20,6 +20,8 @@ type client struct {
 	lastActivity time.Time
 	warned       bool
 
+	skipObserver bool
+
 	conn    *websocket.Conn
 	send    chan []byte
 	id      string
@@ -107,7 +109,9 @@ func (w *wsServer) run() {
 			w.clients[c.id] = c
 			w.mutex.Unlock()
 			c.session.WithActive(func() {
-				if w.onConnect != nil {
+				// Direct registration creates its own stream after validation.
+				// Until then the socket has no observer state to sync on ticks.
+				if !c.skipObserver && w.onConnect != nil {
 					w.onConnect(c.id)
 				}
 			})
@@ -312,6 +316,8 @@ func (wss *wsServer) HandleWebSocket(w http.ResponseWriter, r *http.Request, ses
 	clientID := uuid.New().String()
 
 	client := &client{
+		skipObserver: r.URL.Query().Get("register") == "immediate",
+
 		conn:    conn,
 		send:    make(chan []byte, 256),
 		id:      clientID,

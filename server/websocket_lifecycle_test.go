@@ -57,13 +57,19 @@ func newLifecycleFixture(t *testing.T, settings config.ConnectionConfig) *lifecy
 	return f
 }
 
-func (f *lifecycleFixture) connect(session string) (*websocket.Conn, *client) {
+func (f *lifecycleFixture) dial(query string) *websocket.Conn {
 	f.t.Helper()
-	conn, _, err := websocket.DefaultDialer.Dial(strings.Replace(f.app.URL, "http", "ws", 1)+"?session="+session, nil)
+	conn, _, err := websocket.DefaultDialer.Dial(strings.Replace(f.app.URL, "http", "ws", 1)+"?"+query, nil)
 	if err != nil {
 		f.t.Fatal(err)
 	}
 	f.t.Cleanup(func() { conn.Close() })
+	return conn
+}
+
+func (f *lifecycleFixture) connect(session string) (*websocket.Conn, *client) {
+	f.t.Helper()
+	conn := f.dial("session=" + session)
 	readLifecycleMessage(f.t, conn, "world")
 	f.ws.mutex.Lock()
 	defer f.ws.mutex.Unlock()
@@ -76,19 +82,64 @@ func (f *lifecycleFixture) connect(session string) (*websocket.Conn, *client) {
 	return nil, nil
 }
 
+func TestWebSocketImmediateRegistrationSkipsObserverAndAllowsRetry(t *testing.T) {
+	f := newLifecycleFixture(t, config.DefaultConnections())
+	home, _ := f.connect("home")
+	initial := f.register(home)
+	away := f.dial("session=away&register=immediate")
+	away.SetReadDeadline(time.Now().Add(5 * time.Second))
+	// Check the very next frame each time, including before successful admission.
+	next := func(want string) map[string]any {
+		t.Helper()
+		kind, data := readNextLifecycleMessage(t, away)
+		if kind != want {
+			t.Fatalf("got %s, want %s", kind, want)
+		}
+		return data
+	}
+	sendTestCommand(t, away, "move", map[string]any{"x": 0, "y": 0})
+	sendTestCommand(t, away, "register", map[string]any{"name": "", "takeover": true})
+	next("registrationFailed")
+	sendTestCommand(t, away, "register", map[string]any{"name": "Alice"})
+	if next("registrationFailed")["code"] != "playerAlreadyActive" {
+		t.Fatal("invalid takeover displaced the active player")
+	}
+	sendTestCommand(t, away, "register", map[string]any{"name": "Alice", "takeover": true})
+	if next("registered")["entityId"] != initial["entityId"] {
+		t.Fatal("takeover changed the player")
+	}
+	next("world")
+	next("chunkUpdate")
+	update := next("gameUpdate")
+	next("inactivity")
+	readLifecycleClose(t, home, message.CloseReplaced)
+	for _, value := range update["entities"].([]any) {
+		entry := value.(map[string]any)
+		if entry["entityId"] == initial["entityId"] && entry["componentId"] == "inventory" && entry["data"] != nil {
+			return
+		}
+	}
+	t.Fatal("first snapshot omitted player inventory")
+}
+
+func readNextLifecycleMessage(t *testing.T, conn *websocket.Conn) (string, map[string]any) {
+	t.Helper()
+	var msg struct {
+		Metadata struct{ Type string }
+		Data     map[string]any
+	}
+	if err := conn.ReadJSON(&msg); err != nil {
+		t.Fatal(err)
+	}
+	return msg.Metadata.Type, msg.Data
+}
+
 func readLifecycleMessage(t *testing.T, conn *websocket.Conn, kind string) map[string]any {
 	t.Helper()
 	conn.SetReadDeadline(time.Now().Add(5 * time.Second))
 	for {
-		var msg struct {
-			Metadata struct{ Type string }
-			Data     map[string]any
-		}
-		if err := conn.ReadJSON(&msg); err != nil {
-			t.Fatal(err)
-		}
-		if msg.Metadata.Type == kind {
-			return msg.Data
+		if got, data := readNextLifecycleMessage(t, conn); got == kind {
+			return data
 		}
 	}
 }

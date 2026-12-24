@@ -10,7 +10,13 @@ The Go server is authoritative, and the playable client communicates with it thr
 
 Commands use `{ "type": ..., "data": ... }`. Server messages use `{ "metadata": { "type": ..., "time": ... }, "data": ... }`.
 
-On each 500 ms game tick, the server runs its ECS systems and then synchronizes every client's visible chunks and entities. Every client receives `gameUpdate` with `serverTick`, even when `entities` is an empty array. The entity array contains only changed serializable components; a `null` component value removes it. If a fact must survive reconnect or interest re-entry—position, health, inventory, quest progress, whether a door is open—it belongs in replicated state.
+By default, authenticated sockets receive a public observer stream before registration.
+Clients ready to send `register` on open can use `/ws?register=immediate` to skip that
+stream. Session checks and command validation still apply. A failed registration
+can be retried on the same socket. On success the server sends `registered`,
+`world`, `chunkUpdate`, then the player's first `gameUpdate` in the destination map.
+
+On each 500 ms game tick, the server runs its ECS systems and then synchronizes every active stream's visible chunks and entities. Each stream receives `gameUpdate` with `serverTick`, even when `entities` is an empty array. The entity array contains only changed serializable components. A `null` component value removes it. If a fact must survive reconnect or interest re-entry—position, health, inventory, quest progress, whether a door is open—it belongs in replicated state.
 
 Each loaded chunk in `chunkUpdate` can include `blockedTiles`, the row-major indices of blocked terrain. An omitted list means no terrain blockers. The client combines these indices with walls and current entity footprints for movement targeting. The server validates destinations and finds routes.
 
