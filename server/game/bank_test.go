@@ -267,3 +267,77 @@ func TestWillowbrookBankCanBeReachedFromSpawn(t *testing.T) {
 	}
 	t.Fatal("player could not walk from spawn through the bank entrance and reach the banker")
 }
+
+func TestOpenBankSyncTracksTransfersAndFreshStreams(t *testing.T) {
+	g, player, target, inventory := newBankTestGame(t)
+	g.RetainOfflinePlayers()
+	g.HandleConnect("observer")
+	g.HandleRegister("other", model.NewEntityId(), "Other")
+	bank := g.componentManager.GetEntityComponent(component.ComponentIdBank, player).(*component.CBank)
+	gold := inventory.FindByDefinition("gold")
+	if !bank.Transfer(inventory, true, gold.Id, 5) {
+		t.Fatal("initial deposit failed")
+	}
+	sent := map[string][]message.Message{}
+	g.RegisterSender(func(client string, msg message.Message) { sent[client] = append(sent[client], msg) })
+	syncBank := func(client string) map[string]any {
+		t.Helper()
+		sent = map[string][]message.Message{}
+		g.update()
+		for _, other := range []string{"other", "observer"} {
+			if len(bankDeltas(t, sent[other])) != 0 {
+				t.Fatalf("private state leaked to %s", other)
+			}
+		}
+		return bankDeltas(t, sent[client])
+	}
+	checkGold := func(deltas map[string]any, quantity int) {
+		t.Helper()
+		data, ok := deltas["bank"].(map[string]any)
+		if !ok {
+			t.Fatalf("missing bank snapshot: %v", deltas)
+		}
+		items := data["items"].([]any)
+		if len(items) != 1 || items[0].(map[string]any)["quantity"] != float64(quantity) {
+			t.Fatalf("unexpected bank contents: %v", items)
+		}
+	}
+	if !g.StartBankingFor(player, target) {
+		t.Fatal("cannot open bank")
+	}
+	checkGold(syncBank("player"), 5)
+	// Re-encode the queued message after the next transfer to check isolation.
+	queued := sent["player"]
+	if len(syncBank("player")) != 0 {
+		t.Fatal("idle tick repeated bank")
+	}
+	stored := bank.GetAllItems()[0]
+	if bank.Transfer(inventory, false, stored.Id, 6) || len(syncBank("player")) != 0 {
+		t.Fatal("failed withdrawal changed bank")
+	}
+	if !bank.Transfer(inventory, false, stored.Id, 1) {
+		t.Fatal("withdrawal failed")
+	}
+	checkGold(syncBank("player"), 4)
+	checkGold(bankDeltas(t, queued), 5)
+	g.HandleBankClose("player", target)
+	if data, ok := syncBank("player")["bank"]; !ok || data != nil {
+		t.Fatal("close omitted bank tombstone")
+	}
+	if !g.StartBankingFor(player, target) {
+		t.Fatal("cannot reopen bank")
+	}
+	checkGold(syncBank("player"), 4)
+	if !g.HandleLeave("player") {
+		t.Fatal("disconnect failed")
+	}
+	g.HandleConnect("returning")
+	g.HandleRegister("returning", player, "Player")
+	if len(bankDeltas(t, sent["returning"])) != 0 {
+		t.Fatal("fresh stream received bank outside session")
+	}
+	if !g.StartBankingFor(player, target) {
+		t.Fatal("cannot open bank after reconnect")
+	}
+	checkGold(syncBank("returning"), 4)
+}
