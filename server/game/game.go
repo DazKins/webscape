@@ -895,8 +895,13 @@ func (g *Game) syncClient(clientID string) {
 			if !ok {
 				continue
 			}
+			previous := state.baseline[componentID][entityID]
+			matcher, canMatch := serializable.(component.SnapshotMatcher)
+			if canMatch && matcher.MatchesSnapshot(previous) {
+				continue
+			}
 			serialized := serializable.Serialize()
-			if util.JsonEqual(state.baseline[componentID][entityID], serialized) {
+			if !canMatch && util.JsonEqual(previous, serialized) {
 				continue
 			}
 			if updated[componentID] == nil {
