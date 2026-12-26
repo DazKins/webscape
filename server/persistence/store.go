@@ -5,6 +5,7 @@ package persistence
 import (
 	"context"
 	"sync"
+	"webscape/server/snapshot"
 )
 
 type Store interface {
@@ -15,6 +16,16 @@ type Store interface {
 }
 
 type Source interface{ Snapshot() ([]byte, error) }
+
+// Only use incremental captures with a store that preserves omitted players.
+// Each capture transfers ownership of its component payloads to the store.
+type checkpointSource interface {
+	Checkpoint(*snapshot.Cursor) (snapshot.State, *snapshot.Cursor, error)
+}
+
+type checkpointStore interface {
+	saveCheckpoint(context.Context, checkpointSource) error
+}
 
 // Coordinator serializes capture AND save, so concurrent tick/disconnect saves
 // cannot commit an older snapshot over a newer one. No game lock covers DB I/O.
@@ -31,6 +42,11 @@ func NewCoordinator(source Source, store Store) *Coordinator {
 func (c *Coordinator) Save(ctx context.Context) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	if source, ok := c.source.(checkpointSource); ok {
+		if store, ok := c.store.(checkpointStore); ok {
+			return store.saveCheckpoint(ctx, source)
+		}
+	}
 	data, err := c.source.Snapshot()
 	if err != nil {
 		return err

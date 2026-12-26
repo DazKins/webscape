@@ -253,7 +253,7 @@ func (g *Game) expireInstances() {
 			if destination.offlinePlayers == nil {
 				destination.RetainOfflinePlayers()
 			}
-			destination.offlinePlayers[id] = setLocation(values, destination.world.MapID, destination.safePosition(back.Position))
+			destination.retainPlayer(id, setLocation(values, destination.world.MapID, destination.safePosition(back.Position)))
 			if instance.guestPlayers[id] {
 				if destination.guestPlayers == nil {
 					destination.guestPlayers = make(map[model.EntityId]bool)

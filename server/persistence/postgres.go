@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"sync"
 	"webscape/server/snapshot"
 
@@ -19,6 +20,7 @@ type Postgres struct {
 	conn     *pgx.Conn
 	worldKey string
 	baseline *snapshot.State
+	cursor   *snapshot.Cursor
 	loaded   bool
 }
 
@@ -60,7 +62,7 @@ func (p *Postgres) Load(ctx context.Context) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	p.baseline, p.loaded = state, true
+	p.baseline, p.loaded, p.cursor = state, true, nil
 	if state == nil {
 		return nil, nil
 	}
@@ -74,12 +76,29 @@ func (p *Postgres) Save(ctx context.Context, data []byte) error {
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	return p.commit(ctx, state, nil)
+}
+
+func (p *Postgres) saveCheckpoint(ctx context.Context, source checkpointSource) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	state, next, err := source.Checkpoint(p.cursor)
+	if err != nil {
+		return err
+	}
+	if err := state.Validate(); err != nil {
+		return err
+	}
+	return p.commit(ctx, state, next)
+}
+
+func (p *Postgres) commit(ctx context.Context, state snapshot.State, next *snapshot.Cursor) error {
 	if !p.loaded {
-		p.baseline, err = p.loadCheckpoint(ctx)
+		baseline, err := p.loadCheckpoint(ctx)
 		if err != nil {
 			return err
 		}
-		p.loaded = true
+		p.baseline, p.loaded = baseline, true
 	}
 	tx, err := p.conn.Begin(ctx)
 	if err != nil {
@@ -92,8 +111,14 @@ func (p *Postgres) Save(ctx context.Context, data []byte) error {
 	if err := tx.Commit(ctx); err != nil {
 		return dbError("commit save", err)
 	}
-	// Never advance the delta baseline before a successful commit.
-	p.baseline = &state
+	// A partial checkpoint preserves omitted rows. Keep their comparison
+	// baseline too, and advance the cursor only after a successful commit.
+	if p.baseline == nil {
+		p.baseline = &state
+	} else {
+		maps.Copy(p.baseline.Players, state.Players)
+	}
+	p.cursor = next
 	return nil
 }
 

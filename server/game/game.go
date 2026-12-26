@@ -20,6 +20,7 @@ import (
 	"webscape/server/game/world"
 	"webscape/server/math"
 	"webscape/server/message"
+	"webscape/server/snapshot"
 	"webscape/server/util"
 
 	"github.com/google/uuid"
@@ -66,6 +67,8 @@ type Game struct {
 
 	guestPlayers     map[model.EntityId]bool
 	offlinePlayers   map[model.EntityId][]component.Component
+	dirtyOffline     map[model.EntityId]bool
+	lastCapture      *snapshot.Cursor // root only
 	afterTick        func()
 	loopStopped      chan struct{}
 	componentManager *component.ComponentManager
@@ -685,7 +688,7 @@ func (g *Game) handleRegister(clientID string, id model.EntityId, name string, p
 		for _, c := range values {
 			if location, ok := c.(*component.CMapLocation); ok && location.MapID != "overworld" && location.MapID != "" {
 				if destination := g.getInstance(location.MapID, false); destination != nil && destination != g {
-					destination.offlinePlayers[id] = values
+					destination.retainPlayer(id, values)
 					delete(g.offlinePlayers, id)
 				}
 			}
@@ -1092,7 +1095,7 @@ func (g *Game) HandleLeave(clientID string) bool {
 				}
 			}
 			// Clear session activity without serializing or performing storage I/O.
-			g.offlinePlayers[entityId] = component.IdleComponents(components, g.currentTick)
+			g.retainPlayer(entityId, component.IdleComponents(components, g.currentTick))
 		}
 		g.clearPlayerTargets(entityId)
 		g.componentManager.RemoveEntity(entityId)

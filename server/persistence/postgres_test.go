@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-func postgresFixture(t *testing.T) (context.Context, *Postgres, *pgx.Conn, string) {
+func postgresFixture(t testing.TB) (context.Context, *Postgres, *pgx.Conn, string) {
 	t.Helper()
 	dsn := os.Getenv("WEBSCAPE_TEST_DATABASE_URL")
 	if dsn == "" {
@@ -37,7 +37,7 @@ func postgresFixture(t *testing.T) (context.Context, *Postgres, *pgx.Conn, strin
 	})
 	return ctx, p, admin, dsn
 }
-func encodeState(t *testing.T, s snapshot.State) []byte {
+func encodeState(t testing.TB, s snapshot.State) []byte {
 	t.Helper()
 	data, err := json.Marshal(s)
 	if err != nil {
