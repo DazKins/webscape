@@ -49,3 +49,14 @@ func (c *CRenderable) GetOrientation() string {
 func (c *CRenderable) SetOrientation(orientation string) {
 	c.orientation = orientation
 }
+
+func (c *CRenderable) MatchesSnapshot(previous util.Json) bool {
+	obj, ok := previous.(util.JObject)
+	if !ok || obj["type"] != util.JString(c.renderType) {
+		return false
+	}
+	if c.orientation == "" {
+		return len(obj) == 1
+	}
+	return len(obj) == 2 && obj["orientation"] == util.JString(c.orientation)
+}

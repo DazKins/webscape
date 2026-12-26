@@ -93,7 +93,12 @@ func (i *Index) EntitiesInChunk(coord world.ChunkCoord) []model.EntityId {
 }
 
 func (i *Index) EntitiesInChunks(coords map[world.ChunkCoord]bool) map[model.EntityId]bool {
-	result := make(map[model.EntityId]bool)
+	// Footprints can span chunks, so this is an upper bound.
+	capacity := 0
+	for coord := range coords {
+		capacity += len(i.byChunk[coord])
+	}
+	result := make(map[model.EntityId]bool, capacity)
 	for coord := range coords {
 		for entityID := range i.byChunk[coord] {
 			result[entityID] = true

@@ -222,3 +222,22 @@ func tombstoneCount(t *testing.T, messages []message.Message, id string) int {
 	}
 	return count
 }
+
+// Measure the steady-state cost of keeping a player at the authored spawn
+// connected after the initial chunk and entity snapshots have been sent.
+func BenchmarkSyncStationaryClient(b *testing.B) {
+	w, err := world.LoadFromGameFolder("../../game-project")
+	if err != nil {
+		b.Fatal(err)
+	}
+	g := NewGameWithWorld(w)
+	g.RegisterSender(func(string, message.Message) {})
+	g.HandleRegister("client", model.NewEntityId(), "player")
+	if len(g.clients["client"].baseline[component.ComponentIdPosition]) == 0 {
+		b.Fatal("expected a populated client baseline")
+	}
+	b.ReportAllocs()
+	for b.Loop() {
+		g.syncClient("client")
+	}
+}

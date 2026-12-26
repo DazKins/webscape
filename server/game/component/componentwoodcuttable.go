@@ -91,3 +91,12 @@ func (c *CWoodcuttable) GetLastFellerEntityId() model.EntityId {
 func (c *CWoodcuttable) SetLastFellerEntityId(entityId model.EntityId) {
 	c.lastFellerEntityId = entityId
 }
+
+func (c *CWoodcuttable) MatchesSnapshot(previous util.Json) bool {
+	obj, ok := previous.(util.JObject)
+	return ok && len(obj) == 4 &&
+		obj["maxDurability"] == util.JNumber(c.maxDurability) &&
+		obj["currentDurability"] == util.JNumber(c.currentDurability) &&
+		obj["depleted"] == util.JBool(c.depleted) &&
+		obj["remainingRespawnTicks"] == util.JNumber(c.remainingRespawnTicks)
+}
