@@ -56,9 +56,8 @@ func (p *Postgres) loadCheckpoint(ctx context.Context) (*snapshot.State, error) 
 	return &state, nil
 }
 
-// Each changed player is an atomic row; the whole checkpoint is transactional.
 // Absence is not deletion: a disconnected player must never lose their save.
-func (p *Postgres) writeCheckpoint(ctx context.Context, tx pgx.Tx, current snapshot.State, previous *snapshot.State) error {
+func (p *Postgres) writeCheckpoint(ctx context.Context, current snapshot.State, previous *snapshot.State) error {
 	batch := &pgx.Batch{}
 	batch.Queue(`INSERT INTO webscape_player_saves(world_key,version) VALUES($1,2)
  ON CONFLICT(world_key) DO UPDATE SET saved_at=now()`, p.worldKey)
@@ -73,7 +72,9 @@ func (p *Postgres) writeCheckpoint(ctx context.Context, tx pgx.Tx, current snaps
 		batch.Queue(`INSERT INTO webscape_players(world_key,player_id,components) VALUES($1,$2::uuid,$3::jsonb)
  ON CONFLICT(world_key,player_id) DO UPDATE SET components=EXCLUDED.components,updated_at=now()`, p.worldKey, id, string(data))
 	}
-	if err := tx.SendBatch(ctx, batch).Close(); err != nil {
+	// SendBatch runs the heartbeat and all player writes in one implicit
+	// transaction. Keep them in one batch and check Close for commit errors.
+	if err := p.conn.SendBatch(ctx, batch).Close(); err != nil {
 		return dbError("write players", err)
 	}
 	return nil

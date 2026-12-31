@@ -100,16 +100,8 @@ func (p *Postgres) commit(ctx context.Context, state snapshot.State, next *snaps
 		}
 		p.baseline, p.loaded = baseline, true
 	}
-	tx, err := p.conn.Begin(ctx)
-	if err != nil {
-		return dbError("begin save", err)
-	}
-	defer tx.Rollback(ctx)
-	if err := p.writeCheckpoint(ctx, tx, state, p.baseline); err != nil {
+	if err := p.writeCheckpoint(ctx, state, p.baseline); err != nil {
 		return err
-	}
-	if err := tx.Commit(ctx); err != nil {
-		return dbError("commit save", err)
 	}
 	// A partial checkpoint preserves omitted rows. Keep their comparison
 	// baseline too, and advance the cursor only after a successful commit.
