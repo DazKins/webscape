@@ -29,9 +29,21 @@ function getBuildRevision() {
 const build = getBuildRevision();
 
 export default defineConfig({
-  plugins: [react()],
-  define: {
-    __BUILD_REVISION__: JSON.stringify(build.revision),
-    __BUILD_DIRTY__: JSON.stringify(build.dirty),
-  },
+  plugins: [
+    react(),
+    {
+      name: "webscape-build",
+      // Keep revision changes out of the hashed JavaScript bundle.
+      transformIndexHtml() {
+        return [{
+          tag: "meta",
+          attrs: {
+            name: "webscape-build",
+            content: build.revision,
+            "data-dirty": String(build.dirty),
+          },
+        }];
+      },
+    },
+  ],
 });
