@@ -14,7 +14,9 @@ type Props = {
   onToggleDebugMode: () => void;
 };
 
-const buildSuffix = __BUILD_DIRTY__ ? "-dirty" : "";
+const build = document.querySelector<HTMLMetaElement>('meta[name="webscape-build"]');
+const buildRevision = build?.content || "unknown";
+const buildSuffix = build?.dataset.dirty === "true" ? "-dirty" : "";
 
 export default function PauseMenu({ game, registration, authenticated, guest, onLogout, debugMode, onToggleDebugMode }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -112,8 +114,8 @@ export default function PauseMenu({ game, registration, authenticated, guest, on
               {guest ? "End guest session" : "Sign out"}
             </button>
           )}
-          <span className={styles.build} title={`Client build ${__BUILD_REVISION__}${buildSuffix}`}>
-            Build {__BUILD_REVISION__.slice(0, 8)}{buildSuffix}
+          <span className={styles.build} title={`Client build ${buildRevision}${buildSuffix}`}>
+            Build {buildRevision.slice(0, 8)}{buildSuffix}
           </span>
         </div>
       </dialog>
