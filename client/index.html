@@ -6,6 +6,13 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
     />
+    <script>
+      if (/iPhone.*CriOS\//.test(navigator.userAgent)) {
+        const root = document.documentElement;
+        root.classList.add("iphone-chrome");
+        root.style.setProperty("--screen-short-side", Math.min(screen.width, screen.height) + "px");
+      }
+    </script>
     <style>
       :root {
         --safe-area-top: env(safe-area-inset-top, 0px);
@@ -74,6 +81,25 @@
 
       #uiLayerRoot {
         pointer-events: none;
+      }
+
+      /* Chrome can keep the expanded toolbar's viewport height after it
+         collapses. Let the world extend below it, keeping controls in reach. */
+      @media (orientation: landscape) {
+        html.iphone-chrome, .iphone-chrome body {
+          height: auto;
+          overflow: visible;
+          scrollbar-width: none;
+        }
+        .iphone-chrome #roots {
+          height: max(100dvh, var(--screen-short-side));
+        }
+        .iphone-chrome #uiLayerRoot {
+          position: fixed;
+          inset: 0;
+          width: auto;
+          height: auto;
+        }
       }
     </style>
   </head>
