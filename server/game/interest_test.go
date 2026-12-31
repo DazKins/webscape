@@ -70,6 +70,55 @@ func TestClientInterestStreamsChunksSnapshotsAndTombstones(t *testing.T) {
 	}
 }
 
+func TestClientReusesLoadedChunksWhilePositionChanges(t *testing.T) {
+	g := NewGameWithWorldAndChunkRadius(loadInterestWorld(t), 0)
+	var sent []message.Message
+	g.RegisterSender(func(_ string, msg message.Message) { sent = append(sent, msg) })
+	player := model.NewEntityId()
+	g.HandleRegister("client", player, "Player")
+	movePlayerForTest(g, player, 2, 0)
+	g.syncClient("client")
+
+	state := g.clients["client"]
+	center := world.ChunkCoord{X: 1}
+	if !state.loadedChunks[center] || len(state.loadedChunks) != 1 {
+		t.Fatalf("chunks after crossing boundary = %v", state.loadedChunks)
+	}
+	sent = nil
+	if allocs := testing.AllocsPerRun(10, func() {
+		g.syncClientChunks("client", state, center)
+	}); allocs != 0 {
+		t.Fatalf("unchanged terrain allocated %v times per sync", allocs)
+	}
+	movePlayerForTest(g, player, 3, 0)
+	g.syncClient("client")
+	assertOnlyMessageType(t, sent, message.MessageTypeGameUpdate)
+	if !gameUpdateEntityComponents(sent)[player.String()][component.ComponentIdPosition.String()] {
+		t.Fatal("same-chunk movement omitted the position delta")
+	}
+}
+
+func TestClientReloadsResetChunksWhenPositionReturns(t *testing.T) {
+	g := NewGameWithWorldAndChunkRadius(loadInterestWorld(t), 0)
+	var sent []message.Message
+	g.RegisterSender(func(_ string, msg message.Message) { sent = append(sent, msg) })
+	player := model.NewEntityId()
+	g.HandleRegister("client", player, "Player")
+	g.clients["client"].loadedChunks = nil
+	g.componentManager.RemoveComponent(component.ComponentIdPosition, player)
+	sent = nil
+	g.syncClient("client")
+	assertEmptyTickUpdate(t, sent, g.currentTick)
+
+	sent = nil
+	g.componentManager.SetEntityComponent(player, component.NewCPosition(g.world.GetPlayerSpawn()))
+	g.syncClient("client")
+	if len(sent) != 2 || sent[0].Metadata.Type != message.MessageTypeChunkUpdate {
+		t.Fatalf("reset at origin sent %v", messageTypes(sent))
+	}
+	assertEmptyTickUpdate(t, sent[1:], g.currentTick)
+}
+
 func TestActualDeletionUsesSameTombstonePath(t *testing.T) {
 	gameWorld, err := world.LoadFromGameFS(interestWorldFS())
 	if err != nil {

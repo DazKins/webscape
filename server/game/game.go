@@ -78,6 +78,7 @@ type clientStreamState struct {
 	streamID string
 	// Session-scoped acknowledgement travels with the authoritative tick snapshot.
 	inventoryMoveSequence uint64
+	loadedCenter          world.ChunkCoord
 	loadedChunks          map[world.ChunkCoord]bool
 	baseline              componentSnapshot
 	lastView              *viewKey
@@ -795,11 +796,7 @@ func (g *Game) handleRegister(clientID string, id model.EntityId, name string, p
 }
 
 func newClientStreamState() *clientStreamState {
-	return &clientStreamState{
-		streamID:     "",
-		loadedChunks: make(map[world.ChunkCoord]bool),
-		baseline:     make(componentSnapshot),
-	}
+	return &clientStreamState{baseline: make(componentSnapshot)}
 }
 
 func (g *Game) HandleConnect(clientID string) {
@@ -844,6 +841,22 @@ func (g *Game) syncClientInPass(clientID string, pass *syncPass) {
 		position = positionComponent.(*component.CPosition).GetPosition()
 	}
 	center, _ := g.world.GlobalToChunk(position.X, position.Y)
+	g.syncClientChunks(clientID, state, center)
+
+	updated, removed := g.componentDelta(pass, state, viewKey{center: center, registered: registered}, playerID)
+	var interactions map[model.EntityId][]component.InteractionOption
+	if registered {
+		interactions = pass.interactions
+	}
+	// Every tick is a clock heartbeat, even when the entity delta is empty.
+	g.sendMessage(clientID, message.NewGameUpdateMessage(g.currentTick, updated, removed, interactions, state.inventoryMoveSequence))
+}
+
+func (g *Game) syncClientChunks(clientID string, state *clientStreamState, center world.ChunkCoord) {
+	// World and radius are fixed for the stream. A nil set needs a first load even at (0, 0).
+	if state.loadedChunks != nil && state.loadedCenter == center {
+		return
+	}
 	nextChunks := g.world.ChunksWithin(center, g.chunkRadius)
 	loads := make([]world.Chunk, 0)
 	unloads := make([]world.ChunkCoord, 0)
@@ -875,15 +888,8 @@ func (g *Game) syncClientInPass(clientID string, pass *syncPass) {
 	if len(loads) > 0 || len(unloads) > 0 {
 		g.sendMessage(clientID, message.NewChunkUpdateMessage(loads, unloads))
 	}
+	state.loadedCenter = center
 	state.loadedChunks = nextChunks
-
-	updated, removed := g.componentDelta(pass, state, viewKey{center: center, registered: registered}, playerID)
-	var interactions map[model.EntityId][]component.InteractionOption
-	if registered {
-		interactions = pass.interactions
-	}
-	// Every tick is a clock heartbeat, even when the entity delta is empty.
-	g.sendMessage(clientID, message.NewGameUpdateMessage(g.currentTick, updated, removed, interactions, state.inventoryMoveSequence))
 }
 
 func isPublicObserverComponent(componentID component.ComponentId) bool {
