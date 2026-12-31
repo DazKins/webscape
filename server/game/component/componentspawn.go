@@ -31,7 +31,7 @@ func NewCSpawn(
 		spawnPosition:           spawnPosition,
 		respawnTicks:            respawnTicks,
 		childTemplateEntityId:   childTemplateEntityId,
-		childTemplateComponents: cloneComponentMap(childTemplateComponents),
+		childTemplateComponents: CloneComponentMap(childTemplateComponents),
 		childEntityId:           util.OptionalNone[model.EntityId](),
 	}
 }
@@ -64,7 +64,11 @@ func (c *CSpawn) GetChildTemplateEntityId() string {
 }
 
 func (c *CSpawn) GetChildTemplateComponents() map[string]any {
-	return cloneComponentMap(c.childTemplateComponents)
+	// The spawn system writes the child's position into the returned map.
+	if c.childTemplateComponents == nil {
+		return map[string]any{}
+	}
+	return CloneComponentMap(c.childTemplateComponents)
 }
 
 func (c *CSpawn) HasChildEntityId() bool {
@@ -91,7 +95,11 @@ func (c *CSpawn) MarkSpawned() {
 	c.hasSpawned = true
 }
 
-func cloneComponentMap(source map[string]any) map[string]any {
+// CloneComponentMap copies the nested maps and slices of JSON-decoded components.
+func CloneComponentMap(source map[string]any) map[string]any {
+	if source == nil {
+		return nil
+	}
 	result := make(map[string]any, len(source))
 	for key, value := range source {
 		result[key] = cloneComponentValue(value)
@@ -102,12 +110,11 @@ func cloneComponentMap(source map[string]any) map[string]any {
 func cloneComponentValue(value any) any {
 	switch value := value.(type) {
 	case map[string]any:
-		result := make(map[string]any, len(value))
-		for key, item := range value {
-			result[key] = cloneComponentValue(item)
-		}
-		return result
+		return CloneComponentMap(value)
 	case []any:
+		if value == nil {
+			return value
+		}
 		result := make([]any, len(value))
 		for i, item := range value {
 			result[i] = cloneComponentValue(item)

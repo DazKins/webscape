@@ -3,6 +3,7 @@ package world
 import (
 	"encoding/json"
 	"os"
+	"reflect"
 	"testing"
 	"webscape/server/game/component"
 	"webscape/server/math"
@@ -185,5 +186,45 @@ func TestMountainCaveApproachReachableFromTown(t *testing.T) {
 	}
 	if !reached[goal] {
 		t.Fatalf("cave mouth %v unreachable from spawn", goal)
+	}
+}
+
+func TestCloneEntitiesPreservesNilAndEmpty(t *testing.T) {
+	cases := [][]WorldEntity{
+		nil,
+		{},
+		{{Id: "nil"}},
+		{{Id: "empty", Components: map[string]any{}}},
+		{{Id: "nested", Components: map[string]any{
+			"null": nil, "empty": []any{}, "nilSlice": []any(nil), "nilMap": map[string]any(nil),
+		}}},
+	}
+	for _, entities := range cases {
+		w := &World{entities: entities}
+		if got := w.CloneEntities(); !reflect.DeepEqual(got, entities) {
+			t.Fatalf("cloned %#v, want %#v", got, entities)
+		}
+	}
+}
+
+func TestCloneEntitiesIsolatesSpawnArrays(t *testing.T) {
+	templates := func() []WorldEntity {
+		child := map[string]any{
+			"lootable": map[string]any{"items": []any{map[string]any{"id": "coin"}, nil}},
+		}
+		return []WorldEntity{{Id: "nest", Components: map[string]any{
+			"spawn": map[string]any{"entity": map[string]any{"components": child}},
+		}}}
+	}
+	w := &World{entities: templates()}
+	a, b := w.CloneEntities(), w.CloneEntities()
+	child, _ := entitySpawnTemplateComponents(a[0])
+	items := child["lootable"].(map[string]any)["items"].([]any)
+	items[0].(map[string]any)["id"] = "changed"
+	items[1] = "changed"
+	a[0].Components["extra"] = true
+	a[0].Id = "changed"
+	if !reflect.DeepEqual(w.entities, templates()) || !reflect.DeepEqual(b, templates()) {
+		t.Fatal("mutating a clone changed the authored template or another instance")
 	}
 }

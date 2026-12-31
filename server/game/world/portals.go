@@ -1,17 +1,18 @@
 package world
 
 import (
-	"encoding/json"
 	"fmt"
+	"slices"
 	"webscape/server/game/component"
 	"webscape/server/math"
 )
 
 // CloneEntities prevents mutable nested spawn templates leaking between instances.
 func (w *World) CloneEntities() []WorldEntity {
-	data, _ := json.Marshal(w.entities)
-	var entities []WorldEntity
-	_ = json.Unmarshal(data, &entities)
+	entities := slices.Clone(w.entities)
+	for i := range entities {
+		entities[i].Components = component.CloneComponentMap(entities[i].Components)
+	}
 	return entities
 }
 
