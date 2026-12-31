@@ -51,6 +51,14 @@ func TestPostgresIncrementalCheckpoint(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	envelopeVersion := func() string {
+		t.Helper()
+		var version string
+		if err := admin.QueryRow(ctx, "SELECT xmin::text FROM webscape_player_saves WHERE world_key=$1", p.worldKey).Scan(&version); err != nil {
+			t.Fatal(err)
+		}
+		return version
+	}
 	row := func() (string, string) {
 		t.Helper()
 		var name, version string
@@ -63,7 +71,11 @@ func TestPostgresIncrementalCheckpoint(t *testing.T) {
 	}
 	save() // First save must persist migrations for players who never log in.
 	_, original := row()
+	beforeIdle := envelopeVersion()
 	save()
+	if envelopeVersion() == beforeIdle {
+		t.Fatal("idle checkpoint skipped the save heartbeat")
+	}
 	g.HandleRegister("account", id, "Original")
 	save()
 	if _, version := row(); version != original {
@@ -77,8 +89,13 @@ func TestPostgresIncrementalCheckpoint(t *testing.T) {
 	// other player. The disconnected account must be retried as well.
 	other := model.NewEntityId()
 	g.HandleRegister("other", other, "bad\x00name")
-	if err := co.Save(ctx); err == nil {
-		t.Fatal("accepted invalid JSONB")
+	beforeFailure, cursor := envelopeVersion(), p.cursor
+	if err := co.Save(ctx); err == nil || err.Error() != "PostgreSQL write players failed (SQLSTATE 22P05)" {
+		t.Fatalf("expected sanitized JSONB error, got %v", err)
+	}
+	// The envelope is always queued first, regardless of player map order.
+	if envelopeVersion() != beforeFailure || p.cursor != cursor {
+		t.Fatal("failed checkpoint advanced the save heartbeat or capture cursor")
 	}
 	if name, version := row(); name != "Original" || version != original {
 		t.Fatal("failed batch changed offline account")
@@ -86,6 +103,9 @@ func TestPostgresIncrementalCheckpoint(t *testing.T) {
 	g.HandleLeave("other")
 	g.HandleRegisterWithUsername("other", other, "Valid")
 	save()
+	if envelopeVersion() == beforeFailure || p.cursor == cursor {
+		t.Fatal("retry did not advance the save heartbeat and capture cursor")
+	}
 	if name, _ := row(); name != "Updated" {
 		t.Fatal("retry lost the disconnected player's update")
 	}
