@@ -32,10 +32,13 @@ func (m *Message) ToDto() messageDto {
 }
 
 func (m *Message) Marshal() string {
-	dto := m.ToDto()
-	json, err := json.Marshal(dto)
+	return string(m.MarshalBytes())
+}
+
+func (m *Message) MarshalBytes() []byte {
+	data, err := json.Marshal(m.ToDto())
 	if err != nil {
 		panic(err)
 	}
-	return string(json)
+	return data
 }
