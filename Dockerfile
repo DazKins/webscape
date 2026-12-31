@@ -8,8 +8,11 @@ COPY client/package.json client/pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
 
 COPY client/ ./
+# Keep the two steps of client/package.json's build separate so a new
+# revision alone only invalidates the bundle containing the build label.
+RUN pnpm exec tsc --noEmit
 ARG WEBSCAPE_BUILD_REVISION
-RUN WEBSCAPE_BUILD_REVISION="$WEBSCAPE_BUILD_REVISION" pnpm run build
+RUN WEBSCAPE_BUILD_REVISION="$WEBSCAPE_BUILD_REVISION" pnpm exec vite build
 
 FROM golang:1.25.2-alpine AS server-builder
 
@@ -30,15 +33,15 @@ FROM alpine:3.22.1
 LABEL org.opencontainers.image.source="https://github.com/dazkins/webscape" \
       org.opencontainers.image.licenses="AGPL-3.0-only"
 
-RUN apk add --no-cache ca-certificates && adduser -D -s /bin/sh appuser
 WORKDIR /app
+RUN apk add --no-cache ca-certificates && adduser -D -s /bin/sh appuser \
+    && mkdir client && chown appuser:appuser /app /app/client
 
-COPY --from=server-builder /app/main ./main
-COPY --from=client-builder /app/client/dist ./client/dist
-COPY config.json ./config.json
-COPY game-project/ ./game-project/
-COPY LICENSE THIRD_PARTY_LICENSES.txt ./
-RUN chown -R appuser:appuser /app
+COPY --chown=appuser:appuser --from=server-builder /app/main ./main
+COPY --chown=appuser:appuser --from=client-builder /app/client/dist ./client/dist
+COPY --chown=appuser:appuser config.json ./config.json
+COPY --chown=appuser:appuser game-project/ ./game-project/
+COPY --chown=appuser:appuser LICENSE THIRD_PARTY_LICENSES.txt ./
 
 USER appuser
 

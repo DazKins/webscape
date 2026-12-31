@@ -62,7 +62,11 @@ jobs:
             org.opencontainers.image.version=pr-${{ github.event.pull_request.number }}-sha-${{ github.event.pull_request.head.sha }}
             org.opencontainers.image.description=Prerelease PR preview for testing only
             io.webscape.prerelease=true
-          cache-from: type=gha,scope=pr-preview
+          # Reuse unchanged layers from the base branch on a PR's first build.
+          # Keep preview writes in their own scope.
+          cache-from: |
+            type=gha,scope=pr-preview
+            type=gha
           cache-to: type=gha,mode=max,scope=pr-preview
 
       - name: Summarize preview build
