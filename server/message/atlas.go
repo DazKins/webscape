@@ -44,7 +44,8 @@ func illustrate(w *world.World) atlasMap {
 	chart := atlasMap{ID: w.MapID, Name: w.DisplayName, Landmarks: []atlasLandmark{}}
 	width := w.GetChunkSize().X
 	pixels := map[world.ChunkCoord][]byte{}
-	for _, chunk := range w.GetChunks() {
+	for _, coord := range w.SortedChunkCoords() {
+		chunk, _ := w.GetChunk(coord)
 		image := make([]byte, len(chunk.Terrain))
 		for i, t := range chunk.Terrain {
 			shade := mapColors[t]

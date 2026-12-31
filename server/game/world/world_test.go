@@ -2,10 +2,39 @@ package world
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
 )
+
+func TestGetChunksReturnsIndependentCopiesInRowOrder(t *testing.T) {
+	want := []ChunkCoord{{X: 2, Y: -1}, {X: -3, Y: 1}, {X: 0, Y: 1}}
+	w := &World{chunks: make(map[ChunkCoord]*Chunk)}
+	for _, coord := range want {
+		w.chunks[coord] = &Chunk{
+			Coordinate: coord, Terrain: []string{"grass"}, Heights: []int{1},
+			Blockers: []bool{false}, Walls: []WorldWall{{Id: "wall"}},
+		}
+	}
+	if got := w.SortedChunkCoords(); !slices.Equal(got, want) {
+		t.Fatalf("chunk coordinates = %v, want %v", got, want)
+	}
+	chunks := w.GetChunks()
+	if len(chunks) != len(want) {
+		t.Fatalf("got %d chunks, want %d", len(chunks), len(want))
+	}
+	for i, chunk := range chunks {
+		if chunk.Coordinate != want[i] {
+			t.Fatalf("chunk %d = %v, want %v", i, chunk.Coordinate, want[i])
+		}
+		chunk.Terrain[0], chunk.Heights[0], chunk.Blockers[0], chunk.Walls[0].Id = "road", 2, true, "changed"
+		original, _ := w.GetChunk(want[i])
+		if original.Terrain[0] != "grass" || original.Heights[0] != 1 || original.Blockers[0] || original.Walls[0].Id != "wall" {
+			t.Fatalf("editing a chunk copy changed the world at %v", want[i])
+		}
+	}
+}
 
 func TestLoadChunksConvertsNegativeLocalPositionsToGlobal(t *testing.T) {
 	gameFS := chunkFS([]string{"chunks/a.json", "chunks/b.json"}, map[string]string{

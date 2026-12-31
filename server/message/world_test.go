@@ -180,3 +180,19 @@ func TestAtlasCoversSurfaceAndCurrentDungeon(t *testing.T) {
 		})
 	}
 }
+
+func BenchmarkWorldAtlas(b *testing.B) {
+	root, err := world.LoadFromGameFolder("../../game-project")
+	if err != nil {
+		b.Fatal(err)
+	}
+	for _, id := range []string{"overworld", "old-mine"} {
+		b.Run(id, func(b *testing.B) {
+			w := root.Maps[id]
+			b.ReportAllocs()
+			for b.Loop() {
+				worldAtlas(w)
+			}
+		})
+	}
+}
