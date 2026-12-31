@@ -119,7 +119,7 @@ function Hud({ game, profile, name, debugMode }: {
 }) {
   const [left, setLeft] = useState<LeftTab>("chat");
   const [right, setRight] = useState<RightTab>("inventory");
-  const [mobile, setMobile] = useState<MobileTab | null>("inventory");
+  const [mobile, setMobile] = useState<MobileTab | null>(null);
   const mobilePanelOpen = profile.isMobileLayout && mobile !== null;
   const chats = useChatHistory(game);
   const conversation = useConversation(game);
