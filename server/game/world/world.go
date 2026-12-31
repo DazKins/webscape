@@ -261,7 +261,8 @@ func (w *World) GetChunk(coord ChunkCoord) (*Chunk, bool) {
 
 func (w *World) HasChunk(coord ChunkCoord) bool { _, ok := w.chunks[coord]; return ok }
 
-func (w *World) GetChunks() []Chunk {
+// SortedChunkCoords returns chunk coordinates ordered by Y, then X.
+func (w *World) SortedChunkCoords() []ChunkCoord {
 	coords := make([]ChunkCoord, 0, len(w.chunks))
 	for coord := range w.chunks {
 		coords = append(coords, coord)
@@ -272,6 +273,11 @@ func (w *World) GetChunks() []Chunk {
 		}
 		return coords[i].Y < coords[j].Y
 	})
+	return coords
+}
+
+func (w *World) GetChunks() []Chunk {
+	coords := w.SortedChunkCoords()
 	result := make([]Chunk, 0, len(coords))
 	for _, coord := range coords {
 		chunk := *w.chunks[coord]
