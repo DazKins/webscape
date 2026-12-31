@@ -99,7 +99,8 @@ class Game extends EventTarget {
   viewport: ViewportSize;
   deviceProfile: DeviceProfile;
   resizeObserver: ResizeObserver;
-  entities: Entity[];
+  private orderedEntities: Entity[] = [];
+  private readonly entitiesById = new Map<string, Entity>();
   entityRenderSystem: EntityRenderSystem;
   quests: QuestDefinition[];
   activeConversation: ConversationPayload | null;
@@ -161,8 +162,6 @@ class Game extends EventTarget {
     this.resizeObserver.observe(sceneLayerRoot);
     window.addEventListener("resize", this.onViewportResize, false);
     window.addEventListener("orientationchange", this.onViewportResize, false);
-
-    this.entities = [];
 
     this.input.registerPointerCallbacks({
       onTouchStart: (event) => {
@@ -380,10 +379,11 @@ class Game extends EventTarget {
       const componentId = entityComponentUpdate.componentId;
       const data = entityComponentUpdate.data;
 
-      let localEntity = this.entities.find((e) => e.getId() === entityId);
+      let localEntity = this.getEntity(entityId);
       if (!localEntity) {
         localEntity = new Entity(entityId);
-        this.entities.push(localEntity);
+        this.orderedEntities.push(localEntity);
+        this.entitiesById.set(entityId, localEntity);
       }
 
       localEntity.setAvailableInteractions(
@@ -413,11 +413,13 @@ class Game extends EventTarget {
       }
     }
 
-    const emptyEntities = this.entities.filter((e) => e.isEmpty());
+    // An entity can lose its last component and gain another in the same update.
+    const emptyEntities = this.orderedEntities.filter((e) => e.isEmpty());
     if (emptyEntities.length > 0) {
-      this.entities = this.entities.filter((e) => !e.isEmpty());
+      for (const entity of emptyEntities) this.entitiesById.delete(entity.getId());
+      this.orderedEntities = this.orderedEntities.filter((e) => this.entitiesById.has(e.getId()));
     }
-    if (entityComponentsUpdates.length) this.world?.setMovementBlockers(this.entities);
+    if (entityComponentsUpdates.length) this.world?.setMovementBlockers(this.orderedEntities);
     // UI observers read a complete snapshot, including removed components.
     const inventoryAcknowledged = this.inventoryPrediction.acknowledge(gameUpdate.inventoryMoveSequence);
     if (inventoryChanged || inventoryAcknowledged) this.dispatchEvent(new InventoryUpdateEvent());
@@ -430,7 +432,7 @@ class Game extends EventTarget {
   update(deltaSeconds: number) {
     // Follow this frame's interpolated position. Picking then uses the same
     // camera transform as the world and HUD renderers.
-    this.entityRenderSystem.update(this.entities, deltaSeconds, this.getMyEntity()?.getId());
+    this.entityRenderSystem.update(this.orderedEntities, deltaSeconds, this.getMyEntity()?.getId());
     if (this.loadingWorld) this.camera.snapTo(this.getEntityFocusPoint(this.myPlayerId) ?? new THREE.Vector3(this.observerFocus.x, 0, this.observerFocus.y));
     this.updateCamera(deltaSeconds);
     if (this.world) {
@@ -444,7 +446,7 @@ class Game extends EventTarget {
 
     if (this.loadingWorld) {
       const ready = this.receivedWorldState && (this.registrationBlocked || !!this.getMyEntity()?.getComponent("position")) &&
-        this.world?.isReady() && this.entities.every(entity => !entity.getComponent("renderable") || !!this.entityRenderSystem.getRenderers()[entity.getId()]);
+        this.world?.isReady() && this.orderedEntities.every(entity => !entity.getComponent("renderable") || !!this.entityRenderSystem.getRenderers()[entity.getId()]);
       this.readyFrames = ready ? this.readyFrames + 1 : 0;
       if (!ready) {
         if (this.world?.hasBuildError()) this.mapLoading.fail();
@@ -509,6 +511,11 @@ class Game extends EventTarget {
     this.dispatchEvent(new Event(PlayerVitalsUpdateEventName));
   }
 
+  private clearEntities() {
+    this.orderedEntities = [];
+    this.entitiesById.clear();
+  }
+
   clearSession() {
     this.loadingWorld = false;
     this.mapLoading.hide(true);
@@ -518,10 +525,10 @@ class Game extends EventTarget {
     this.waypoint = undefined;
     this.ambientOcclusion?.dispose();
     this.ambientOcclusion = undefined;
-    this.entities = [];
+    this.clearEntities();
     this.quests = [];
     this.typedChatText = "";
-    this.entityRenderSystem.update(this.entities, 0);
+    this.entityRenderSystem.update(this.orderedEntities, 0);
   }
 
   prepareForReconnect() {
@@ -557,8 +564,8 @@ class Game extends EventTarget {
     this.entityRenderSystem.clearTransientEffects();
     this.resetServerClock();
     this.world?.dispose();
-    this.entities = [];
-    this.entityRenderSystem.update(this.entities, 0);
+    this.clearEntities();
+    this.entityRenderSystem.update(this.orderedEntities, 0);
     this.quests = worldUpdate.quests ?? [];
     const chunkSize = worldUpdate.chunkSize ?? { x: 32, y: 32 };
     this.observerFocus = worldUpdate.playerSpawn ?? { x: 0, y: 0 };
@@ -604,8 +611,12 @@ class Game extends EventTarget {
     this.entityRenderSystem.showCombatProjectile(payload);
   }
 
+  get entities(): readonly Entity[] {
+    return this.orderedEntities;
+  }
+
   getMyEntity(): Entity | undefined {
-    return this.entities.find((e) => e.getId() === this.myPlayerId);
+    return this.getEntity(this.myPlayerId);
   }
 
   getQuestDefinitions(): QuestDefinition[] {
@@ -613,7 +624,7 @@ class Game extends EventTarget {
   }
 
   getEntity(entityId: string): Entity | undefined {
-    return this.entities.find((entity) => entity.getId() === entityId);
+    return this.entitiesById.get(entityId);
   }
 
   handleBankTransfer(targetEntityId: string, action: "deposit" | "withdraw", itemId: string, quantity: number) {
@@ -649,7 +660,7 @@ class Game extends EventTarget {
   }
 
   getEntityName(entityId: string, fallback = "Unknown"): string {
-    const entity = this.entities.find((e) => e.getId() === entityId);
+    const entity = this.getEntity(entityId);
     const name = entity?.getComponent("metadata")?.name;
     return typeof name === "string" && name.length > 0 ? name : fallback;
   }
@@ -731,7 +742,7 @@ class Game extends EventTarget {
       );
     }
 
-    const entity = this.entities.find((candidate) => candidate.getId() === entityId);
+    const entity = this.getEntity(entityId);
     const position = entity?.getComponent("position");
     if (position && typeof position.x === "number" && typeof position.y === "number") {
       const visualHeight = this.world
