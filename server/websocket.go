@@ -81,7 +81,7 @@ func (w *wsServer) SetDisconnectHandler(handler DisconnectHandler) {
 
 // Broadcast sends a message to all connected clients
 func (w *wsServer) Broadcast(message message.Message) {
-	w.broadcast <- []byte(message.Marshal())
+	w.broadcast <- message.MarshalBytes()
 }
 
 // SendToClient sends a message to a specific client identified by clientID
@@ -91,7 +91,7 @@ func (w *wsServer) SendToClient(clientID string, message message.Message) {
 
 	if client, ok := w.clients[clientID]; ok && client.session.Active() {
 		select {
-		case client.send <- []byte(message.Marshal()):
+		case client.send <- message.MarshalBytes():
 		default:
 			client.conn.Close()
 		}
