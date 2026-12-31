@@ -1,9 +1,12 @@
 package entity
 
 import (
+	"bytes"
+	"encoding/json"
 	"testing"
 	"webscape/server/game/component"
 	"webscape/server/game/world"
+	"webscape/server/math"
 	"webscape/server/util"
 )
 
@@ -305,4 +308,45 @@ func TestCreateAuthoredTutorReplicatesEquippedTool(t *testing.T) {
 		}
 	}
 	t.Fatal("authored tutor equipment missing")
+}
+
+func TestClonedWorldEntitiesMatchJSONRoundTrip(t *testing.T) {
+	root, err := world.LoadFromGameFolder("../../../game-project")
+	if err != nil {
+		t.Fatal(err)
+	}
+	position := func(e world.WorldEntity) math.Vec2 {
+		t.Helper()
+		for _, c := range CreateAuthoredEntity(e) {
+			if p, ok := c.(*component.CPosition); ok {
+				return p.GetPosition()
+			}
+		}
+		t.Fatalf("%s: missing position", e.Id)
+		return math.Vec2{}
+	}
+	for id, w := range root.Maps {
+		data, err := json.Marshal(w.GetEntities())
+		if err != nil {
+			t.Fatal(err)
+		}
+		var previous []world.WorldEntity
+		if err := json.Unmarshal(data, &previous); err != nil {
+			t.Fatal(err)
+		}
+		clones := w.CloneEntities()
+		got, err := json.Marshal(clones)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.Equal(got, data) {
+			t.Fatalf("%s: cloned entity data or order changed", id)
+		}
+		// Global coordinates are ints in the loader and float64 after decoding JSON.
+		for i, e := range clones {
+			if got, want := position(e), position(previous[i]); got != want {
+				t.Fatalf("%s/%s: position %v, want %v", id, e.Id, got, want)
+			}
+		}
+	}
 }
