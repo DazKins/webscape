@@ -148,7 +148,34 @@ try {
     world.applyChunkUpdate({ unload: [{ x: 0, y: 0 }] });
     const unloaded = world.getPointerTile(game.camera, viewport);
     if (world.click.mesh.visible) throw new Error('click remained on unloaded chunk');
-    world.dispose();
+    if (game.getEntity('object') || game.entities.length) throw new Error('removed object still visible');
+
+    // Replacing the last component in one delta must preserve identity and order.
+    const apply = (...changes) => game.handleGameUpdate({
+      entities: changes.map(([entityId, componentId, data]) => ({ entityId, componentId, data })),
+    });
+    game.registerMyPlayerId('player');
+    apply(['player', 'health', {}], ['npc', 'metadata', {}]);
+    const player = game.getMyEntity();
+    let duringUpdate, afterUpdate;
+    game.addEventListener('questlogupdate', () => { duringUpdate = game.getMyEntity(); }, { once: true });
+    game.addEventListener('playerVitalsUpdate', () => { afterUpdate = game.getMyEntity(); }, { once: true });
+    apply(['player', 'health', null], ['player', 'questlog', {}], ['player', 'inventory', {}]);
+    if (!player || player !== duringUpdate || player !== afterUpdate || player !== game.entities[0]) {
+      throw new Error('player changed during component replacement');
+    }
+    game.addEventListener('inventoryUpdate', () => { afterUpdate = game.getMyEntity(); }, { once: true });
+    apply(['player', 'questlog', null], ['player', 'inventory', null]);
+    if (afterUpdate || game.getMyEntity() || game.entities.length !== 1) throw new Error('empty player survived removal');
+    apply(['player', 'health', {}]);
+    const returned = game.getMyEntity();
+    if (!returned || returned === player || returned !== game.entities[1]) throw new Error('invalid player re-entry');
+    game.registerWorld({ environment: 'dungeon' });
+    if (game.getEntity('npc') || game.getMyEntity() || game.entities.length) throw new Error('stale world entities');
+    apply(['player', 'health', {}]);
+    if (!game.getMyEntity() || game.getMyEntity() === returned) throw new Error('invalid player after transfer');
+    game.clearSession();
+    if (game.getEntity('player') || game.entities.length) throw new Error('stale session entities');
     const pixelRatio = game.renderer.getPixelRatio();
     game.renderer.dispose();
     return { positions, tile, stationary, moved, count, beforeUnload, moves, unloaded, pixelRatio };
@@ -162,7 +189,7 @@ try {
   assert.deepEqual(result.moves, Array(2).fill({ type: 'move', data: { x: 1, y: 2 } }));
   assert.equal(result.count, result.beforeUnload + 1);
   assert.equal(result.unloaded, undefined);
-  console.log('Performance checks passed: frame cap, tab suspension, camera timing, pixel ratio, terrain picking cache, movement blockers and click feedback.');
+  console.log('Performance checks passed: frame cap, tab suspension, camera timing, pixel ratio, terrain picking cache, movement blockers, click feedback and entity lifecycle.');
 } finally {
   await browser?.close();
   server.kill();
