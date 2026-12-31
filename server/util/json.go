@@ -65,7 +65,16 @@ func JsonEqual(a, b Json) bool {
 			}
 		}
 		return true
+	case *JObject:
+		// A shared object snapshot can skip walking its entire JSON tree.
+		if a == b {
+			return true
+		}
+		return a != nil && JsonEqual(*a, b)
 	case JObject:
+		if p, ok := b.(*JObject); ok {
+			return p != nil && JsonEqual(a, *p)
+		}
 		v, ok := b.(JObject)
 		if !ok || len(a) != len(v) {
 			return false
