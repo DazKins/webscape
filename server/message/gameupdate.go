@@ -10,7 +10,7 @@ type entityUpdateData struct {
 	EntityId              string    `json:"entityId"`
 	ComponentId           string    `json:"componentId"`
 	Data                  util.Json `json:"data"`
-	AvailableInteractions []string  `json:"availableInteractions"`
+	AvailableInteractions []string  `json:"availableInteractions,omitempty"`
 }
 
 type gameUpdateData struct {

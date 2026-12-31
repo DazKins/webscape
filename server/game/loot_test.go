@@ -60,10 +60,6 @@ func TestLootableObjectAddsAuthoredItemsToPlayerInventory(t *testing.T) {
 	}
 
 	game := NewGameWithWorld(testWorld)
-	broadcasts := []message.Message{}
-	game.RegisterBroadcaster(func(msg message.Message) {
-		broadcasts = append(broadcasts, msg)
-	})
 	sent := []message.Message{}
 	game.RegisterSender(func(clientID string, msg message.Message) {
 		if clientID == "client-1" {
@@ -100,7 +96,10 @@ func TestLootableObjectAddsAuthoredItemsToPlayerInventory(t *testing.T) {
 			t.Fatal("looted once-only chest still offers loot interaction")
 		}
 	}
-	if gameUpdateIncludesInteraction(broadcasts, chestEntityId.String(), "loot") {
+	if !gameUpdateEntityComponents(sent)[chestEntityId.String()]["lootable"] {
+		t.Fatal("client did not receive the looted chest update")
+	}
+	if gameUpdateIncludesInteraction(sent, chestEntityId.String(), "loot") {
 		t.Fatal("post-loot entity update still included loot interaction for chest")
 	}
 }

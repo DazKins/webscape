@@ -118,12 +118,16 @@ try {
     game.scene.updateMatrixWorld(true);
     aim(0, 0, 5);
     checkBlocked('tree over clear ground');
-    game.getEntity('object').setAvailableInteractions(['chop']);
+    game.handleGameUpdate({ entities: [
+      { entityId: 'object', componentId: 'renderable', data: { type: 'tree' }, availableInteractions: ['chop'] },
+    ] });
     let menuTarget;
     game.addEventListener('interactionMenuOpen', event => { menuTarget = event.entityId; });
     window.dispatchEvent(new MouseEvent('contextmenu', { clientX: 400, clientY: 300, button: 2 }));
     if (menuTarget !== 'object') throw new Error('tree interactions were blocked');
-    update({ renderable: null, metadata: { blocksMovement: true, width: 2, height: 2 } });
+    update({ renderable: null });
+    if (game.getEntity('object').getAvailableInteractions().length) throw new Error('removed tree retained interactions');
+    update({ metadata: { blocksMovement: true, width: 2, height: 2 } });
     aim(1, 2);
     checkBlocked('footprint');
     update({ openable: { isOpen: false } });
