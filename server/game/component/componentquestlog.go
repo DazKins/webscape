@@ -1,6 +1,11 @@
 package component
 
-import "webscape/server/util"
+import (
+	"maps"
+	"slices"
+
+	"webscape/server/util"
+)
 
 const ComponentIdQuestLog = ComponentId("questlog")
 
@@ -35,7 +40,8 @@ func (c *CQuestLog) GetId() ComponentId {
 
 func (c *CQuestLog) Serialize() util.Json {
 	active := make(util.JArray, 0, len(c.active))
-	for _, progress := range c.active {
+	for _, id := range slices.Sorted(maps.Keys(c.active)) {
+		progress := c.active[id]
 		active = append(active, util.JObject(map[string]util.Json{
 			"questId":          util.JString(progress.QuestId),
 			"stepId":           util.JString(progress.StepId),
