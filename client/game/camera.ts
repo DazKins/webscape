@@ -3,22 +3,23 @@ import type Input from "../input.ts";
 import type { ViewportSize } from "../responsive.ts";
 
 const NORTH_ANGLE = Math.PI / 2;
+const DEFAULT_DISTANCE = 5;
+const DEFAULT_HEIGHT = 5;
+const MAX_TILT = THREE.MathUtils.degToRad(20);
+const TILT_ZOOM = 0.12;
+const ORBIT_RADIANS_PER_SECOND = 3;
+const ORBIT_RADIANS_PER_PIXEL = 0.008;
+const TILT_SENSITIVITY = 0.5;
 
 export default class Camera {
   private camera: THREE.PerspectiveCamera;
   private input: Input;
 
-  private distance: number;
-  private renderedDistance: number;
-  private angle: number;
-  private height: number;
-  private renderedHeight: number;
-  private orbitSpeed: number;
-  private heightSpeed: number;
-  private dragOrbitSpeed: number;
-  private dragHeightSpeed: number;
-  private minHeight: number;
-  private maxHeight: number;
+  private baseDistance = DEFAULT_DISTANCE;
+  private baseHeight = DEFAULT_HEIGHT;
+  private tiltWeight = 1;
+  private angle = 0;
+  private tilt = 0;
   private cameraTarget: THREE.Vector3;
   private readonly conversationOffset = new THREE.Vector3();
   private readonly panelOffset = new THREE.Vector2();
@@ -32,21 +33,10 @@ export default class Camera {
       0.1,
       1000
     );
-    this.camera.position.z = 5;
-    this.camera.position.y = 5;
+    this.camera.position.z = DEFAULT_DISTANCE;
+    this.camera.position.y = DEFAULT_HEIGHT;
     this.input = input;
 
-    this.distance = 5;
-    this.renderedDistance = this.distance;
-    this.angle = 0;
-    this.height = 5;
-    this.renderedHeight = this.height;
-    this.orbitSpeed = 0.05;
-    this.heightSpeed = 0.1;
-    this.dragOrbitSpeed = 0.008;
-    this.dragHeightSpeed = 0.012;
-    this.minHeight = 2;
-    this.maxHeight = 10;
     this.cameraTarget = new THREE.Vector3(0, 0, 0);
   }
 
@@ -91,11 +81,13 @@ export default class Camera {
   }
 
   orbitByDrag(delta: { x: number; y: number }) {
-    this.angle += delta.x * this.dragOrbitSpeed;
-    this.height = Math.max(
-      this.minHeight,
-      Math.min(this.maxHeight, this.height + delta.y * this.dragHeightSpeed)
-    );
+    this.orbit(delta.x, -delta.y, ORBIT_RADIANS_PER_PIXEL);
+  }
+
+  private orbit(horizontal: number, vertical: number, radiansPerUnit: number) {
+    this.angle += horizontal * radiansPerUnit;
+    const tiltDelta = vertical * radiansPerUnit * TILT_SENSITIVITY;
+    this.tilt = THREE.MathUtils.clamp(this.tilt + tiltDelta, -MAX_TILT, MAX_TILT);
   }
 
   update(
@@ -105,26 +97,10 @@ export default class Camera {
   ) {
     const frameScale = deltaSeconds * 60;
     const smoothing = 1 - Math.pow(0.9, frameScale);
-    let heightChangedByInput = false;
 
-    if (this.input.getKey("arrowleft")) {
-      this.angle += this.orbitSpeed * frameScale;
-    }
-    if (this.input.getKey("arrowright")) {
-      this.angle -= this.orbitSpeed * frameScale;
-    }
-
-    if (this.input.getKey("arrowup")) {
-      this.height = Math.min(this.height + this.heightSpeed * frameScale, this.maxHeight);
-      heightChangedByInput = true;
-    }
-    if (this.input.getKey("arrowdown")) {
-      this.height = Math.max(this.height - this.heightSpeed * frameScale, this.minHeight);
-      heightChangedByInput = true;
-    }
-
-    const desiredDistance = options.distance ?? this.distance;
-    const desiredHeight = options.height ?? this.height;
+    const horizontal = (this.input.getKey("arrowleft") ? 1 : 0) - (this.input.getKey("arrowright") ? 1 : 0);
+    const vertical = (this.input.getKey("arrowup") ? 1 : 0) - (this.input.getKey("arrowdown") ? 1 : 0);
+    this.orbit(horizontal, vertical, ORBIT_RADIANS_PER_SECOND * deltaSeconds);
 
     // Track travel tightly, keeping gentle transitions for slopes and dialogue.
     const follow = 1 - Math.exp(-deltaSeconds / 0.04);
@@ -138,18 +114,24 @@ export default class Camera {
       this.conversationOffset.multiplyScalar(1 - smoothing);
     }
     this.focus.addVectors(this.cameraTarget, this.conversationOffset);
-    this.renderedDistance += (desiredDistance - this.renderedDistance) * smoothing;
-    if (heightChangedByInput && options.height === undefined) {
-      this.renderedHeight = desiredHeight;
-    } else {
-      this.renderedHeight += (desiredHeight - this.renderedHeight) * smoothing;
+
+    // Ease layout and dialogue changes first so manual tilt and zoom respond directly.
+    this.baseDistance += ((options.distance ?? DEFAULT_DISTANCE) - this.baseDistance) * smoothing;
+    this.baseHeight += ((options.height ?? DEFAULT_HEIGHT) - this.baseHeight) * smoothing;
+    this.tiltWeight += ((options.conversationTarget ? 0 : 1) - this.tiltWeight) * smoothing;
+    const tilt = this.tilt * this.tiltWeight;
+    let distance = this.baseDistance;
+    let height = this.baseHeight;
+    if (tilt !== 0) {
+      const pitch = Math.atan2(height, distance) + tilt;
+      const radius = Math.hypot(distance, height) * (1 + (tilt / MAX_TILT) * TILT_ZOOM);
+      distance = radius * Math.cos(pitch);
+      height = radius * Math.sin(pitch);
     }
 
-    this.camera.position.x =
-      this.focus.x + Math.cos(this.angle) * this.renderedDistance;
-    this.camera.position.y = this.focus.y + this.renderedHeight;
-    this.camera.position.z =
-      this.focus.z + Math.sin(this.angle) * this.renderedDistance;
+    this.camera.position.x = this.focus.x + Math.cos(this.angle) * distance;
+    this.camera.position.y = this.focus.y + height;
+    this.camera.position.z = this.focus.z + Math.sin(this.angle) * distance;
 
     this.camera.lookAt(this.focus);
     if (!this.renderedPanelOffset.equals(this.panelOffset)) {

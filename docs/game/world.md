@@ -1,5 +1,7 @@
 # Willowbrook and the outer roads
 
+Hold **↑** or **↓** to raise or lower the camera. On mobile, swipe up or down over the world. Lowering the camera zooms in slightly. Use **←** and **→** or swipe sideways to rotate around your character.
+
 Click or tap the minimap to turn the camera and compass north. Scroll over the minimap to zoom in or out.
 
 Press **M** or tap the folded map beside the minimap to open the world map. North stays at the top. A blue dot with a pulsing ring marks your position. Drag to pan, zoom in for people and services, or choose a destination by name. **M** or **Escape** closes the map. The game keeps running while you read it.
