@@ -162,7 +162,6 @@ func setupConversationTestGame(t *testing.T) (*Game, *[]message.Message, model.E
 	}
 
 	game := NewGameWithWorld(testWorld)
-	game.RegisterBroadcaster(func(message.Message) {})
 	sent := []message.Message{}
 	game.RegisterSender(func(clientID string, msg message.Message) {
 		if clientID == "client-1" {

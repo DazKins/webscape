@@ -228,8 +228,5 @@ func (s *FishingSystem) addActivityLog(entityId model.EntityId, text string, kin
 }
 
 func fishingCatchMessage(yield component.LootItem) string {
-	if yield.Count == 1 {
-		return fmt.Sprintf("You catch 1 %s.", yield.Name())
-	}
 	return fmt.Sprintf("You catch %d %s.", yield.Count, yield.Name())
 }

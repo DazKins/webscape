@@ -21,7 +21,6 @@ func CreatePlayerEntity(id model.EntityId, name string, position math.Vec2, curr
 	healthComponent := component.NewCHealth(100, 100)
 
 	inventoryComponent := component.NewCInventory()
-	// Add some test items to the player's inventory
 	inventoryComponent.AddItem(model.NewItem("ironSword"))
 	inventoryComponent.AddItem(model.NewItem("woodcuttingAxe"))
 	inventoryComponent.AddItem(model.NewItem("fishingRod"))

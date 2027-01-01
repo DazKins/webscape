@@ -196,9 +196,6 @@ func (s *WoodcuttingSystem) addYield(playerEntityId model.EntityId, yield compon
 }
 
 func yieldReceivedMessage(yield component.LootItem) string {
-	if yield.Count == 1 {
-		return fmt.Sprintf("You receive 1 %s.", yield.Name())
-	}
 	return fmt.Sprintf("You receive %d %s.", yield.Count, yield.Name())
 }
 

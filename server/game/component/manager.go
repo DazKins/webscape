@@ -47,11 +47,9 @@ func (c *ComponentManager) GetEntitiesWithComponents(componentIds ...ComponentId
 		return []model.EntityId{}
 	}
 
-	// Get entities for the first component
 	firstComponentEntities := c.GetComponent(componentIds[0])
 	result := make([]model.EntityId, 0)
 
-	// For each entity in the first component, check if it has all other components
 	for entityId := range firstComponentEntities {
 		hasAll := true
 		for i := 1; i < len(componentIds); i++ {

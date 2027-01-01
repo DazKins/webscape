@@ -19,7 +19,6 @@ func snapshotGame(t *testing.T) *Game {
 	}
 	g := NewGameWithWorld(w)
 	g.RegisterSender(func(string, message.Message) {})
-	g.RegisterBroadcaster(func(message.Message) {})
 	g.RetainOfflinePlayers()
 	return g
 }

@@ -51,7 +51,6 @@ func (s *SpawnSystem) updateSpawn(spawn *component.CSpawn) {
 
 func (s *SpawnSystem) spawnChild(spawn *component.CSpawn) {
 	templateComponents := spawn.GetChildTemplateComponents()
-	delete(templateComponents, component.ComponentIdPosition.String())
 	templateComponents[component.ComponentIdPosition.String()] = map[string]any{
 		"x": spawn.GetSpawnPosition().X,
 		"y": spawn.GetSpawnPosition().Y,

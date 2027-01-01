@@ -125,7 +125,6 @@ func TestQuestProgressAdvancesFromGenericEvents(t *testing.T) {
 	}
 
 	game := NewGameWithWorld(testWorld)
-	game.RegisterBroadcaster(func(message.Message) {})
 	game.RegisterSender(func(string, message.Message) {})
 
 	playerEntityId := model.NewEntityId()
@@ -168,7 +167,6 @@ func TestQuestProgressAdvancesFromGenericEvents(t *testing.T) {
 func TestQuestCompletionSendsCompletionMessage(t *testing.T) {
 	testWorld := loadRewardQuestWorld(t, 1)
 	game := NewGameWithWorld(testWorld)
-	game.RegisterBroadcaster(func(message.Message) {})
 	sent := []message.Message{}
 	game.RegisterSender(func(clientID string, msg message.Message) {
 		if clientID == "client-1" {
@@ -204,7 +202,6 @@ func TestQuestStartSendsTargetedMessageAfterQuestLogUpdate(t *testing.T) {
 	}
 
 	game := NewGameWithWorld(testWorld)
-	game.RegisterBroadcaster(func(message.Message) {})
 	sent := map[string][]message.Message{}
 	game.RegisterSender(func(clientID string, msg message.Message) {
 		sent[clientID] = append(sent[clientID], msg)
@@ -259,7 +256,6 @@ func TestGameProjectFirstErrandCompletionSendsMessageAndQuestLogUpdate(t *testin
 	}
 
 	game := NewGameWithWorld(testWorld)
-	game.RegisterBroadcaster(func(message.Message) {})
 	sent := []message.Message{}
 	game.RegisterSender(func(clientID string, msg message.Message) {
 		if clientID == "client-1" {
@@ -357,7 +353,6 @@ func TestGameProjectFirstErrandCompletionSendsMessageAndQuestLogUpdate(t *testin
 func TestQuestRewardOverflowSpawnsLootableRewardDrop(t *testing.T) {
 	testWorld := loadRewardQuestWorld(t, component.InventoryCapacity)
 	game := NewGameWithWorld(testWorld)
-	game.RegisterBroadcaster(func(message.Message) {})
 	sent := []message.Message{}
 	game.RegisterSender(func(clientID string, msg message.Message) {
 		if clientID == "client-1" {
@@ -404,7 +399,6 @@ func TestQuestRewardOverflowSpawnsLootableRewardDrop(t *testing.T) {
 func TestLootingRewardDropRemovesParcel(t *testing.T) {
 	testWorld := loadRewardQuestWorld(t, component.InventoryCapacity)
 	game := NewGameWithWorld(testWorld)
-	game.RegisterBroadcaster(func(message.Message) {})
 	game.RegisterSender(func(string, message.Message) {})
 
 	playerEntityId := model.NewEntityId()

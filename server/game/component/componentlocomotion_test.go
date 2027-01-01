@@ -18,7 +18,4 @@ func TestLocomotionSerializationExcludesLastMovementTick(t *testing.T) {
 	if !util.JsonEqual(serialized, want) {
 		t.Fatalf("serialized locomotion = %#v, want %#v", serialized, want)
 	}
-	if _, exists := serialized.(util.JObject)["lastMovementTick"]; exists {
-		t.Fatal("serialized locomotion exposes its server-only last movement tick")
-	}
 }

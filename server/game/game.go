@@ -608,9 +608,6 @@ func (g *Game) deliverQuestRewards(
 
 	for _, rewardItem := range rewardItems {
 		count := rewardItem.Count
-		if count < 1 {
-			count = 1
-		}
 
 		addedCount := 0
 		droppedCount := 0
@@ -715,10 +712,6 @@ func (g *Game) handleRegister(clientID string, id model.EntityId, name string, p
 		g.sendMessage(clientID, message.NewRegistrationFailedMessage("this connection is already registered"))
 		return
 	}
-	if _, ok := g.clientIdToEntityId.GetKey(id); ok {
-		g.sendMessage(clientID, message.NewRegistrationFailedMessage("this player is already active"))
-		return
-	}
 
 	normalizedName := strings.TrimSpace(name)
 	nameLength := utf8.RuneCountInString(normalizedName)
@@ -796,7 +789,6 @@ func (g *Game) handleRegister(clientID string, id model.EntityId, name string, p
 
 func newClientStreamState() *clientStreamState {
 	return &clientStreamState{
-		streamID:     "",
 		loadedChunks: make(map[world.ChunkCoord]bool),
 		baseline:     make(componentSnapshot),
 	}
@@ -1098,10 +1090,6 @@ func (g *Game) HandleInteract(clientID string, entityId model.EntityId, option c
 	if !optionAllowed {
 		return
 	}
-	if (option == component.InteractionOptionTalk || option == component.InteractionOptionRead) &&
-		g.componentManager.GetEntityComponent(component.ComponentIdConversation, entityId) == nil {
-		return
-	}
 
 	interactingEntityId, ok := g.clientIdToEntityId.Get(clientID)
 	if !ok {
@@ -1120,12 +1108,10 @@ func (g *Game) HandleInteract(clientID string, entityId model.EntityId, option c
 		g.EmitGameEvent(gameevent.NewChatSpoken(interactingEntityId, "I need to defeat "+name+" first."))
 		return
 	}
-	// Set pathing component to path to the target entity
 	pathingComponent := component.NewCPathing(component.PathingTarget{
 		EntityId: util.OptionalSome(entityId),
 	})
 
-	// Set interacting component to track the interaction
 	interactingComponent := component.NewCInteracting(entityId, option)
 	g.stateTransitions.BeginInteraction(interactingEntityId, pathingComponent, interactingComponent)
 }
