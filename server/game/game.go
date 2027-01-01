@@ -789,6 +789,7 @@ func (g *Game) handleRegister(clientID string, id model.EntityId, name string, p
 
 func newClientStreamState() *clientStreamState {
 	return &clientStreamState{
+		streamID:     "",
 		loadedChunks: make(map[world.ChunkCoord]bool),
 		baseline:     make(componentSnapshot),
 	}
