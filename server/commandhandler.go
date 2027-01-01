@@ -3,7 +3,6 @@ package server
 import (
 	"log"
 	"math"
-	"strings"
 	"webscape/server/command"
 	"webscape/server/game"
 	"webscape/server/game/component"
@@ -95,18 +94,13 @@ func (h *ClientCommandHandler) handleRegisterCommand(clientID string, cmd comman
 	}
 	name := username
 	if name == "" {
-		var ok bool
-		name, ok = cmd.Data["name"].(string)
-		if !ok || len([]rune(strings.TrimSpace(name))) < 1 || len([]rune(strings.TrimSpace(name))) > 24 {
-			h.game.RejectRegistration(clientID, "name must be 1–24 characters")
-			return
-		}
-	}
-	if username != "" && len([]rune(strings.TrimSpace(username))) > component.MaxPlayerNameLength {
-		h.game.RejectRegistration(clientID, "username is too long")
-		return
+		name, _ = cmd.Data["name"].(string)
 	}
 	if cmd.Data["takeover"] == true && h.onTakeover != nil {
+		if _, err := game.NormalizePlayerName(name, username != ""); err != nil {
+			h.game.RejectRegistration(clientID, err.Error())
+			return
+		}
 		h.onTakeover(clientID)
 	}
 	defer func() {

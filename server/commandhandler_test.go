@@ -28,6 +28,31 @@ func newCommandHandlerTestGame(t *testing.T) *game.Game {
 	return testGame
 }
 
+func TestInvalidNameRejectedBeforeTakeover(t *testing.T) {
+	for _, tc := range []struct{ source, username, name string }{
+		{"manual", "", "bad\x00name"},
+		{"provider", "bad\x00name", "Valid"},
+	} {
+		t.Run(tc.source, func(t *testing.T) {
+			g := newCommandHandlerTestGame(t)
+			id := model.NewEntityId()
+			g.HandleRegister("active", id, "Original")
+			handler := NewClientCommandHandler(g, func(string) (model.EntityId, string, bool) {
+				return id, tc.username, true
+			})
+			handler.onTakeover = func(string) { t.Fatal("invalid name triggered takeover") }
+			var reply message.Message
+			g.RegisterSender(func(_ string, msg message.Message) { reply = msg })
+			handler.HandleCommand("new", command.Command{Type: command.CommandTypeRegister, Data: map[string]any{
+				"name": tc.name, "takeover": true,
+			}})
+			if reply.Metadata.Type != message.MessageTypeRegistrationFailed || !g.IsRegistered("active") {
+				t.Fatal("expected registration failure with the original player still active")
+			}
+		})
+	}
+}
+
 func TestCommandHandlerIgnoresGameplayBeforeRegistration(t *testing.T) {
 	testGame := newCommandHandlerTestGame(t)
 	handler := NewClientCommandHandler(testGame, func(string) (model.EntityId, string, bool) { return model.EntityId{}, "", false })

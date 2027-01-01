@@ -86,6 +86,7 @@ func TestRegistrationRejectsInvalidNames(t *testing.T) {
 	}{
 		{name: "blank", value: " \t\n "},
 		{name: "overlong unicode", value: strings.Repeat("界", 25)},
+		{name: "embedded NUL", value: "bad\x00name"},
 	}
 
 	for _, test := range tests {
@@ -112,6 +113,29 @@ func TestRegistrationRejectsInvalidNames(t *testing.T) {
 				t.Fatalf("failure payload = %#v", payload)
 			}
 		})
+	}
+}
+
+func TestInvalidProviderNameLeavesReturningPlayerOffline(t *testing.T) {
+	g := instanceFixture(t)
+	id := admitInstancePlayer(g, "original")
+	enterInstance(t, g, "original", id, "shared")
+	restored := instanceFixture(t)
+	if err := restored.RestoreSnapshot(savedBytes(t, g)); err != nil {
+		t.Fatal(err)
+	}
+	restored.HandleConnect("returning")
+	viewer := restored.clients["returning"]
+
+	restored.HandleRegisterWithUsername("returning", id, "bad\x00name")
+	if restored.IsRegistered("returning") || restored.clients["returning"] != viewer || restored.offlinePlayers[id] == nil {
+		t.Fatal("invalid username admitted the player or moved the viewer or offline record")
+	}
+	restored.HandleRegister("returning", id, "Replacement")
+	instance := restored.clientInstance("returning")
+	player := instance.componentManager.GetEntityComponent(component.ComponentIdPlayer, id).(*component.CPlayer)
+	if player.GetName() != "original" {
+		t.Fatal("invalid username overwrote the saved name")
 	}
 }
 

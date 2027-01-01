@@ -664,6 +664,27 @@ func (g *Game) deliverQuestRewards(
 	return deliveries
 }
 
+// NormalizePlayerName checks the selected name before takeover or admission.
+func NormalizePlayerName(name string, providerName bool) (string, error) {
+	name = strings.TrimSpace(name)
+	// PostgreSQL JSONB rejects NUL, which would roll back the entire checkpoint.
+	if strings.ContainsRune(name, '\x00') {
+		return "", fmt.Errorf("name cannot contain a null character")
+	}
+	length := utf8.RuneCountInString(name)
+	if providerName {
+		if length == 0 {
+			return "", fmt.Errorf("name cannot be blank")
+		}
+		if length > component.MaxPlayerNameLength {
+			return "", fmt.Errorf("username is too long")
+		}
+	} else if length < 1 || length > 24 {
+		return "", fmt.Errorf("name must be 1–24 characters")
+	}
+	return name, nil
+}
+
 func (g *Game) HandleRegister(clientID string, id model.EntityId, name string) {
 	g.handleRegister(clientID, id, name, false, false)
 }
@@ -681,6 +702,12 @@ func (g *Game) HandleRegisterGuest(clientID string, id model.EntityId, name stri
 func (g *Game) handleRegister(clientID string, id model.EntityId, name string, providerName, guest bool) {
 	g.stateMutex.Lock()
 	defer g.stateMutex.Unlock()
+
+	normalizedName, err := NormalizePlayerName(name, providerName)
+	if err != nil {
+		g.sendMessage(clientID, message.NewRegistrationFailedMessage(err.Error()))
+		return
+	}
 
 	g.expireInstances()
 	if values := g.offlinePlayers[id]; values != nil {
@@ -717,21 +744,6 @@ func (g *Game) handleRegister(clientID string, id model.EntityId, name string, p
 	}
 	if _, ok := g.clientIdToEntityId.GetKey(id); ok {
 		g.sendMessage(clientID, message.NewRegistrationFailedMessage("this player is already active"))
-		return
-	}
-
-	normalizedName := strings.TrimSpace(name)
-	nameLength := utf8.RuneCountInString(normalizedName)
-	if nameLength == 0 {
-		g.sendMessage(clientID, message.NewRegistrationFailedMessage("name cannot be blank"))
-		return
-	}
-	maxNameLength := 24
-	if providerName {
-		maxNameLength = component.MaxPlayerNameLength
-	}
-	if nameLength > maxNameLength {
-		g.sendMessage(clientID, message.NewRegistrationFailedMessage(fmt.Sprintf("name must be %d characters or fewer", maxNameLength)))
 		return
 	}
 
