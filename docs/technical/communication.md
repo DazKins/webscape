@@ -21,8 +21,9 @@ confirmed inventory. Each `gameUpdate` includes the connection-scoped
 rejections. This acknowledgement accompanies the same tick’s authoritative state,
 even when no components changed. The client removes acknowledged predictions and
 reapplies newer requests; stack quantities and merging await server confirmation.
-Disconnect clears pending moves and resets the sequence. Acknowledgements live in
-connection state, not ECS components or player saves.
+Portal transfers discard previews from the old world stream and keep the move
+sequence. Disconnect clears pending moves and resets the sequence. The server
+stores acknowledgements only on the connection.
 
 The `world.atlas` field contains a public chart for the current map followed by the overworld when underground. A region has a chunk coordinate, display name and a row-major string of palette characters, one per tile. The palette lives in `server/message/atlas.go` and `client/game/world/atlas.ts`. Landmark coordinates mark authored locations, so a wandering shopkeeper can move a few tiles from the symbol. Live entities, loot and interaction state still use interest-filtered updates. Waypoints stay on the client.
 

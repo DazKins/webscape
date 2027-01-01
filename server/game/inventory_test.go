@@ -115,3 +115,28 @@ func TestInventoryMoveAcknowledgementsFollowStateAndAreConnectionScoped(t *testi
 		t.Fatal("new connection inherited acknowledgement")
 	}
 }
+
+func TestInventoryMovesAcrossPortal(t *testing.T) {
+	g := instanceFixture(t)
+	id := admitInstancePlayer(g, "player")
+	inventory := g.componentManager.GetEntityComponent(component.ComponentIdInventory, id).(*component.CInventory)
+	item := inventory.GetAllItems()[0]
+	source := g.clients["player"].streamID
+	g.HandleInventoryMove("player", item.Id, 19, 1, source)
+
+	cave := enterInstance(t, g, "player", id, "enter")
+	state := cave.clients["player"]
+	check := func(sequence uint64, slot util.JNumber) {
+		t.Helper()
+		items := inventory.Serialize().(util.JObject)["items"].(util.JArray)
+		if got := items[0].(util.JObject)["slot"]; got != slot || state.inventoryMoveSequence != sequence {
+			t.Fatalf("got slot %v and sequence %d, want %v and %d", got, state.inventoryMoveSequence, slot, sequence)
+		}
+	}
+	check(1, 19)
+	g.HandleInventoryMove("player", item.Id, 18, 2, source)         // in flight during transfer
+	g.HandleInventoryMove("player", item.Id, 16, 1, state.streamID) // duplicate on new stream
+	check(1, 19)
+	g.HandleInventoryMove("player", item.Id, 17, 3, state.streamID)
+	check(3, 17)
+}

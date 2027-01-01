@@ -41,9 +41,13 @@ export default class InventoryPrediction {
     return items;
   }
 
+  discardPending() {
+    this.pending = [];
+  }
+
   reset() {
     this.sequence = 0;
     this.acknowledged = 0;
-    this.pending = [];
+    this.discardPending();
   }
 }
