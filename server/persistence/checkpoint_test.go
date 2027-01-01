@@ -22,6 +22,20 @@ func checkpointGame(t testing.TB) *game.Game {
 	return g
 }
 
+// Inject a JSONB-incompatible value into a detached capture, after admission.
+type invalidNameCheckpoint struct {
+	*game.Game
+	id model.EntityId
+}
+
+func (s invalidNameCheckpoint) Checkpoint(previous *snapshot.Cursor) (snapshot.State, *snapshot.Cursor, error) {
+	state, next, err := s.Game.Checkpoint(previous)
+	if err == nil {
+		state.Players[s.id.String()]["player"] = snapshot.Component{Version: 1, Data: json.RawMessage(`{"name":"bad\u0000name"}`)}
+	}
+	return state, next, err
+}
+
 func TestPostgresIncrementalCheckpoint(t *testing.T) {
 	ctx, p, admin, _ := postgresFixture(t)
 	g := checkpointGame(t)
@@ -85,12 +99,13 @@ func TestPostgresIncrementalCheckpoint(t *testing.T) {
 	g.HandleLeave("account")
 	g.HandleRegisterWithUsername("account", id, "Updated")
 	g.HandleLeave("account")
-	// PostgreSQL JSONB rejects NUL. Fail the entire batch, then fix only the
-	// other player. The disconnected account must be retried as well.
+	// PostgreSQL JSONB rejects NUL. Retry the same game state with a clean
+	// capture to check the disconnected account is retried as well.
 	other := model.NewEntityId()
-	g.HandleRegister("other", other, "bad\x00name")
+	g.HandleRegister("other", other, "Valid")
 	beforeFailure, cursor := envelopeVersion(), p.cursor
-	if err := co.Save(ctx); err == nil || err.Error() != "PostgreSQL write players failed (SQLSTATE 22P05)" {
+	failing := NewCoordinator(invalidNameCheckpoint{g, other}, p)
+	if err := failing.Save(ctx); err == nil || err.Error() != "PostgreSQL write players failed (SQLSTATE 22P05)" {
 		t.Fatalf("expected sanitized JSONB error, got %v", err)
 	}
 	// The envelope is always queued first, regardless of player map order.
@@ -100,8 +115,6 @@ func TestPostgresIncrementalCheckpoint(t *testing.T) {
 	if name, version := row(); name != "Original" || version != original {
 		t.Fatal("failed batch changed offline account")
 	}
-	g.HandleLeave("other")
-	g.HandleRegisterWithUsername("other", other, "Valid")
 	save()
 	if envelopeVersion() == beforeFailure || p.cursor == cursor {
 		t.Fatal("retry did not advance the save heartbeat and capture cursor")
