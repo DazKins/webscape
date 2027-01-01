@@ -170,12 +170,36 @@ try {
     apply(['player', 'health', {}]);
     const returned = game.getMyEntity();
     if (!returned || returned === player || returned !== game.entities[1]) throw new Error('invalid player re-entry');
+
+    const inventoryMoves = [];
+    game.registerWsClient({ isConnected: true, sendMessage: command => inventoryMoves.push(command.data.sequence) });
+    const inventory = (slot, inventoryMoveSequence) => game.handleGameUpdate({
+      inventoryMoveSequence,
+      entities: [{ entityId: 'player', componentId: 'inventory', data: { width: 4, height: 5, items: [{ id: 'a', slot }] } }],
+    });
+    const previewSlot = () => game.projectInventoryItems(game.getMyEntity().getComponent('inventory').items, 20)[0].slot;
+    inventory(0, 0);
+    game.handleInventoryMove('a', 19);
+    inventory(19, 1);
+    game.handleInventoryMove('a', 18); // Still in flight when the portal changes streams.
     game.registerWorld({ environment: 'dungeon' });
     if (game.getEntity('npc') || game.getMyEntity() || game.entities.length) throw new Error('stale world entities');
     apply(['player', 'health', {}]);
     if (!game.getMyEntity() || game.getMyEntity() === returned) throw new Error('invalid player after transfer');
+    inventory(19, 1);
+    if (previewSlot() !== 19) throw new Error('old inventory preview survived transfer');
+    game.handleInventoryMove('a', 17);
+    if (inventoryMoves.at(-1) !== 3 || previewSlot() !== 17) throw new Error('inventory move sequence or preview lost after transfer');
+    game.handleGameUpdate({ entities: [], inventoryMoveSequence: 3 });
+    if (previewSlot() !== 19) throw new Error('destination acknowledgement ignored');
     game.clearSession();
     if (game.getEntity('player') || game.entities.length) throw new Error('stale session entities');
+    game.registerWorld({});
+    game.registerMyPlayerId('player');
+    inventory(19, 0);
+    game.handleInventoryMove('a', 18);
+    if (inventoryMoves.at(-1) !== 1) throw new Error('inventory sequence survived disconnect');
+    game.clearSession();
     const pixelRatio = game.renderer.getPixelRatio();
     game.renderer.dispose();
     return { positions, tile, stationary, moved, count, beforeUnload, moves, unloaded, pixelRatio };

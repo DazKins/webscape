@@ -45,6 +45,18 @@ test('pending moves rebase onto inventory changes without predicting quantities 
  assert.deepEqual(rebased.map(x => [x.id, x.slot, x.quantity]), [['a', 19, 2], ['new', 1, 1]]);
 });
 
+test('portal transfers discard previews and retain both connection counters', () => {
+ const prediction = new InventoryPrediction();
+ prediction.enqueue('a', 19);
+ prediction.acknowledge(1);
+ prediction.enqueue('a', 18);
+ prediction.discardPending();
+ assert.equal(prediction.project([item('a', 19)], 20)[0].slot, 19);
+ assert.equal(prediction.acknowledge(1), false);
+ assert.equal(prediction.acknowledge(2), true);
+ assert.equal(prediction.enqueue('a', 17).sequence, 3);
+});
+
 test('disconnect clears pending work and restarts the connection sequence', () => {
  const prediction = new InventoryPrediction();
  prediction.enqueue('a', 19);

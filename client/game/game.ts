@@ -519,7 +519,8 @@ class Game extends EventTarget {
   clearSession() {
     this.loadingWorld = false;
     this.mapLoading.hide(true);
-    this.prepareForReconnect();
+    this.inventoryPrediction.reset();
+    this.clearWorldState();
     this.world?.dispose();
     this.world = undefined;
     this.waypoint = undefined;
@@ -531,10 +532,9 @@ class Game extends EventTarget {
     this.entityRenderSystem.update(this.orderedEntities, 0);
   }
 
-  prepareForReconnect() {
+  private clearWorldState() {
     this.entityRenderSystem.clearTransientEffects();
     this.myPlayerId = "";
-    this.inventoryPrediction.reset();
     this.dispatchEvent(new InventoryUpdateEvent());
     this.dismissedBankTargetId = null;
     this.dispatchEvent(new Event(PlayerVitalsUpdateEventName));
@@ -555,7 +555,9 @@ class Game extends EventTarget {
     this.dispatchEvent(new Event("worldChanged"));
     this.touchInteractionTargetId = null;
     const playerId = this.myPlayerId;
-    this.prepareForReconnect();
+    // Portals change the world stream but keep the connection's move sequence.
+    this.inventoryPrediction.discardPending();
+    this.clearWorldState();
     this.myPlayerId = playerId;
     this.serverTickMilliseconds =
       typeof worldUpdate.tickIntervalMs === "number" &&
