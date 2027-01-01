@@ -45,7 +45,7 @@ func TestMapLinksRejectInvalidReferences(t *testing.T) {
 			w.entities = append(w.entities, WorldEntity{Id: "bad", Components: map[string]any{"portal": map[string]any{"mode": "newInstance", "mapId": "old-mine", "arrivalId": "missing"}}})
 		},
 		"unknown mode": func(w *World) {
-			w.entities = append(w.entities, WorldEntity{Id: "bad", Components: map[string]any{"portal": map[string]any{"mode": "private"}}})
+			w.entities = append(w.entities, WorldEntity{Id: "bad", Components: map[string]any{"portal": map[string]any{"mode": "private", "mapId": "old-mine", "arrivalId": "entrance"}}})
 		},
 		"return destination": func(w *World) {
 			w.entities = append(w.entities, WorldEntity{Id: "bad", Components: map[string]any{"portal": map[string]any{"mode": "return", "mapId": ""}}})

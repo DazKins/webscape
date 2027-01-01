@@ -40,6 +40,13 @@ func TestWebSocketSendJSON(t *testing.T) {
 			if got != string(want) {
 				t.Errorf("%s = %s, want %s", path, got, want)
 			}
+			var wire map[string]any
+			if err := json.Unmarshal([]byte(got), &wire); err != nil {
+				t.Fatalf("%s: %v", path, err)
+			}
+			if id, present := wire["streamId"]; present != (msg.StreamID != "") || (present && id != msg.StreamID) {
+				t.Errorf("%s: streamId = %v (present=%t) for stream %q", path, id, present, msg.StreamID)
+			}
 		}
 	}
 }

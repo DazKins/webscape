@@ -161,8 +161,8 @@ func TestQuestProgressAdvancesFromGenericEvents(t *testing.T) {
 	}
 
 	inventory := game.componentManager.GetEntityComponent(component.ComponentIdInventory, playerEntityId).(*component.CInventory)
-	if !inventoryContains(inventory, "Ancient Scroll", "quest") {
-		t.Fatal("quest reward Ancient Scroll was not added to inventory")
+	if got := countInventoryItems(inventory, "Ancient Scroll", "quest"); got != 3 {
+		t.Fatalf("Ancient Scroll count = %d, want 3 (one collected and two quest rewards)", got)
 	}
 }
 
