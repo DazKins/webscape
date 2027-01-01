@@ -138,29 +138,6 @@ func TestMalformedBankCommandsDoNotChangeItems(t *testing.T) {
 	}
 }
 
-func TestMalformedInventoryMovesDoNotChangeState(t *testing.T) {
-	g := newCommandHandlerTestGame(t)
-	g.HandleRegister("player", model.NewEntityId(), "Player")
-	handler := NewClientCommandHandler(g, nil)
-	before, err := g.Snapshot()
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, data := range []map[string]any{nil, {}, {"itemId": 42}, {"itemId": "bad", "slot": 0.0}} {
-		handler.HandleCommand("player", command.Command{Type: command.CommandTypeInventoryMove, Data: data})
-	}
-	for _, slot := range []any{nil, "1", -1.0, 20.0, 0.5, math.NaN(), math.Inf(1)} {
-		handler.HandleCommand("player", command.Command{Type: command.CommandTypeInventoryMove, Data: map[string]any{"itemId": model.NewItemId().String(), "slot": slot}})
-	}
-	after, err := g.Snapshot()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !bytes.Equal(before, after) {
-		t.Fatal("invalid moves changed state")
-	}
-}
-
 func TestInventoryMoveCommandValidatesSequence(t *testing.T) {
 	g := newCommandHandlerTestGame(t)
 	var itemID string
@@ -197,7 +174,17 @@ func TestInventoryMoveCommandValidatesSequence(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, sequence := range []any{nil, "1", 0.0, -1.0, 0.5, math.NaN(), math.Inf(1), 9007199254740992.0} {
+	for _, data := range []map[string]any{
+		nil, {},
+		{"itemId": 42, "slot": 19.0, "sequence": 1.0},
+		{"itemId": "bad", "slot": 19.0, "sequence": 1.0},
+	} {
+		handler.HandleCommand("player", command.Command{Type: command.CommandTypeInventoryMove, Data: data})
+	}
+	for _, slot := range []any{nil, "1", -1.0, 20.0, 1.5, 0.5, math.NaN(), math.Inf(1)} {
+		handler.HandleCommand("player", command.Command{Type: command.CommandTypeInventoryMove, Data: map[string]any{"itemId": itemID, "slot": slot, "sequence": 1.0}})
+	}
+	for _, sequence := range []any{nil, "1", 0.0, -1.0, 0.5, 1.5, math.NaN(), math.Inf(1), 9007199254740992.0} {
 		handler.HandleCommand("player", command.Command{Type: command.CommandTypeInventoryMove, Data: map[string]any{"itemId": itemID, "slot": 19.0, "sequence": sequence}})
 	}
 	after, err := g.Snapshot()
@@ -205,7 +192,7 @@ func TestInventoryMoveCommandValidatesSequence(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !bytes.Equal(before, after) {
-		t.Fatal("invalid sequence changed inventory")
+		t.Fatal("invalid move changed inventory")
 	}
 	handler.HandleCommand("player", command.Command{Type: command.CommandTypeInventoryMove, Data: map[string]any{"itemId": itemID, "slot": 19.0, "sequence": 1.0}})
 	after, err = g.Snapshot()
@@ -213,6 +200,6 @@ func TestInventoryMoveCommandValidatesSequence(t *testing.T) {
 		t.Fatal(err)
 	}
 	if bytes.Equal(before, after) {
-		t.Fatal("valid sequenced move was ignored")
+		t.Fatal("valid move was ignored or an invalid move consumed sequence 1")
 	}
 }

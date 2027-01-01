@@ -159,21 +159,35 @@ func TestBankRejectsInvalidAccess(t *testing.T) {
 func TestBankSharedAcrossBankersAndIsolatedBetweenPlayers(t *testing.T) {
 	g, player, first, inventory := newBankTestGame(t)
 	second := g.componentManager.CreateNewEntity(component.NewCPosition(math.Vec2{X: 0, Y: 1}), &component.CBanker{})
-	g.HandleRegister("other", model.NewEntityId(), "Other")
+	other := model.NewEntityId()
+	g.HandleRegister("other", other, "Other")
 	g.update()
-	g.StartBankingFor(player, first)
+	if !g.StartBankingFor(player, first) {
+		t.Fatal("first banker unavailable")
+	}
+	bank := g.componentManager.GetEntityComponent(component.ComponentIdBank, player).(*component.CBank)
 	item := inventory.GetAllItems()[0]
 	g.HandleBankTransfer("player", first, true, item.Id, 1)
+	if inventory.HasItem(item.Id) || bank.GetItem(item.Id) == nil {
+		t.Fatal("deposit did not move the item into the player's bank")
+	}
 	g.HandleBankClose("player", first)
 	g.HandleInteract("other", first, component.InteractionOptionBank)
 	g.update()
+	if g.componentManager.GetEntityComponent(component.ComponentIdBanking, other) == nil {
+		t.Fatal("other player could not open the bank")
+	}
+	otherInventory := g.componentManager.GetEntityComponent(component.ComponentIdInventory, other).(*component.CInventory)
 	g.HandleBankTransfer("other", first, false, item.Id, 1)
+	if otherInventory.HasItem(item.Id) || bank.GetItem(item.Id) == nil {
+		t.Fatal("another player withdrew the deposited item")
+	}
 	if !g.StartBankingFor(player, second) {
 		t.Fatal("second banker unavailable")
 	}
 	g.HandleBankTransfer("player", second, false, item.Id, 1)
-	if !inventory.HasItem(item.Id) {
-		t.Fatal("bank not global to character or stolen by another player")
+	if !inventory.HasItem(item.Id) || bank.GetItem(item.Id) != nil {
+		t.Fatal("withdrawal at second banker did not move the item back to inventory")
 	}
 	before := inventory.Serialize()
 	g.HandleBankTransfer("player", second, false, item.Id, 1)
@@ -206,6 +220,17 @@ func TestBankPersistsWithoutSessionAndMigratesOldPlayers(t *testing.T) {
 	if restored.componentManager.GetEntityComponent(component.ComponentIdBanking, player) != nil {
 		t.Fatal("bank session restored")
 	}
+
+	// Duplicate the banked item in an otherwise valid inventory grid.
+	backpack := restored.componentManager.GetEntityComponent(component.ComponentIdInventory, player).(*component.CInventory)
+	if !backpack.AddItem(item.Clone()) {
+		t.Fatal("could not add duplicate item to inventory")
+	}
+	duplicated := savedBytes(t, restored)
+	if err := snapshotGame(t).RestoreSnapshot(duplicated); err == nil || !strings.Contains(err.Error(), "saved item has multiple owners") {
+		t.Fatalf("restore error = %v, want multiple owners", err)
+	}
+
 	var snapshot gameSnapshot
 	if err := json.Unmarshal(saved, &snapshot); err != nil {
 		t.Fatal(err)
@@ -219,19 +244,6 @@ func TestBankPersistsWithoutSessionAndMigratesOldPlayers(t *testing.T) {
 	restored.HandleRegister("legacy", player, "Player")
 	if got := restored.componentManager.GetEntityComponent(component.ComponentIdBank, player); got == nil || len(got.(*component.CBank).GetAllItems()) != 0 {
 		t.Fatal("old player did not get empty bank")
-	}
-	// A save must never claim the same item in both containers.
-	record, err := (&component.CInventory{}).Save()
-	if err != nil {
-		t.Fatal(err)
-	}
-	record.Data, _ = json.Marshal(map[string]any{"items": []*model.Item{item}})
-	snapshot.Players[player.String()]["inventory"] = record
-	bankRecord, _ := bank.Save()
-	snapshot.Players[player.String()]["bank"] = bankRecord
-	duplicated, _ := json.Marshal(snapshot)
-	if err := snapshotGame(t).RestoreSnapshot(duplicated); err == nil {
-		t.Fatal("duplicated item in save accepted")
 	}
 }
 

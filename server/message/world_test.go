@@ -150,6 +150,7 @@ func TestAtlasCoversSurfaceAndCurrentDungeon(t *testing.T) {
 			if len(charts) != expected || charts[0].ID != id || charts[expected-1].ID != "overworld" {
 				t.Fatal("expected the current map first and the overworld last")
 			}
+			var starterPixels string
 			for _, chart := range charts {
 				area := root.Maps[chart.ID]
 				chunks := area.GetChunks()
@@ -161,6 +162,9 @@ func TestAtlasCoversSurfaceAndCurrentDungeon(t *testing.T) {
 					if region.Name != c.DisplayName || region.ChunkCoord != c.Coordinate || len(region.Pixels) != len(c.Terrain) {
 						t.Errorf("invalid map image for %s", c.Id)
 					}
+					if chart.ID == "overworld" && c.Id == "starter" {
+						starterPixels = region.Pixels
+					}
 				}
 				for _, point := range chart.Landmarks {
 					coord, _ := area.GlobalToChunk(point.X, point.Y)
@@ -168,6 +172,15 @@ func TestAtlasCoversSurfaceAndCurrentDungeon(t *testing.T) {
 						t.Errorf("invalid landmark %+v", point)
 					}
 				}
+			}
+			// Starter row 3 crosses stone, a wall, grass, water, road, grass and a tree.
+			start := 3*root.GetChunkSize().X + 8
+			const want = "sbgwwwrrrgggt"
+			if len(starterPixels) < start+len(want) {
+				t.Fatal("missing or incomplete starter atlas region")
+			}
+			if got := starterPixels[start : start+len(want)]; got != want {
+				t.Errorf("starter atlas pixels at (8, 3) = %q, want %q", got, want)
 			}
 			if w != root {
 				for _, point := range charts[1].Landmarks {
