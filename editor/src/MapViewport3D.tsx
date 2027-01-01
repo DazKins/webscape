@@ -22,7 +22,6 @@ type TilePointerHandler = (x: number, y: number) => void;
 type TilePointerEnterHandler = (x: number, y: number, buttons: number) => void;
 
 type ViewportState = {
-  scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
   controls: OrbitControls;
   renderer: THREE.WebGLRenderer;
@@ -63,11 +62,9 @@ export function MapViewport3D({
   const stateRef = useRef<ViewportState | null>(null);
   const callbacksRef = useRef({ onTilePointerDown, onTilePointerEnter, onNeighborSelect });
   const worldRef = useRef(world);
-  const selectionRef = useRef(selection);
 
   callbacksRef.current = { onTilePointerDown, onTilePointerEnter, onNeighborSelect };
   worldRef.current = world;
-  selectionRef.current = selection;
 
   useEffect(() => {
     const container = containerRef.current;
@@ -111,7 +108,6 @@ export function MapViewport3D({
     scene.add(keyLight);
 
     const state: ViewportState = {
-      scene,
       camera,
       controls,
       renderer,
@@ -353,7 +349,6 @@ function addWallMarker(root: THREE.Group, world: WorldFormat, wall: WorldWall, s
   const material = new THREE.MeshLambertMaterial({ color: cave ? 0x7b8072 : wall.type === "wood" ? 0x8a5a34 : 0x6b6f76 });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.position.set(wall.x + 0.5, height + (cave ? 0.5 : 0.28), wall.y + 0.5);
-  mesh.userData = { wallId: wall.id };
   root.add(mesh);
 
   if (selected) {
@@ -377,7 +372,6 @@ function addEntityMarker(root: THREE.Group, world: WorldFormat, entity: WorldEnt
   const material = new THREE.MeshLambertMaterial({ color: entityMarkerColor(entity) });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.position.set(position.x + size.width / 2, height + 0.25, position.y + size.height / 2);
-  mesh.userData = { entityId: entity.id };
   root.add(mesh);
 
   if (selected) {

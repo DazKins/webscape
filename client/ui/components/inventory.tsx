@@ -126,10 +126,8 @@ function useInventoryState(props: Props) {
   };
 
   useLayoutEffect(() => {
-    // Update inventory initially
     updateInventory();
 
-    // Listen for inventory update events
     const handler = (_event: InventoryUpdateEvent) => {
       updateInventory();
     };

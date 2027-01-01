@@ -61,19 +61,16 @@ export const createTreeModel: ModelFactory = (options = {}) => {
   for (let stage = 0; stage <= DAMAGE_STAGE_COUNT; stage += 1) {
     const canopy = createDamagedCanopy(stage, canopyColors[stage]);
     canopy.name = `canopyDamage${stage}`;
-    canopy.visible = stage === 0;
     crown.add(canopy);
   }
 
   for (let stage = 1; stage <= DAMAGE_STAGE_COUNT; stage += 1) {
     const marks = createChopMarks(stage);
     marks.name = `chopMarks${stage}`;
-    marks.visible = false;
     standingTree.add(marks);
 
     const chips = createWoodChips(stage);
     chips.name = `woodChips${stage}`;
-    chips.visible = false;
     standingTree.add(chips);
   }
 

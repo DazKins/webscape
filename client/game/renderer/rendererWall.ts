@@ -157,8 +157,6 @@ function addSlopedBox(
   });
 
   const wall = new THREE.Mesh(geometry, material);
-  wall.castShadow = true;
-  wall.receiveShadow = true;
   wall.position.set(
     (startX + endX) / 2,
     (startTerrainHeight + endTerrainHeight) / 2 + WALL_HEIGHT / 2,
@@ -181,8 +179,6 @@ function addBox(
     sharedGeometry(`wallBox:${width}:${height}:${depth}`, () => new RoundedBoxGeometry(width, height, depth, 2, BEVEL_RADIUS)),
     material
   );
-  wall.castShadow = true;
-  wall.receiveShadow = true;
   wall.position.set(x, terrainHeight + height / 2, z);
   scene.add(wall);
 }

@@ -20,8 +20,6 @@ import {
   type TerrainHeightGrid,
 } from "./terrainHeight";
 
-export { terrainColor } from "../assets/construction";
-
 const WATER_GLINT_SPEED = 1.15;
 
 export type ChunkCoordinate = { x: number; y: number };

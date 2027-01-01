@@ -75,7 +75,5 @@ export function addCaveWall(
   const mesh = new THREE.Mesh(caveWallGeometry(hash % 12), material);
   mesh.position.set(x + 0.5, sampleHeight(x + 0.5, y + 0.5), y + 0.5);
   mesh.rotation.y = (hash % 4) * Math.PI / 2;
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
   scene.add(mesh);
 }

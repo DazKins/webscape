@@ -74,7 +74,6 @@ orbit.maxPolarAngle = Math.PI / 2 - 0.02;
 for (const name of modelNames) {
   modelSelect.add(new Option(name, name));
 }
-modelSelect.value = modelName;
 
 loadModel();
 resize();
@@ -153,7 +152,6 @@ function loadModel() {
   if (!modelInstance.animations.some((candidate) => candidate.name === animationName)) {
     animationName = modelInstance.animations[0]?.name ?? "";
   }
-  animationSelect.value = animationName;
   frameCamera();
   if (animationName) {
     modelInstance.seek(animationName, phase);
