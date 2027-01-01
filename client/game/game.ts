@@ -197,8 +197,16 @@ class Game extends EventTarget {
   }
 
   setRegistrationBlocked(blocked: boolean) {
+    // The observer world can arrive while the player still needs the name form.
+    if (blocked) this.mapLoading.hide(true);
+    else if (this.registrationBlocked && this.loadingWorld) this.showLoadingCover();
     this.registrationBlocked = blocked;
     this.input.setWorldBlocked(blocked || this.loadingWorld);
+  }
+
+  private showLoadingCover() {
+    this.loadingStarted = performance.now();
+    this.mapLoading.show(this.worldName || "Entering the world");
   }
 
   setMenuBlocked(blocked: boolean) {
@@ -548,9 +556,8 @@ class Game extends EventTarget {
     this.loadingWorld = true;
     this.receivedWorldState = false;
     this.readyFrames = 0;
-    this.loadingStarted = performance.now();
     this.worldName = worldUpdate.displayName ?? "";
-    this.mapLoading.show(worldUpdate.displayName ?? "Entering the world");
+    if (!this.registrationBlocked) this.showLoadingCover();
     this.input.setWorldBlocked(true);
     this.dispatchEvent(new Event("worldChanged"));
     this.touchInteractionTargetId = null;
