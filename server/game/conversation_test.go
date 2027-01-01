@@ -95,25 +95,27 @@ func TestConversationStartBranchesUseFirstMatchAndFallback(t *testing.T) {
 func setupConversationTestGame(t *testing.T) (*Game, *[]message.Message, model.EntityId, model.EntityId) {
 	t.Helper()
 
-	testWorld, err := world.LoadFromGameFS(chunkTestFS(t, fstest.MapFS{
+	testWorld, err := world.LoadFromGameFS(fstest.MapFS{
 		"game.json": {
 			Data: []byte(`{
-				"formatVersion": 1,
+				"formatVersion": 2,
 				"id": "test_game",
+				"world": { "chunkSize": { "x": 2, "y": 1 } },
 				"files": {
-					"maps": ["maps/test.json"],
+					"chunks": ["chunks/test.json"],
 					"conversations": ["conversations/greeting.json"],
 					"quests": []
 				}
 			}`),
 		},
-		"maps/test.json": {
+		"chunks/test.json": {
 			Data: []byte(`{
-				"formatVersion": 1,
+				"formatVersion": 2,
 				"id": "test",
-				"size": { "x": 2, "y": 1 },
+				"coordinate": { "x": 0, "y": 0 },
 				"terrain": ["grass", "road"],
 				"heights": [0, 0],
+				"blockers": [false, false],
 				"entities": [
 					{
 						"id": "player_spawn",
@@ -156,7 +158,7 @@ func setupConversationTestGame(t *testing.T) (*Game, *[]message.Message, model.E
 				]
 			}`),
 		},
-	}))
+	})
 	if err != nil {
 		t.Fatalf("LoadFromGameFS returned error: %v", err)
 	}
