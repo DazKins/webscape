@@ -37,7 +37,7 @@ mkdir -p client/dist
 WEBSCAPE_CONFIG=config.vite.json go run .
 ```
 
-In the other terminal, run `cd client && pnpm run dev:game` and open **http://127.0.0.1:5173**. Vite serves the current source and proxies auth and gameplay to Go on 127.0.0.1:18080. Keep the exact browser origin for guest cookies and WebSocket checks. Both ports must be free. If needed, change the two addresses in `config.vite.json` together with your browser URL.
+In the other terminal, run `cd client && pnpm run dev:game` and open **http://localhost:5173** or **http://127.0.0.1:5173**. Vite serves the current source and proxies auth and gameplay to Go on 127.0.0.1:18080. Both addresses support guest play, but each has its own cookies. Both ports must be free. If needed, change the two addresses in `config.vite.json` together with your browser URL.
 
 Client edits now use Vite's hot updates or automatic reload. A full page reload starts a fresh guest session. Restart Go after server or authored content changes. Stop both processes with Ctrl+C. Run the production client build for final validation.
 
