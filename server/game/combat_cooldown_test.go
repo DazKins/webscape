@@ -13,12 +13,7 @@ func TestAttackCooldownSurvivesNewIntentAndWeaponChanges(t *testing.T) {
 		t.Run(action, func(t *testing.T) {
 			g, player, inventory := newDropTestGame(t)
 			if action == "unequip" {
-				for _, item := range inventory.GetAllItems() {
-					if item.Name() == "Iron Sword" {
-						g.HandleEquip("player", item.Id)
-						break
-					}
-				}
+				g.HandleEquip("player", starterWeaponID(t, inventory, "ironSword"))
 				equipped := g.componentManager.GetEntityComponent(component.ComponentIdEquipped, player).(*component.CEquipped)
 				if equipped.GetEquippedItem(model.SlotWeapon) == nil {
 					t.Fatal("unequip test requires an equipped weapon")
@@ -52,17 +47,7 @@ func TestAttackCooldownSurvivesNewIntentAndWeaponChanges(t *testing.T) {
 			case "move":
 				g.HandleMove("player", 0, 0)
 			case "equip":
-				var sword *model.Item
-				for _, item := range inventory.GetAllItems() {
-					if item.Name() == "Iron Sword" {
-						sword = item
-						break
-					}
-				}
-				if sword == nil {
-					t.Fatal("missing starter sword")
-				}
-				g.HandleEquip("player", sword.Id)
+				g.HandleEquip("player", starterWeaponID(t, inventory, "ironSword"))
 			case "unequip":
 				g.HandleUnequip("player", model.SlotWeapon)
 			}
@@ -87,17 +72,7 @@ func TestAttackCooldownSurvivesNewIntentAndWeaponChanges(t *testing.T) {
 func TestRepeatedAttackDoesNotInterruptMagicWindup(t *testing.T) {
 	g, player, inventory := newDropTestGame(t)
 	g.componentManager.SetEntityComponent(player, component.NewCPosition(math.Vec2{}))
-	var staff *model.Item
-	for _, item := range inventory.GetAllItems() {
-		if item.Name() == "Magic Staff" {
-			staff = item
-			break
-		}
-	}
-	if staff == nil {
-		t.Fatal("missing starter staff")
-	}
-	g.HandleEquip("player", staff.Id)
+	g.HandleEquip("player", starterWeaponID(t, inventory, "magicStaff"))
 	target := g.componentManager.CreateNewEntity(
 		component.NewCPosition(math.Vec2{X: 1}), component.NewCHealth(100, 100),
 		component.NewCCombatStats(1, 1, 0, 0, 0, 0, 1.5, 1, 4),

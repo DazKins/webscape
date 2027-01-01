@@ -93,19 +93,7 @@ func locomotionUpdateFor(
 		if msg.Metadata.Type != message.MessageTypeGameUpdate {
 			continue
 		}
-		var payload struct {
-			Data struct {
-				ServerTick uint64 `json:"serverTick"`
-				Entities   []struct {
-					EntityId    string          `json:"entityId"`
-					ComponentId string          `json:"componentId"`
-					Data        json.RawMessage `json:"data"`
-				} `json:"entities"`
-			} `json:"data"`
-		}
-		if err := json.Unmarshal([]byte(msg.Marshal()), &payload); err != nil {
-			t.Fatal(err)
-		}
+		payload := decodeGameUpdate(t, msg)
 		for _, update := range payload.Data.Entities {
 			if update.EntityId != entityId.String() ||
 				update.ComponentId != component.ComponentIdLocomotion.String() {

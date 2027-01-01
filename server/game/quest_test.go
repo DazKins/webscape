@@ -227,7 +227,7 @@ func TestQuestStartSendsTargetedMessageAfterQuestLogUpdate(t *testing.T) {
 	game.EmitGameEvent(gameevent.New("conversation:node:new_conversation:accepted", playerEntityId))
 	game.update()
 
-	questLogUpdateIndex := activeQuestGameUpdateIndex(sent["client-1"], playerEntityId.String(), "first_errand")
+	questLogUpdateIndex := questGameUpdateIndex(t, sent["client-1"], playerEntityId.String(), "active", "first_errand")
 	questStartedIndex, started := firstQuestStartedPayload(t, sent["client-1"])
 	if questLogUpdateIndex < 0 {
 		t.Fatal("game update did not include active first_errand questlog record")
@@ -349,7 +349,7 @@ func TestGameProjectFirstErrandCompletionSendsMessageAndQuestLogUpdate(t *testin
 	if completion.Rewards[0].Name != "Ancient Scroll" {
 		t.Fatalf("quest reward = %#v, want Ancient Scroll", completion.Rewards[0])
 	}
-	if !gameUpdateIncludesCompletedQuest(sent, playerEntityId.String(), "first_errand") {
+	if questGameUpdateIndex(t, sent, playerEntityId.String(), "completed", "first_errand") < 0 {
 		t.Fatal("game update did not include completed first_errand questlog record")
 	}
 }
@@ -529,68 +529,25 @@ func firstQuestCompletedPayload(t *testing.T, messages []message.Message) questC
 	return questCompletedPayload{}
 }
 
-func gameUpdateIncludesCompletedQuest(messages []message.Message, entityId string, questId string) bool {
-	for _, msg := range messages {
-		if msg.Metadata.Type != message.MessageTypeGameUpdate {
-			continue
-		}
-		var payload struct {
-			Data struct {
-				Entities []struct {
-					EntityId    string `json:"entityId"`
-					ComponentId string `json:"componentId"`
-					Data        struct {
-						Completed []struct {
-							QuestId string `json:"questId"`
-						} `json:"completed"`
-					} `json:"data"`
-				} `json:"entities"`
-			} `json:"data"`
-		}
-		if err := json.Unmarshal([]byte(msg.Marshal()), &payload); err != nil {
-			continue
-		}
-		for _, update := range payload.Data.Entities {
-			if update.EntityId != entityId || update.ComponentId != component.ComponentIdQuestLog.String() {
-				continue
-			}
-			for _, completed := range update.Data.Completed {
-				if completed.QuestId == questId {
-					return true
-				}
-			}
-		}
-	}
-	return false
-}
-
-func activeQuestGameUpdateIndex(messages []message.Message, entityId string, questId string) int {
+func questGameUpdateIndex(t *testing.T, messages []message.Message, entityId, status, questId string) int {
+	t.Helper()
 	for messageIndex, msg := range messages {
 		if msg.Metadata.Type != message.MessageTypeGameUpdate {
 			continue
 		}
-		var payload struct {
-			Data struct {
-				Entities []struct {
-					EntityId    string `json:"entityId"`
-					ComponentId string `json:"componentId"`
-					Data        struct {
-						Active []struct {
-							QuestId string `json:"questId"`
-						} `json:"active"`
-					} `json:"data"`
-				} `json:"entities"`
-			} `json:"data"`
-		}
-		if err := json.Unmarshal([]byte(msg.Marshal()), &payload); err != nil {
-			continue
-		}
+		payload := decodeGameUpdate(t, msg)
 		for _, update := range payload.Data.Entities {
 			if update.EntityId != entityId || update.ComponentId != component.ComponentIdQuestLog.String() {
 				continue
 			}
-			for _, active := range update.Data.Active {
-				if active.QuestId == questId {
+			var log map[string][]struct {
+				QuestId string `json:"questId"`
+			}
+			if err := json.Unmarshal(update.Data, &log); err != nil {
+				t.Fatalf("unmarshal questlog: %v", err)
+			}
+			for _, record := range log[status] {
+				if record.QuestId == questId {
 					return messageIndex
 				}
 			}

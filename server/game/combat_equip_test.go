@@ -8,6 +8,24 @@ import (
 )
 
 func TestEquippingMagicStaffRestartsCombatWithoutLosingTarget(t *testing.T) {
+	assertCombatRestartOnEquip(t, "magicStaff", model.AttackMethodMagic)
+}
+
+func TestEquippingWoodenBowRestartsCombatWithRangedProfile(t *testing.T) {
+	assertCombatRestartOnEquip(t, "woodenBow", model.AttackMethodRanged)
+}
+
+func starterWeaponID(t *testing.T, inventory *component.CInventory, definitionID string) model.ItemId {
+	t.Helper()
+	weapon := inventory.FindByDefinition(definitionID)
+	if weapon == nil {
+		t.Fatalf("starter inventory has no %s", definitionID)
+	}
+	return weapon.Id
+}
+
+func assertCombatRestartOnEquip(t *testing.T, definitionID string, wantMethod model.AttackMethod) {
+	t.Helper()
 	game := NewGameWithWorld(loadInterestWorld(t))
 	game.RegisterSender(func(string, message.Message) {})
 	playerId := model.NewEntityId()
@@ -19,23 +37,13 @@ func TestEquippingMagicStaffRestartsCombatWithoutLosingTarget(t *testing.T) {
 	combatState.BeginCasting(0, 3)
 	game.componentManager.SetEntityComponent(playerId, combatState)
 	inventory := game.componentManager.GetEntityComponent(component.ComponentIdInventory, playerId).(*component.CInventory)
-	var staff *model.Item
-	for _, item := range inventory.GetAllItems() {
-		if item.Name() == "Magic Staff" {
-			staff = item
-			break
-		}
-	}
-	if staff == nil {
-		t.Fatal("starter inventory has no Magic Staff")
-	}
 
-	game.HandleEquip("player", staff.Id)
+	game.HandleEquip("player", starterWeaponID(t, inventory, definitionID))
 
 	combatState = game.componentManager.GetEntityComponent(component.ComponentIdCombatState, playerId).(*component.CCombatState)
 	if combatState.GetTargetId() != targetId || combatState.GetPhase() != component.CombatPhaseApproaching ||
-		combatState.GetAttackMethod() != model.AttackMethodMagic || combatState.GetWindUpTicks() != 2 {
-		t.Fatalf("combat state after staff equip = target %s phase %s method %s windup %d",
+		combatState.GetAttackMethod() != wantMethod || combatState.GetWindUpTicks() != 2 {
+		t.Fatalf("combat state after %s equip = target %s phase %s method %s windup %d", definitionID,
 			combatState.GetTargetId(), combatState.GetPhase(), combatState.GetAttackMethod(), combatState.GetWindUpTicks())
 	}
 }

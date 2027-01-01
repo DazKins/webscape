@@ -11,11 +11,7 @@ import (
 )
 
 func TestViewerConnectionReceivesSpawnAreaWithoutCreatingPlayer(t *testing.T) {
-	gameWorld, err := world.LoadFromGameFS(interestWorldFS())
-	if err != nil {
-		t.Fatal(err)
-	}
-	game := NewGameWithWorldAndChunkRadius(gameWorld, 0)
+	game := NewGameWithWorldAndChunkRadius(loadInterestWorld(t), 0)
 	sent := []message.Message{}
 	game.RegisterSender(func(_ string, msg message.Message) { sent = append(sent, msg) })
 
@@ -39,11 +35,7 @@ func TestViewerConnectionReceivesSpawnAreaWithoutCreatingPlayer(t *testing.T) {
 }
 
 func TestViewerReceivesOnlyPublicComponents(t *testing.T) {
-	gameWorld, err := world.LoadFromGameFS(interestWorldFS())
-	if err != nil {
-		t.Fatal(err)
-	}
-	game := NewGameWithWorldAndChunkRadius(gameWorld, 0)
+	game := NewGameWithWorldAndChunkRadius(loadInterestWorld(t), 0)
 	sentByClient := map[string][]message.Message{}
 	game.RegisterSender(func(clientID string, msg message.Message) {
 		sentByClient[clientID] = append(sentByClient[clientID], msg)
@@ -83,11 +75,7 @@ func TestViewerReceivesOnlyPublicComponents(t *testing.T) {
 }
 
 func TestRegistrationUpgradesExistingViewerStream(t *testing.T) {
-	gameWorld, err := world.LoadFromGameFS(interestWorldFS())
-	if err != nil {
-		t.Fatal(err)
-	}
-	game := NewGameWithWorldAndChunkRadius(gameWorld, 0)
+	game := NewGameWithWorldAndChunkRadius(loadInterestWorld(t), 0)
 	sent := []message.Message{}
 	game.RegisterSender(func(_ string, msg message.Message) { sent = append(sent, msg) })
 	game.HandleConnect("client")
@@ -114,11 +102,7 @@ func TestRegistrationUpgradesExistingViewerStream(t *testing.T) {
 }
 
 func TestViewerReceivesOngoingPublicUpdates(t *testing.T) {
-	gameWorld, err := world.LoadFromGameFS(interestWorldFS())
-	if err != nil {
-		t.Fatal(err)
-	}
-	game := NewGameWithWorldAndChunkRadius(gameWorld, 0)
+	game := NewGameWithWorldAndChunkRadius(loadInterestWorld(t), 0)
 	sent := []message.Message{}
 	game.RegisterSender(func(_ string, msg message.Message) { sent = append(sent, msg) })
 	game.HandleConnect("viewer")
@@ -138,11 +122,7 @@ func TestViewerReceivesOngoingPublicUpdates(t *testing.T) {
 }
 
 func TestViewerDisconnectRemovesStreamState(t *testing.T) {
-	gameWorld, err := world.LoadFromGameFS(interestWorldFS())
-	if err != nil {
-		t.Fatal(err)
-	}
-	game := NewGameWithWorld(gameWorld)
+	game := NewGameWithWorld(loadInterestWorld(t))
 	game.RegisterSender(func(string, message.Message) {})
 	game.HandleConnect("viewer")
 

@@ -133,28 +133,9 @@ func TestGiveAdminCommand(t *testing.T) {
 			if speech != 0 || len(sent["unregistered"]) != 0 {
 				t.Fatal("command emitted speech or replied to an unregistered connection")
 			}
-			types := messageTypes(sent["owner"])
-			stateIndex := indexOfMessageType(types, message.MessageTypeGameUpdate)
-			replyIndex := indexOfMessageType(types, message.MessageTypeAdminCommandResult)
-			if stateIndex < 0 || replyIndex <= stateIndex {
-				t.Fatalf("missing reply or reply precedes state: %v", types)
-			}
-			var response struct {
-				Data struct {
-					Success bool
-					Message string
-				}
-			}
-			if err := json.Unmarshal([]byte(sent["owner"][replyIndex].Marshal()), &response); err != nil {
-				t.Fatal(err)
-			}
-			if response.Data.Success != (tt.wantID != "") || !strings.Contains(response.Data.Message, tt.reply) {
+			response := privateAdminReplyAfterState(t, sent)
+			if response.Success != (tt.wantID != "") || !strings.Contains(response.Message, tt.reply) {
 				t.Fatalf("unexpected response: %+v", response)
-			}
-			for _, msg := range sent["other"] {
-				if msg.Metadata.Type == message.MessageTypeAdminCommandResult {
-					t.Fatal("private reply leaked")
-				}
 			}
 		})
 	}
@@ -225,34 +206,40 @@ func TestAdminChatAuthorizationAndPrivacy(t *testing.T) {
 			if speech != 0 {
 				t.Fatal("slash command emitted public speech")
 			}
-			types := messageTypes(sent["owner"])
-			stateIndex := indexOfMessageType(types, message.MessageTypeGameUpdate)
-			replyIndex := indexOfMessageType(types, message.MessageTypeAdminCommandResult)
-			if stateIndex < 0 || replyIndex < 0 || stateIndex >= replyIndex {
-				t.Fatalf("response precedes state: %v", types)
-			}
-			var response struct {
-				Data struct {
-					Success bool
-					Message string
-				}
-			}
-			if err := json.Unmarshal([]byte(sent["owner"][replyIndex].Marshal()), &response); err != nil {
-				t.Fatal(err)
-			}
-			if response.Data.Success != tt.allowed || response.Data.Message == "" {
+			response := privateAdminReplyAfterState(t, sent)
+			if response.Success != tt.allowed || response.Message == "" {
 				t.Fatalf("invalid reply: %+v", response)
 			}
 			if len(sent["unregistered"]) != 0 {
 				t.Fatal("unregistered command received a reply")
 			}
-			for _, msg := range sent["other"] {
-				if msg.Metadata.Type == message.MessageTypeAdminCommandResult {
-					t.Fatal("private reply leaked")
-				}
-			}
 		})
 	}
+}
+
+type adminReply struct {
+	Success bool   `json:"success"`
+	Message string `json:"message"`
+}
+
+func privateAdminReplyAfterState(t *testing.T, sent map[string][]message.Message) adminReply {
+	t.Helper()
+	types := messageTypes(sent["owner"])
+	stateIndex := indexOfMessageType(types, message.MessageTypeGameUpdate)
+	replyIndex := indexOfMessageType(types, message.MessageTypeAdminCommandResult)
+	if stateIndex < 0 || replyIndex <= stateIndex {
+		t.Fatalf("missing reply or reply precedes state: %v", types)
+	}
+	if indexOfMessageType(messageTypes(sent["other"]), message.MessageTypeAdminCommandResult) >= 0 {
+		t.Fatal("private reply leaked")
+	}
+	var response struct {
+		Data adminReply `json:"data"`
+	}
+	if err := json.Unmarshal(sent["owner"][replyIndex].MarshalBytes(), &response); err != nil {
+		t.Fatal(err)
+	}
+	return response.Data
 }
 
 func TestResetReplacesAllCharacterStateAndPersists(t *testing.T) {
@@ -340,20 +327,9 @@ func TestResetReplacesAllCharacterStateAndPersists(t *testing.T) {
 		if msg.Metadata.Type != message.MessageTypeGameUpdate {
 			continue
 		}
-		var payload struct {
-			Data struct {
-				Entities []struct {
-					EntityID    string          `json:"entityId"`
-					ComponentID string          `json:"componentId"`
-					Data        json.RawMessage `json:"data"`
-				}
-			}
-		}
-		if err := json.Unmarshal([]byte(msg.Marshal()), &payload); err != nil {
-			t.Fatal(err)
-		}
+		payload := decodeGameUpdate(t, msg)
 		for _, update := range payload.Data.Entities {
-			if update.EntityID == id.String() && update.ComponentID == string(component.ComponentIdCombatState) && string(update.Data) == "null" {
+			if update.EntityId == id.String() && update.ComponentId == string(component.ComponentIdCombatState) && string(update.Data) == "null" {
 				foundRemoval = true
 			}
 		}

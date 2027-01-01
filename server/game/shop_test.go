@@ -54,18 +54,7 @@ func TestTradeLifecycleFacingAndReplication(t *testing.T) {
 			if msg.Metadata.Type != message.MessageTypeGameUpdate {
 				continue
 			}
-			var wire struct {
-				Data struct {
-					Entities []struct {
-						ComponentId string `json:"componentId"`
-						EntityId    string `json:"entityId"`
-						Data        any    `json:"data"`
-					} `json:"entities"`
-				} `json:"data"`
-			}
-			if err := json.Unmarshal([]byte(msg.Marshal()), &wire); err != nil {
-				t.Fatal(err)
-			}
+			wire := decodeGameUpdate(t, msg)
 			for _, delta := range wire.Data.Entities {
 				if delta.ComponentId == "trading" && delta.EntityId == player.String() {
 					found = true
@@ -91,17 +80,9 @@ func TestTradeLifecycleFacingAndReplication(t *testing.T) {
 		if msg.Metadata.Type != message.MessageTypeGameUpdate {
 			continue
 		}
-		var wire struct {
-			Data struct {
-				Entities []struct {
-					ComponentId string `json:"componentId"`
-					Data        any    `json:"data"`
-				} `json:"entities"`
-			} `json:"data"`
-		}
-		json.Unmarshal([]byte(msg.Marshal()), &wire)
+		wire := decodeGameUpdate(t, msg)
 		for _, delta := range wire.Data.Entities {
-			if delta.ComponentId == "trading" && delta.Data == nil {
+			if delta.ComponentId == "trading" && delta.EntityId == player.String() && string(delta.Data) == "null" {
 				removed = true
 			}
 		}
