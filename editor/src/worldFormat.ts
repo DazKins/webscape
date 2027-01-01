@@ -155,8 +155,8 @@ export function validateWorld(world: WorldFormat): ValidationResult {
 
   for (const entity of world.entities) {
     const position = entityPosition(entity);
-    if (!entity.id || !ID_PATTERN.test(entity.id)) {
-      errors.push(`entity id "${entity.id}" is invalid`);
+    if (!entity.id) {
+      errors.push("entity id must not be empty");
     }
     if (!position) {
       errors.push(`entity "${entity.id}" must include a position component`);
@@ -287,12 +287,12 @@ export function serializeWorld(world: WorldFormat): string {
 }
 
 function normalizeEntity(value: unknown): WorldEntity {
-  if (!isObject(value)) {
-    return { id: "entity_invalid", components: {} };
+  if (!isObject(value) || typeof value.id !== "string") {
+    throw new Error("entity id must be a string");
   }
 
   return {
-    id: typeof value.id === "string" ? value.id : "entity_invalid",
+    id: value.id,
     components: isObject(value.components) ? normalizeItemReferences(value.components) : {},
   };
 }

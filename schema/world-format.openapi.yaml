@@ -105,9 +105,11 @@ components:
       properties:
         id:
           type: string
-          pattern: "^[a-z0-9][a-z0-9_-]*$"
+          minLength: 1
+          description: Case-sensitive identifier unique within the map. References must match exactly.
           examples:
             - chest_001
+            - streaming_checkpoint_marketStall_23_16
         components:
           $ref: "#/components/schemas/EntityComponents"
 
