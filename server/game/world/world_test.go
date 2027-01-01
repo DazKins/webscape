@@ -56,6 +56,26 @@ func TestLoadChunksConvertsNegativeLocalPositionsToGlobal(t *testing.T) {
 	}
 }
 
+func TestEntityIDsAndArrivalReferencesAreCaseSensitive(t *testing.T) {
+	load := func(target string) error {
+		entities := fmt.Sprintf(`[
+			{"id":"player_spawn","components":{"position":{"x":0,"y":0},"playerSpawn":{}}},
+			{"id":"Gate.A","components":{"position":{"x":1,"y":0},"arrival":{}}},
+			{"id":"gate.a","components":{"position":{"x":2,"y":0},"portal":{"mode":"shared","mapId":"overworld","arrivalId":%q}}}
+		]`, target)
+		_, err := LoadFromGameFS(chunkFS([]string{"a.json"}, map[string]string{
+			"a.json": testChunk("a", 0, 0, entities),
+		}))
+		return err
+	}
+	if err := load("Gate.A"); err != nil {
+		t.Fatal(err)
+	}
+	if err := load("gate.a"); err == nil || !strings.Contains(err.Error(), "unknown arrival") {
+		t.Fatalf("expected unknown arrival for gate.a, got %v", err)
+	}
+}
+
 func TestMissingChunkIsBlockedAndAdjacentChunksConnect(t *testing.T) {
 	loaded, err := LoadFromGameFS(chunkFS([]string{"chunks/a.json", "chunks/b.json"}, map[string]string{
 		"chunks/a.json": testChunk("a", 0, 0, `[{"id":"player_spawn","components":{"position":{"x":0,"y":0},"playerSpawn":{}}}]`),
