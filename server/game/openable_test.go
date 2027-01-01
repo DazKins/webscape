@@ -94,22 +94,24 @@ func loadOpenableTestWorld(t *testing.T, includeQuest bool) *world.World {
 	gameFS := fstest.MapFS{
 		"game.json": {
 			Data: []byte(`{
-				"formatVersion": 1,
+				"formatVersion": 2,
 				"id": "test_game",
+				"world": { "chunkSize": { "x": 2, "y": 1 } },
 				"files": {
-					"maps": ["maps/test.json"],
+					"chunks": ["chunks/test.json"],
 					"conversations": [],
 					"quests": ` + questPaths + `
 				}
 			}`),
 		},
-		"maps/test.json": {
+		"chunks/test.json": {
 			Data: []byte(`{
-				"formatVersion": 1,
+				"formatVersion": 2,
 				"id": "test",
-				"size": { "x": 2, "y": 1 },
+				"coordinate": { "x": 0, "y": 0 },
 				"terrain": ["grass", "grass"],
 				"heights": [0, 0],
+				"blockers": [false, false],
 				"entities": [
 					{
 						"id": "player_spawn",
@@ -142,7 +144,7 @@ func loadOpenableTestWorld(t *testing.T, includeQuest bool) *world.World {
 		gameFS[path] = file
 	}
 
-	testWorld, err := world.LoadFromGameFS(chunkTestFS(t, gameFS))
+	testWorld, err := world.LoadFromGameFS(gameFS)
 	if err != nil {
 		t.Fatalf("LoadFromGameFS returned error: %v", err)
 	}

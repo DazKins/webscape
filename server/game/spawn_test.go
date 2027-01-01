@@ -121,25 +121,27 @@ func TestSpawnWithZeroDelayRespawnsOnNextSpawnSystemUpdate(t *testing.T) {
 func loadSpawnTestWorld(t *testing.T, respawnTicks int) *world.World {
 	t.Helper()
 
-	testWorld, err := world.LoadFromGameFS(chunkTestFS(t, fstest.MapFS{
+	testWorld, err := world.LoadFromGameFS(fstest.MapFS{
 		"game.json": {
 			Data: []byte(`{
-				"formatVersion": 1,
+				"formatVersion": 2,
 				"id": "test_game",
+				"world": { "chunkSize": { "x": 4, "y": 1 } },
 				"files": {
-					"maps": ["maps/test.json"],
+					"chunks": ["chunks/test.json"],
 					"conversations": [],
 					"quests": []
 				}
 			}`),
 		},
-		"maps/test.json": {
+		"chunks/test.json": {
 			Data: []byte(fmt.Sprintf(`{
-				"formatVersion": 1,
+				"formatVersion": 2,
 				"id": "test",
-				"size": { "x": 4, "y": 1 },
+				"coordinate": { "x": 0, "y": 0 },
 				"terrain": ["grass", "grass", "grass", "grass"],
 				"heights": [0, 0, 0, 0],
+				"blockers": [false, false, false, false],
 				"entities": [
 					{
 						"id": "player_spawn",
@@ -178,7 +180,7 @@ func loadSpawnTestWorld(t *testing.T, respawnTicks int) *world.World {
 				]
 			}`, respawnTicks)),
 		},
-	}))
+	})
 	if err != nil {
 		t.Fatalf("LoadFromGameFS returned error: %v", err)
 	}
