@@ -9,7 +9,6 @@ import (
 	"webscape/server/game/gameevent"
 	"webscape/server/game/model"
 	gamesystem "webscape/server/game/system"
-	"webscape/server/game/world"
 	"webscape/server/math"
 	"webscape/server/message"
 	"webscape/server/util"
@@ -160,7 +159,7 @@ func TestFishingStartRejectsMovementFromCurrentTick(t *testing.T) {
 
 func setupDistantFishingGame(t *testing.T) (*Game, model.EntityId) {
 	t.Helper()
-	loaded, err := world.LoadFromGameFS(fstest.MapFS{
+	loaded := loadTestWorld(t, fstest.MapFS{
 		"game.json": {Data: []byte(`{"formatVersion":2,"id":"distant_fishing_test","world":{"chunkSize":{"x":5,"y":3}},"files":{"chunks":["chunks/test.json"],"conversations":[],"quests":[]}}`)},
 		"chunks/test.json": {Data: []byte(`{
 			"formatVersion":2,"id":"test","coordinate":{"x":0,"y":0},
@@ -173,16 +172,9 @@ func setupDistantFishingGame(t *testing.T) (*Game, model.EntityId) {
 			]
 		}`)},
 	})
-	if err != nil {
-		t.Fatalf("LoadFromGameFS: %v", err)
-	}
 	game := NewGameWithWorld(loaded)
 	game.RegisterSender(func(string, message.Message) {})
-	spotId, ok := firstEntityWithComponent(game, component.ComponentIdFishable)
-	if !ok {
-		t.Fatal("fishable spot was not loaded")
-	}
-	return game, spotId
+	return game, requireFixtureEntity(t, game, component.ComponentIdFishable)
 }
 
 func TestFishingRequiresRodAndCapacity(t *testing.T) {
@@ -408,44 +400,9 @@ func TestFishingStateReplicatesPhaseAndServerTick(t *testing.T) {
 	game.update()
 
 	for _, clientId := range []string{"client-1", "client-2"} {
-		var fishingUpdate *struct {
-			TargetEntityId   string `json:"targetEntityId"`
-			Phase            string `json:"phase"`
-			PhaseStartedTick uint64 `json:"phaseStartedTick"`
-		}
-		var serverTick uint64
-		for _, msg := range sent[clientId] {
-			if msg.Metadata.Type != message.MessageTypeGameUpdate {
-				continue
-			}
-			var payload struct {
-				Data struct {
-					ServerTick uint64 `json:"serverTick"`
-					Entities   []struct {
-						EntityId    string          `json:"entityId"`
-						ComponentId string          `json:"componentId"`
-						Data        json.RawMessage `json:"data"`
-					} `json:"entities"`
-				} `json:"data"`
-			}
-			if err := json.Unmarshal([]byte(msg.Marshal()), &payload); err != nil {
-				t.Fatal(err)
-			}
-			serverTick = payload.Data.ServerTick
-			for _, update := range payload.Data.Entities {
-				if update.EntityId != playerId.String() || update.ComponentId != component.ComponentIdFishing.String() {
-					continue
-				}
-				var state struct {
-					TargetEntityId   string `json:"targetEntityId"`
-					Phase            string `json:"phase"`
-					PhaseStartedTick uint64 `json:"phaseStartedTick"`
-				}
-				if err := json.Unmarshal(update.Data, &state); err != nil {
-					t.Fatal(err)
-				}
-				fishingUpdate = &state
-			}
+		fishingUpdate, serverTick := fishingUpdateFor(t, sent[clientId], playerId)
+		if hasFishingTombstoneAtTick(t, sent[clientId], playerId, 1) {
+			t.Fatalf("fishing state for %s was removed at tick 1", clientId)
 		}
 		if fishingUpdate == nil {
 			t.Fatalf("messages for %s = %v, want replicated fishing state", clientId, messageTypes(sent[clientId]))
@@ -547,19 +504,7 @@ func fishingUpdateFor(
 		if msg.Metadata.Type != message.MessageTypeGameUpdate {
 			continue
 		}
-		var payload struct {
-			Data struct {
-				ServerTick uint64 `json:"serverTick"`
-				Entities   []struct {
-					EntityId    string          `json:"entityId"`
-					ComponentId string          `json:"componentId"`
-					Data        json.RawMessage `json:"data"`
-				} `json:"entities"`
-			} `json:"data"`
-		}
-		if err := json.Unmarshal([]byte(msg.Marshal()), &payload); err != nil {
-			t.Fatal(err)
-		}
+		payload := decodeGameUpdate(t, msg)
 		for _, update := range payload.Data.Entities {
 			if update.EntityId != playerId.String() ||
 				update.ComponentId != component.ComponentIdFishing.String() ||
@@ -588,19 +533,7 @@ func hasFishingTombstoneAtTick(
 		if msg.Metadata.Type != message.MessageTypeGameUpdate {
 			continue
 		}
-		var payload struct {
-			Data struct {
-				ServerTick uint64 `json:"serverTick"`
-				Entities   []struct {
-					EntityId    string          `json:"entityId"`
-					ComponentId string          `json:"componentId"`
-					Data        json.RawMessage `json:"data"`
-				} `json:"entities"`
-			} `json:"data"`
-		}
-		if err := json.Unmarshal([]byte(msg.Marshal()), &payload); err != nil {
-			t.Fatal(err)
-		}
+		payload := decodeGameUpdate(t, msg)
 		for _, update := range payload.Data.Entities {
 			if update.EntityId == playerId.String() &&
 				update.ComponentId == component.ComponentIdFishing.String() &&
@@ -618,14 +551,7 @@ func hasGameUpdateAtTick(t *testing.T, messages []message.Message, wantTick uint
 		if msg.Metadata.Type != message.MessageTypeGameUpdate {
 			continue
 		}
-		var payload struct {
-			Data struct {
-				ServerTick uint64 `json:"serverTick"`
-			} `json:"data"`
-		}
-		if err := json.Unmarshal([]byte(msg.Marshal()), &payload); err != nil {
-			t.Fatal(err)
-		}
+		payload := decodeGameUpdate(t, msg)
 		if payload.Data.ServerTick == wantTick {
 			return true
 		}
@@ -683,17 +609,10 @@ func setupFishingGame(t *testing.T, withQuest bool) (*Game, model.EntityId) {
 			{"id":"chest_001","components":{"position":{"x":0,"y":2},"metadata":{"objectId":"chest_001","name":"Chest","type":"chest","width":1,"height":1,"blocksMovement":true},"renderable":{"type":"chest"},"lootable":{"once":true,"items":[]}}}
 		]
 	}`)}
-	loaded, err := world.LoadFromGameFS(gameFS)
-	if err != nil {
-		t.Fatalf("LoadFromGameFS: %v", err)
-	}
+	loaded := loadTestWorld(t, gameFS)
 	game := NewGameWithWorld(loaded)
 	game.RegisterSender(func(string, message.Message) {})
-	spotId, ok := firstEntityWithComponent(game, component.ComponentIdFishable)
-	if !ok {
-		t.Fatal("fishable spot was not loaded")
-	}
-	return game, spotId
+	return game, requireFixtureEntity(t, game, component.ComponentIdFishable)
 }
 
 func joinFisher(t *testing.T, game *Game, clientId string, name string) model.EntityId {

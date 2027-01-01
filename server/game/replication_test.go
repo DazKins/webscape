@@ -1,6 +1,7 @@
 package game
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 	"webscape/server/game/component"
@@ -8,6 +9,26 @@ import (
 	"webscape/server/message"
 	"webscape/server/util"
 )
+
+type serializedGameUpdate struct {
+	Data struct {
+		ServerTick uint64 `json:"serverTick"`
+		Entities   []struct {
+			EntityId    string          `json:"entityId"`
+			ComponentId string          `json:"componentId"`
+			Data        json.RawMessage `json:"data"`
+		} `json:"entities"`
+	} `json:"data"`
+}
+
+func decodeGameUpdate(t *testing.T, msg message.Message) serializedGameUpdate {
+	t.Helper()
+	var payload serializedGameUpdate
+	if err := json.Unmarshal(msg.MarshalBytes(), &payload); err != nil {
+		t.Fatalf("unmarshal gameUpdate: %v", err)
+	}
+	return payload
+}
 
 type countedRenderable struct {
 	calls int

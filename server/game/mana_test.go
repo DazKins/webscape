@@ -6,7 +6,6 @@ import (
 	"testing"
 	"webscape/server/game/component"
 	"webscape/server/game/model"
-	"webscape/server/game/world"
 	"webscape/server/message"
 	"webscape/server/util"
 )
@@ -91,11 +90,7 @@ func TestLegacyPlayerSaveReceivesMana(t *testing.T) {
 func TestAuthoredManaSettingsControlNewPlayersAndCombat(t *testing.T) {
 	fs := interestWorldFS()
 	fs["game.json"].Data = []byte(strings.Replace(string(fs["game.json"].Data), `{`, `{"mana":{"maxMana":40,"staffCastCost":7,"regenAmount":2,"regenIntervalTicks":10},`, 1))
-	w, err := world.LoadFromGameFS(fs)
-	if err != nil {
-		t.Fatal(err)
-	}
-	g := NewGameWithWorld(w)
+	g := NewGameWithWorld(loadTestWorld(t, fs))
 	g.RegisterSender(func(string, message.Message) {})
 	id, target := model.NewEntityId(), model.NewEntityId()
 	g.HandleRegister("player", id, "Player")
@@ -106,12 +101,7 @@ func TestAuthoredManaSettingsControlNewPlayersAndCombat(t *testing.T) {
 		t.Fatal("new player ignored authored mana maximum")
 	}
 	inventory := g.componentManager.GetEntityComponent(component.ComponentIdInventory, id).(*component.CInventory)
-	for _, item := range inventory.GetAllItems() {
-		if item.DefinitionID == "magicStaff" {
-			g.HandleEquip("player", item.Id)
-			break
-		}
-	}
+	g.HandleEquip("player", starterWeaponID(t, inventory, "magicStaff"))
 	g.stateTransitions.BeginCombat(id, component.NewCCombatState(target))
 	for range 3 {
 		g.update()

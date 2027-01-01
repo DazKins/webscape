@@ -8,7 +8,6 @@ import (
 	"webscape/server/game/component"
 	"webscape/server/game/gameevent"
 	"webscape/server/game/model"
-	"webscape/server/game/world"
 	"webscape/server/message"
 )
 
@@ -207,12 +206,19 @@ func TestRestartingWoodcuttingStartsFreshSwingingPhase(t *testing.T) {
 }
 
 func TestWoodcuttingCancelsOnMoveUnequipAndInvalidTarget(t *testing.T) {
-	t.Run("move", func(t *testing.T) {
+	startChopping := func(t *testing.T, roll int) (*Game, model.EntityId, model.EntityId) {
+		t.Helper()
 		game, treeId := setupWoodcuttingGame(t)
 		playerId := joinWoodcutter(t, game, "client-1", "One")
-		game.woodcuttingSystem.RollSource = func() int { return 0 }
+		game.woodcuttingSystem.RollSource = func() int { return roll }
 		game.HandleInteract("client-1", treeId, component.InteractionOptionChop)
 		game.update()
+		assertWoodcuttingPhase(t, game, playerId, component.WoodcuttingPhaseSwinging, 1)
+		return game, treeId, playerId
+	}
+
+	t.Run("move", func(t *testing.T) {
+		game, _, playerId := startChopping(t, 0)
 		game.HandleMove("client-1", 0, 0)
 		if game.componentManager.GetEntityComponent(component.ComponentIdWoodcutting, playerId) != nil {
 			t.Fatal("move did not cancel woodcutting")
@@ -220,11 +226,7 @@ func TestWoodcuttingCancelsOnMoveUnequipAndInvalidTarget(t *testing.T) {
 	})
 
 	t.Run("another interaction", func(t *testing.T) {
-		game, treeId := setupWoodcuttingGame(t)
-		playerId := joinWoodcutter(t, game, "client-1", "One")
-		game.woodcuttingSystem.RollSource = func() int { return 0 }
-		game.HandleInteract("client-1", treeId, component.InteractionOptionChop)
-		game.update()
+		game, _, playerId := startChopping(t, 0)
 		chestId, ok := firstEntityWithComponent(game, component.ComponentIdLootable)
 		if !ok {
 			t.Fatal("test world has no lootable chest")
@@ -236,11 +238,7 @@ func TestWoodcuttingCancelsOnMoveUnequipAndInvalidTarget(t *testing.T) {
 	})
 
 	t.Run("unequip", func(t *testing.T) {
-		game, treeId := setupWoodcuttingGame(t)
-		playerId := joinWoodcutter(t, game, "client-1", "One")
-		game.woodcuttingSystem.RollSource = func() int { return 0 }
-		game.HandleInteract("client-1", treeId, component.InteractionOptionChop)
-		game.update()
+		game, _, playerId := startChopping(t, 0)
 		game.HandleUnequip("client-1", model.SlotWeapon)
 		game.update()
 		if game.componentManager.GetEntityComponent(component.ComponentIdWoodcutting, playerId) != nil {
@@ -250,11 +248,7 @@ func TestWoodcuttingCancelsOnMoveUnequipAndInvalidTarget(t *testing.T) {
 	})
 
 	t.Run("death", func(t *testing.T) {
-		game, treeId := setupWoodcuttingGame(t)
-		playerId := joinWoodcutter(t, game, "client-1", "One")
-		game.woodcuttingSystem.RollSource = func() int { return 75 }
-		game.HandleInteract("client-1", treeId, component.InteractionOptionChop)
-		game.update()
+		game, treeId, playerId := startChopping(t, 75)
 		durability := woodcuttableFor(t, game, treeId).GetCurrentDurability()
 		health := game.componentManager.GetEntityComponent(component.ComponentIdHealth, playerId).(*component.CHealth)
 		health.SetCurrentHealth(0)
@@ -269,11 +263,7 @@ func TestWoodcuttingCancelsOnMoveUnequipAndInvalidTarget(t *testing.T) {
 	})
 
 	t.Run("target removed", func(t *testing.T) {
-		game, treeId := setupWoodcuttingGame(t)
-		playerId := joinWoodcutter(t, game, "client-1", "One")
-		game.woodcuttingSystem.RollSource = func() int { return 0 }
-		game.HandleInteract("client-1", treeId, component.InteractionOptionChop)
-		game.update()
+		game, treeId, playerId := startChopping(t, 0)
 		game.componentManager.RemoveEntity(treeId)
 		game.update()
 		if game.componentManager.GetEntityComponent(component.ComponentIdWoodcutting, playerId) != nil {
@@ -364,17 +354,10 @@ func setupWoodcuttingGame(t *testing.T) (*Game, model.EntityId) {
 			]
 		}`)},
 	}
-	loaded, err := world.LoadFromGameFS(gameFS)
-	if err != nil {
-		t.Fatalf("LoadFromGameFS: %v", err)
-	}
+	loaded := loadTestWorld(t, gameFS)
 	game := NewGameWithWorld(loaded)
 	game.RegisterSender(func(string, message.Message) {})
-	treeId, ok := firstEntityWithComponent(game, component.ComponentIdWoodcuttable)
-	if !ok {
-		t.Fatal("woodcuttable tree was not loaded")
-	}
-	return game, treeId
+	return game, requireFixtureEntity(t, game, component.ComponentIdWoodcuttable)
 }
 
 func joinPlayer(t *testing.T, game *Game, clientId string, name string) model.EntityId {
@@ -431,19 +414,7 @@ func woodcuttingUpdateFor(
 		if msg.Metadata.Type != message.MessageTypeGameUpdate {
 			continue
 		}
-		var payload struct {
-			Data struct {
-				ServerTick uint64 `json:"serverTick"`
-				Entities   []struct {
-					EntityId    string          `json:"entityId"`
-					ComponentId string          `json:"componentId"`
-					Data        json.RawMessage `json:"data"`
-				} `json:"entities"`
-			} `json:"data"`
-		}
-		if err := json.Unmarshal([]byte(msg.Marshal()), &payload); err != nil {
-			t.Fatal(err)
-		}
+		payload := decodeGameUpdate(t, msg)
 		for _, update := range payload.Data.Entities {
 			if update.EntityId != entityId.String() ||
 				update.ComponentId != component.ComponentIdWoodcutting.String() {

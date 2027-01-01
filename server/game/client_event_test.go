@@ -5,7 +5,6 @@ import (
 	"webscape/server/game/component"
 	"webscape/server/game/gameevent"
 	"webscape/server/game/model"
-	"webscape/server/game/world"
 	servermath "webscape/server/math"
 	"webscape/server/message"
 )
@@ -84,15 +83,6 @@ func TestClientEventsAreSentAfterStateUpdates(t *testing.T) {
 	if gameUpdateIndex < 0 || combatEventIndex < 0 || gameUpdateIndex >= combatEventIndex {
 		t.Fatalf("message order = %v, want gameUpdate before combatResolved", types)
 	}
-}
-
-func loadInterestWorld(t *testing.T) *world.World {
-	t.Helper()
-	gameWorld, err := world.LoadFromGameFS(interestWorldFS())
-	if err != nil {
-		t.Fatal(err)
-	}
-	return gameWorld
 }
 
 func assertOnlyMessageType(t *testing.T, messages []message.Message, want message.MessageType) {

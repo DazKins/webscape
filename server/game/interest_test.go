@@ -1,7 +1,6 @@
 package game
 
 import (
-	"encoding/json"
 	"fmt"
 	"testing"
 	"testing/fstest"
@@ -14,11 +13,7 @@ import (
 )
 
 func TestClientInterestStreamsChunksSnapshotsAndTombstones(t *testing.T) {
-	gameWorld, err := world.LoadFromGameFS(interestWorldFS())
-	if err != nil {
-		t.Fatal(err)
-	}
-	game := NewGameWithWorldAndChunkRadius(gameWorld, 0)
+	game := NewGameWithWorldAndChunkRadius(loadInterestWorld(t), 0)
 	sent := make([]message.Message, 0)
 	game.RegisterSender(func(_ string, msg message.Message) { sent = append(sent, msg) })
 	playerID := model.NewEntityId()
@@ -71,11 +66,7 @@ func TestClientInterestStreamsChunksSnapshotsAndTombstones(t *testing.T) {
 }
 
 func TestActualDeletionUsesSameTombstonePath(t *testing.T) {
-	gameWorld, err := world.LoadFromGameFS(interestWorldFS())
-	if err != nil {
-		t.Fatal(err)
-	}
-	game := NewGameWithWorldAndChunkRadius(gameWorld, 0)
+	game := NewGameWithWorldAndChunkRadius(loadInterestWorld(t), 0)
 	sent := make([]message.Message, 0)
 	game.RegisterSender(func(_ string, msg message.Message) { sent = append(sent, msg) })
 	playerID := model.NewEntityId()
@@ -91,11 +82,7 @@ func TestActualDeletionUsesSameTombstonePath(t *testing.T) {
 }
 
 func TestMovementCommandIsLimitedToLoadedAuthoredChunks(t *testing.T) {
-	gameWorld, err := world.LoadFromGameFS(interestWorldFS())
-	if err != nil {
-		t.Fatal(err)
-	}
-	game := NewGameWithWorldAndChunkRadius(gameWorld, 0)
+	game := NewGameWithWorldAndChunkRadius(loadInterestWorld(t), 0)
 	game.RegisterSender(func(string, message.Message) {})
 	playerID := model.NewEntityId()
 	game.HandleRegister("client", playerID, "player")
@@ -114,11 +101,7 @@ func TestMovementCommandIsLimitedToLoadedAuthoredChunks(t *testing.T) {
 }
 
 func TestBlockedMovePreservesCurrentDestinationUntilDoorOpens(t *testing.T) {
-	gameWorld, err := world.LoadFromGameFS(interestWorldFS())
-	if err != nil {
-		t.Fatal(err)
-	}
-	game := NewGameWithWorldAndChunkRadius(gameWorld, 0)
+	game := NewGameWithWorldAndChunkRadius(loadInterestWorld(t), 0)
 	game.RegisterSender(func(string, message.Message) {})
 	playerID := model.NewEntityId()
 	game.HandleRegister("client", playerID, "player")
@@ -203,19 +186,9 @@ func tombstoneCount(t *testing.T, messages []message.Message, id string) int {
 		if msg.Metadata.Type != message.MessageTypeGameUpdate {
 			continue
 		}
-		var payload struct {
-			Data struct {
-				Entities []struct {
-					EntityID string `json:"entityId"`
-					Data     any    `json:"data"`
-				} `json:"entities"`
-			} `json:"data"`
-		}
-		if err := json.Unmarshal([]byte(msg.Marshal()), &payload); err != nil {
-			t.Fatal(err)
-		}
+		payload := decodeGameUpdate(t, msg)
 		for _, update := range payload.Data.Entities {
-			if update.EntityID == id && update.Data == nil {
+			if update.EntityId == id && string(update.Data) == "null" {
 				count++
 			}
 		}

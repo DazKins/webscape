@@ -6,17 +6,12 @@ import (
 	"testing"
 	"webscape/server/game/component"
 	"webscape/server/game/model"
-	"webscape/server/game/world"
 	"webscape/server/message"
 	"webscape/server/util"
 )
 
 func TestRegistrationNormalizesAndSerializesPlayerName(t *testing.T) {
-	gameWorld, err := world.LoadFromGameFS(interestWorldFS())
-	if err != nil {
-		t.Fatal(err)
-	}
-	game := NewGameWithWorld(gameWorld)
+	game := NewGameWithWorld(loadInterestWorld(t))
 	sent := []message.Message{}
 	game.RegisterSender(func(_ string, msg message.Message) { sent = append(sent, msg) })
 	playerID := model.NewEntityId()
@@ -57,11 +52,7 @@ func TestRegistrationNormalizesAndSerializesPlayerName(t *testing.T) {
 }
 
 func TestAppearanceSnapshotIsDeltaOnly(t *testing.T) {
-	gameWorld, err := world.LoadFromGameFS(interestWorldFS())
-	if err != nil {
-		t.Fatal(err)
-	}
-	game := NewGameWithWorld(gameWorld)
+	game := NewGameWithWorld(loadInterestWorld(t))
 	sent := []message.Message{}
 	game.RegisterSender(func(_ string, msg message.Message) { sent = append(sent, msg) })
 	playerID := model.NewEntityId()
@@ -91,11 +82,7 @@ func TestRegistrationRejectsInvalidNames(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			gameWorld, err := world.LoadFromGameFS(interestWorldFS())
-			if err != nil {
-				t.Fatal(err)
-			}
-			game := NewGameWithWorld(gameWorld)
+			game := NewGameWithWorld(loadInterestWorld(t))
 			sent := []message.Message{}
 			game.RegisterSender(func(_ string, msg message.Message) { sent = append(sent, msg) })
 			playerID := model.NewEntityId()
@@ -140,11 +127,7 @@ func TestInvalidProviderNameLeavesReturningPlayerOffline(t *testing.T) {
 }
 
 func TestRegistrationAcceptsTwentyFourUnicodeCharacters(t *testing.T) {
-	gameWorld, err := world.LoadFromGameFS(interestWorldFS())
-	if err != nil {
-		t.Fatal(err)
-	}
-	game := NewGameWithWorld(gameWorld)
+	game := NewGameWithWorld(loadInterestWorld(t))
 	game.RegisterSender(func(string, message.Message) {})
 
 	game.HandleRegister("client", model.NewEntityId(), strings.Repeat("界", 24))
@@ -155,11 +138,7 @@ func TestRegistrationAcceptsTwentyFourUnicodeCharacters(t *testing.T) {
 }
 
 func TestRegistrationRejectsDuplicateConnectionAndActiveEntityID(t *testing.T) {
-	gameWorld, err := world.LoadFromGameFS(interestWorldFS())
-	if err != nil {
-		t.Fatal(err)
-	}
-	game := NewGameWithWorld(gameWorld)
+	game := NewGameWithWorld(loadInterestWorld(t))
 	sentByClient := map[string][]message.Message{}
 	game.RegisterSender(func(clientID string, msg message.Message) {
 		sentByClient[clientID] = append(sentByClient[clientID], msg)
@@ -182,11 +161,7 @@ func TestRegistrationRejectsDuplicateConnectionAndActiveEntityID(t *testing.T) {
 }
 
 func TestRegistrationAllowsDuplicateNames(t *testing.T) {
-	gameWorld, err := world.LoadFromGameFS(interestWorldFS())
-	if err != nil {
-		t.Fatal(err)
-	}
-	game := NewGameWithWorld(gameWorld)
+	game := NewGameWithWorld(loadInterestWorld(t))
 	game.RegisterSender(func(string, message.Message) {})
 
 	game.HandleRegister("client-1", model.NewEntityId(), "Same Name")
@@ -198,11 +173,7 @@ func TestRegistrationAllowsDuplicateNames(t *testing.T) {
 }
 
 func TestPreRegistrationGameplayCommandsAreIgnored(t *testing.T) {
-	gameWorld, err := world.LoadFromGameFS(interestWorldFS())
-	if err != nil {
-		t.Fatal(err)
-	}
-	game := NewGameWithWorld(gameWorld)
+	game := NewGameWithWorld(loadInterestWorld(t))
 	game.RegisterSender(func(string, message.Message) {})
 
 	game.HandleMove("unregistered", 1, 1)
