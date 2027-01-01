@@ -15,7 +15,6 @@ import (
 func TestSpawnEntityInitializesChildAndDoesNotSerializeSpawnComponent(t *testing.T) {
 	testWorld := loadSpawnTestWorld(t, 20)
 	game := NewGameWithWorld(testWorld)
-	game.RegisterBroadcaster(func(message.Message) {})
 
 	spawnEntityId, spawn := onlySpawn(t, game)
 	childEntityId := assertSpawnChild(t, game, spawn, math.Vec2{X: 2, Y: 0})
@@ -65,7 +64,6 @@ func TestSpawnEntityInitializesChildAndDoesNotSerializeSpawnComponent(t *testing
 func TestSpawnRespawnsAfterDelayAtOriginalPosition(t *testing.T) {
 	testWorld := loadSpawnTestWorld(t, 2)
 	game := NewGameWithWorld(testWorld)
-	game.RegisterBroadcaster(func(message.Message) {})
 
 	_, spawn := onlySpawn(t, game)
 	initialChildEntityId := assertSpawnChild(t, game, spawn, math.Vec2{X: 2, Y: 0})
@@ -106,7 +104,6 @@ func TestSpawnRespawnsAfterDelayAtOriginalPosition(t *testing.T) {
 func TestSpawnWithZeroDelayRespawnsOnNextSpawnSystemUpdate(t *testing.T) {
 	testWorld := loadSpawnTestWorld(t, 0)
 	game := NewGameWithWorld(testWorld)
-	game.RegisterBroadcaster(func(message.Message) {})
 
 	_, spawn := onlySpawn(t, game)
 	initialChildEntityId := assertSpawnChild(t, game, spawn, math.Vec2{X: 2, Y: 0})

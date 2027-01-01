@@ -84,7 +84,6 @@ func (w *wsServer) Broadcast(message message.Message) {
 	w.broadcast <- message.MarshalBytes()
 }
 
-// SendToClient sends a message to a specific client identified by clientID
 func (w *wsServer) SendToClient(clientID string, message message.Message) {
 	w.mutex.Lock()
 	defer w.mutex.Unlock()
@@ -308,7 +307,6 @@ func (wss *wsServer) HandleWebSocket(w http.ResponseWriter, r *http.Request, ses
 	}
 	conn.EnableWriteCompression(true)
 
-	// Generate a UUID for the client
 	clientID := uuid.New().String()
 
 	client := &client{

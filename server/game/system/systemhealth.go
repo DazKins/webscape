@@ -26,7 +26,6 @@ func (s *HealthSystem) Update() {
 	for _, entityId := range entityIds {
 		healthComponent := s.ComponentManager.GetEntityComponent(component.ComponentIdHealth, entityId).(*component.CHealth)
 
-		// If health is zero or below, mark entity for removal
 		if healthComponent.GetCurrentHealth() <= 0 {
 			if s.DeathHandler != nil {
 				s.DeathHandler.EntityDied(entityId)
@@ -58,7 +57,6 @@ func (s *HealthSystem) Update() {
 					combatLog.(*component.CCombatLog).Clear()
 				}
 			} else {
-				// Remove all components from the entity (this effectively removes it)
 				s.ComponentManager.RemoveEntity(entityId)
 			}
 		}

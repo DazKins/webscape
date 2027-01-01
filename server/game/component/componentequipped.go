@@ -36,7 +36,6 @@ func (c *CEquipped) Serialize() util.Json {
 }
 
 func (c *CEquipped) EquipItem(slot model.EquipmentSlot, item *model.Item) *model.Item {
-	// Store the previously equipped item (if any) to return it
 	previouslyEquipped := c.slots[slot]
 	c.slots[slot] = item
 	return previouslyEquipped

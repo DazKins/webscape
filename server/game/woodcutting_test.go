@@ -369,7 +369,6 @@ func setupWoodcuttingGame(t *testing.T) (*Game, model.EntityId) {
 		t.Fatalf("LoadFromGameFS: %v", err)
 	}
 	game := NewGameWithWorld(loaded)
-	game.RegisterBroadcaster(func(message.Message) {})
 	game.RegisterSender(func(string, message.Message) {})
 	treeId, ok := firstEntityWithComponent(game, component.ComponentIdWoodcuttable)
 	if !ok {

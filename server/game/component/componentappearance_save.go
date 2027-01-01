@@ -1,7 +1,5 @@
 package component
 
-import ()
-
 type savedAppearance struct {
 	Appearance Appearance `json:"appearance"`
 }

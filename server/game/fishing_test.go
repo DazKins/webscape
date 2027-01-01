@@ -177,7 +177,6 @@ func setupDistantFishingGame(t *testing.T) (*Game, model.EntityId) {
 		t.Fatalf("LoadFromGameFS: %v", err)
 	}
 	game := NewGameWithWorld(loaded)
-	game.RegisterBroadcaster(func(message.Message) {})
 	game.RegisterSender(func(string, message.Message) {})
 	spotId, ok := firstEntityWithComponent(game, component.ComponentIdFishable)
 	if !ok {
@@ -689,7 +688,6 @@ func setupFishingGame(t *testing.T, withQuest bool) (*Game, model.EntityId) {
 		t.Fatalf("LoadFromGameFS: %v", err)
 	}
 	game := NewGameWithWorld(loaded)
-	game.RegisterBroadcaster(func(message.Message) {})
 	game.RegisterSender(func(string, message.Message) {})
 	spotId, ok := firstEntityWithComponent(game, component.ComponentIdFishable)
 	if !ok {

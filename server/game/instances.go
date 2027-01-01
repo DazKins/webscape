@@ -228,8 +228,6 @@ func (g *Game) applyTransfers() {
 		}
 		if source != destination {
 			delete(source.guestPlayers, id)
-		}
-		if source != destination {
 			delete(source.returns, id)
 		}
 		destination.sendMessage(clientID, message.NewInstanceWorldMessage(destination.world, destination.tickInterval, destination.instanceID))

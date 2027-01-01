@@ -36,7 +36,6 @@ func (p *Postgres) loadCheckpoint(ctx context.Context) (*snapshot.State, error) 
 		var id string
 		var data []byte
 		if err := rows.Scan(&id, &data); err != nil {
-			rows.Close()
 			return nil, dbError("read player", err)
 		}
 		var components map[string]snapshot.Component
@@ -46,7 +45,6 @@ func (p *Postgres) loadCheckpoint(ctx context.Context) (*snapshot.State, error) 
 		}
 		state.Players[id] = components
 	}
-	rows.Close()
 	if err := rows.Err(); err != nil {
 		return nil, dbError("read players", err)
 	}

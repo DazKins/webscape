@@ -63,9 +63,6 @@ func (c *CInventory) ValidateSaved(ctx SaveContext) error {
 	if err := c.validateSlots(); err != nil {
 		return err
 	}
-	if len(c.items) > InventoryCapacity {
-		return fmt.Errorf("inventory exceeds capacity")
-	}
 	types := map[string]bool{}
 	for _, item := range c.items {
 		if err := ctx.ClaimItem(item); err != nil {

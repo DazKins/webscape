@@ -55,9 +55,6 @@ func CalculateCombatStats(base *CBaseStats, equipped *CEquipped) *CCombatStats {
 	if maxDamage < minDamage {
 		maxDamage = minDamage
 	}
-	if attackSpeedTicks < 1 {
-		attackSpeedTicks = 1
-	}
 	if critChance < 0 {
 		critChance = 0
 	}

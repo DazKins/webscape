@@ -75,7 +75,6 @@ func (s *InteractionSystem) processInteraction(
 		}
 
 	case component.InteractionOptionAttack:
-		// Start combat with the target entity
 		combatState := component.NewCCombatState(interacting.GetTargetEntityId())
 		s.entityStateTransitions(s.TickSource).BeginCombat(entityId, combatState)
 
@@ -122,7 +121,6 @@ func (s *InteractionSystem) setOpenableState(targetEntityId model.EntityId, isOp
 }
 
 func (s *InteractionSystem) Update() {
-	// Find all entities that are trying to interact
 	entityIds := s.ComponentManager.GetEntitiesWithComponents(
 		component.ComponentIdInteracting,
 		component.ComponentIdPosition,
@@ -134,12 +132,10 @@ func (s *InteractionSystem) Update() {
 		position := s.ComponentManager.GetEntityComponent(
 			component.ComponentIdPosition, entityId).(*component.CPosition)
 
-		// Check if target entity still exists and get its position
 		targetPositionComponent := s.ComponentManager.GetEntityComponent(
 			component.ComponentIdPosition, interacting.GetTargetEntityId())
 
 		if targetPositionComponent == nil {
-			// Target no longer exists, cancel interaction
 			s.entityStateTransitions(s.TickSource).FinishInteraction(entityId)
 			continue
 		}
@@ -186,10 +182,8 @@ func (s *InteractionSystem) Update() {
 				continue
 			}
 
-			// Ready to interact! Process the interaction
 			s.processInteraction(entityId, interacting)
 
-			// Remove the interacting component after processing
 			transitions.FinishInteraction(entityId)
 		}
 		// If not in range, keep the component and let pathing system handle movement

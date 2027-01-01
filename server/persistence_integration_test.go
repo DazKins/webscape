@@ -2,7 +2,6 @@ package server
 
 import (
 	"context"
-	"encoding/json"
 	"net"
 	"net/http"
 	"os"
@@ -273,7 +272,6 @@ func TestRejectedCommandsCannotTriggerCheckpoints(t *testing.T) {
 			Metadata struct {
 				Type string `json:"type"`
 			} `json:"metadata"`
-			Data json.RawMessage `json:"data"`
 		}
 		if err := ws.ReadJSON(&msg); err != nil {
 			t.Fatal(err)

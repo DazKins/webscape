@@ -12,7 +12,6 @@ import (
 func TestOpenableDoorOffersOpenThenClose(t *testing.T) {
 	testWorld := loadOpenableTestWorld(t, false)
 	game := NewGameWithWorld(testWorld)
-	game.RegisterBroadcaster(func(message.Message) {})
 	game.RegisterSender(func(string, message.Message) {})
 
 	doorEntityId, ok := firstEntityWithComponent(game, component.ComponentIdOpenable)
@@ -44,7 +43,6 @@ func TestOpenableDoorOffersOpenThenClose(t *testing.T) {
 func TestOpeningDoorEmitsQuestEvent(t *testing.T) {
 	testWorld := loadOpenableTestWorld(t, true)
 	game := NewGameWithWorld(testWorld)
-	game.RegisterBroadcaster(func(message.Message) {})
 	game.RegisterSender(func(string, message.Message) {})
 
 	doorEntityId, ok := firstEntityWithComponent(game, component.ComponentIdOpenable)

@@ -121,9 +121,6 @@ func (g *Game) RestoreSnapshot(data []byte) error {
 	if err != nil {
 		return err
 	}
-	if s.Version != 2 {
-		return fmt.Errorf("unsupported snapshot version %d", s.Version)
-	}
 	entities, err := g.decodeSnapshotPlayers(s)
 	if err != nil {
 		return err

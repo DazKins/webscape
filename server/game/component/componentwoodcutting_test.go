@@ -21,7 +21,4 @@ func TestWoodcuttingSerializationExcludesOriginPosition(t *testing.T) {
 	if !util.JsonEqual(serialized, want) {
 		t.Fatalf("serialized woodcutting = %#v, want %#v", serialized, want)
 	}
-	if _, exists := serialized.(util.JObject)["originPosition"]; exists {
-		t.Fatal("serialized woodcutting exposes its server-only origin position")
-	}
 }
