@@ -1,5 +1,5 @@
 import { validateMapLinks } from "./mapsFormat";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { MapViewport3D } from "./MapViewport3D.tsx";
 import {
   createBlankConversationDocument,
@@ -91,6 +91,9 @@ function App() {
   const [worldPath, setWorldPath] = useState<string>(DEFAULT_WORLD_PATH);
   const [status, setStatus] = useState<string>("ready");
   const [dirty, setDirty] = useState(false);
+  const editRevision = useRef(0);
+  const [fileOperation, setFileOperation] = useState<"open" | "save" | null>(null);
+  const fileActionsDisabled = fileOperation !== null || !supportsProjectFolders();
   const [activeTab, setActiveTab] = useState<EditorTab>("map");
   const [tool, setTool] = useState<Tool>("terrain");
   const [selection, setSelection] = useState<Selection>(null);
@@ -156,7 +159,12 @@ function App() {
   const selectedEntity =
     selection?.type === "entity" ? world.entities.find((entity) => entity.id === selection.id) : undefined;
 
-  async function handleNew() {
+  function markDirty() {
+    editRevision.current++;
+    setDirty(true);
+  }
+
+  function handleNew() {
     const nextWorld = createBlankWorld();
     setProject(createBlankGameProject());
     setWorld(nextWorld);
@@ -180,6 +188,7 @@ function App() {
   }
 
   async function handleOpen() {
+    setFileOperation("open");
     try {
       const opened = await openGameProjectFolder();
       setProject(opened.project);
@@ -205,17 +214,23 @@ function App() {
       setStatus("opened project");
     } catch (error) {
       setStatus(errorMessage(error));
+    } finally {
+      setFileOperation(null);
     }
   }
 
-  async function handleSave() {
+  async function handleSave(saveAs: boolean) {
+    if (!canSave) {
+      setStatus("fix validation errors before saving");
+      return;
+    }
+
+    const revision = editRevision.current;
+    setFileOperation("save");
     try {
-      if (!canSave) {
-        setStatus("fix validation errors before saving");
-        return;
-      }
-      if (projectHandle) {
-        const savedProject = await saveGameProjectFolder(
+      let savedProject: GameProject;
+      if (projectHandle && !saveAs) {
+        savedProject = await saveGameProjectFolder(
           projectHandle,
           project,
           worldDocuments,
@@ -226,43 +241,28 @@ function App() {
           deletedConversationPaths,
           deletedQuestPaths
         );
-        setProject(savedProject);
-        setDeletedWorldPaths([]);
-        setDeletedConversationPaths([]);
-        setDeletedQuestPaths([]);
       } else {
         const saved = await saveGameProjectFolderAs(project, worldDocuments, worldPath, conversationDocuments, questDocuments);
-        setProject(saved.project);
+        savedProject = saved.project;
         setProjectHandle(saved.handle);
         setProjectFolderName(saved.handle.name);
-        setDeletedWorldPaths([]);
-        setDeletedConversationPaths([]);
-        setDeletedQuestPaths([]);
       }
-      setDirty(false);
-      setStatus("saved project");
-    } catch (error) {
-      setStatus(errorMessage(error));
-    }
-  }
 
-  async function handleSaveAs() {
-    try {
-      if (!canSave) {
-        setStatus("fix validation errors before saving");
-        return;
+      // Deletions queued after the snapshot still apply to the saved folder.
+      setDeletedWorldPaths(current => current.filter(path => !deletedWorldPaths.includes(path)));
+      setDeletedConversationPaths(current => current.filter(path => !deletedConversationPaths.includes(path)));
+      setDeletedQuestPaths(current => current.filter(path => !deletedQuestPaths.includes(path)));
+      if (editRevision.current === revision) {
+        setProject(savedProject);
+        setDirty(false);
+        setStatus("saved project");
+      } else {
+        setStatus("saved project with newer edits still unsaved");
       }
-      const saved = await saveGameProjectFolderAs(project, worldDocuments, worldPath, conversationDocuments, questDocuments);
-      setProject(saved.project);
-      setProjectHandle(saved.handle);
-      setProjectFolderName(saved.handle.name);
-      setDeletedWorldPaths([]);
-      setDeletedConversationPaths([]);
-      setDeletedQuestPaths([]);
-      setDirty(false);
-      setStatus("saved project");
     } catch (error) {
       setStatus(errorMessage(error));
+    } finally {
+      setFileOperation(null);
     }
   }
 
@@ -271,7 +271,7 @@ function App() {
     value: GameProject[K]
   ) {
     setProject((current) => ({ ...current, [key]: value }));
-    setDirty(true);
+    markDirty();
   }
 
   function createNamedMap() {
@@ -282,7 +282,7 @@ function App() {
     next.entities.push({ id: "entrance", components: { position: { x: 1, y: 1 }, arrival: {} } });
     setProject(current => ({ ...current, files: { ...current.files, chunks: [] }, maps: { ...projectMaps(current), [id]: { displayName: id, chunks: [path] } } }));
     setWorldDocuments(current => ({ ...current, [path]: next }));
-    setWorldPath(path); setWorld(next); setSelection(null); setDirty(true); setNewMapId("");
+    setWorldPath(path); setWorld(next); setSelection(null); markDirty(); setNewMapId("");
   }
 
   function createMap() {
@@ -317,7 +317,7 @@ function App() {
     setWorld(nextWorld);
     setWorldPath(path);
     setSelection(null);
-    setDirty(true);
+    markDirty();
     setStatus("map created");
   }
 
@@ -352,7 +352,7 @@ function App() {
       setWorldPath(nextPath);
       setSelection(null);
     }
-    setDirty(true);
+    markDirty();
     setStatus("map deleted");
   }
 
@@ -386,7 +386,7 @@ function App() {
     setSelectedConversationPath(path);
     setSelectedConversationId(id);
     setSelectedNodeId("start");
-    setDirty(true);
+    markDirty();
     setStatus("conversation created");
   }
 
@@ -429,7 +429,7 @@ function App() {
       setSelectedConversationId(nextConversation?.conversationId ?? null);
       setSelectedNodeId(nextConversation?.startNodeId ?? null);
     }
-    setDirty(true);
+    markDirty();
     setStatus("conversation deleted");
   }
 
@@ -469,7 +469,7 @@ function App() {
         },
       };
     });
-    setDirty(true);
+    markDirty();
   }
 
   function updateSelectedConversationDocument(patch: Partial<ConversationDocument>) {
@@ -491,7 +491,7 @@ function App() {
         },
       };
     });
-    setDirty(true);
+    markDirty();
   }
 
   function addConversationNode() {
@@ -652,7 +652,7 @@ function App() {
     setDeletedQuestPaths((current) => current.filter((candidate) => candidate !== path));
     setSelectedQuestPath(path);
     setSelectedQuestId(id);
-    setDirty(true);
+    markDirty();
     setStatus("quest created");
   }
 
@@ -692,7 +692,7 @@ function App() {
       setSelectedQuestPath(nextQuest?.path ?? null);
       setSelectedQuestId(nextQuest?.questId ?? null);
     }
-    setDirty(true);
+    markDirty();
     setStatus("quest deleted");
   }
 
@@ -730,7 +730,7 @@ function App() {
         },
       };
     });
-    setDirty(true);
+    markDirty();
   }
 
   function updateSelectedQuestDocument(patch: Partial<QuestDocument>) {
@@ -751,7 +751,7 @@ function App() {
         },
       };
     });
-    setDirty(true);
+    markDirty();
   }
 
   function addQuestStep() {
@@ -834,7 +834,7 @@ function App() {
       }));
       return nextWorld;
     });
-    setDirty(true);
+    markDirty();
   }
 
   function clampHeight(value: number) {
@@ -1031,7 +1031,7 @@ function App() {
   }
 
   return (
-    <div className="appShell">
+    <div className="appShell" inert={fileOperation === "open"}>
       <header className="topBar">
         <div className="projectHeader">
           <h1>Game Editor</h1>
@@ -1060,10 +1060,10 @@ function App() {
           </p>
         </div>
         <div className="fileActions">
-          <button type="button" onClick={handleNew}>New</button>
-          <button type="button" onClick={handleOpen} disabled={!supportsProjectFolders()}>Open Project</button>
-          <button type="button" onClick={handleSave} disabled={!supportsProjectFolders()}>Save</button>
-          <button type="button" onClick={handleSaveAs} disabled={!supportsProjectFolders()}>Save As</button>
+          <button type="button" onClick={handleNew} disabled={fileOperation !== null}>New</button>
+          <button type="button" onClick={handleOpen} disabled={fileActionsDisabled}>Open Project</button>
+          <button type="button" onClick={() => handleSave(false)} disabled={fileActionsDisabled}>Save</button>
+          <button type="button" onClick={() => handleSave(true)} disabled={fileActionsDisabled}>Save As</button>
         </div>
       </header>
 
@@ -1102,6 +1102,7 @@ function App() {
                 setProject(current => ({ ...current, files: { ...current.files, chunks: [] }, maps: {
                   ...projectMaps(current), [activeMapId]: { ...projectMaps(current)[activeMapId], environment },
                 } }));
+                markDirty();
               }}>
                 <option value="outdoor">Outdoor — day and night</option>
                 <option value="dungeon">Dungeon — dark and foggy</option>
