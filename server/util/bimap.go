@@ -1,9 +1,6 @@
 package util
 
-import (
-	"fmt"
-	"sync"
-)
+import "sync"
 
 // BiMap is a bi-directional map that allows efficient lookups in both directions.
 // K is the type for keys, V is the type for values.
@@ -58,33 +55,4 @@ func (b *BiMap[K, V]) Delete(key K) {
 		delete(b.forward, key)
 		delete(b.backward, value)
 	}
-}
-
-func (b *BiMap[K, V]) DeleteValue(value V) {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-
-	if key, exists := b.backward[value]; exists {
-		delete(b.backward, value)
-		delete(b.forward, key)
-	}
-}
-
-func (b *BiMap[K, V]) Size() int {
-	b.mu.RLock()
-	defer b.mu.RUnlock()
-	return len(b.forward)
-}
-
-func (b *BiMap[K, V]) Clear() {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	b.forward = make(map[K]V)
-	b.backward = make(map[V]K)
-}
-
-func (b *BiMap[K, V]) String() string {
-	b.mu.RLock()
-	defer b.mu.RUnlock()
-	return fmt.Sprintf("BiMap{%v}", b.forward)
 }
