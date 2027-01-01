@@ -1,2 +1,0 @@
-.container { composes: tooltip from "./uiPanel.module.css"; }
-.text { font: 600 17px var(--title-font); color: var(--gold); margin: 0; }

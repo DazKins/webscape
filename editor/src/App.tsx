@@ -35,7 +35,6 @@ import {
   DEFAULT_WORLD_PATH,
   filenameFromProjectPath,
   isValidProjectPath,
-  isValidProjectFilename,
   mapPathFromFilename,
   questPathFromFilename,
   validateGameProject,
@@ -295,10 +294,6 @@ function App() {
     const name = mapNameInput.trim() || `Chunk (${coordinate.x}, ${coordinate.y})`;
     const id = `chunk_${coordinate.x < 0 ? `n${-coordinate.x}` : coordinate.x}_${coordinate.y < 0 ? `n${-coordinate.y}` : coordinate.y}`;
     const filename = `${id}.json`;
-    if (!isValidProjectFilename(filename)) {
-      setStatus("map name is invalid");
-      return;
-    }
     const path = project.maps ? `maps/${activeMapId}/${filename}` : mapPathFromFilename(filename);
     if (allChunkPaths(project).includes(path)) {
       setStatus("map already exists");
@@ -365,10 +360,6 @@ function App() {
     const name = conversationNameInput.trim();
     const id = sanitizeConversationId(name);
     const filename = `${id}.json`;
-    if (!isValidProjectFilename(filename)) {
-      setStatus("conversation name is invalid");
-      return;
-    }
     const path = conversationPathFromFilename(filename);
     if (project.files.conversations.includes(path)) {
       setStatus("conversation already exists");
@@ -638,10 +629,6 @@ function App() {
     const name = questNameInput.trim();
     const id = sanitizeQuestId(name);
     const filename = `${id}.json`;
-    if (!isValidProjectFilename(filename)) {
-      setStatus("quest name is invalid");
-      return;
-    }
     const path = questPathFromFilename(filename);
     if (project.files.quests.includes(path)) {
       setStatus("quest already exists");

@@ -561,8 +561,6 @@ class Game extends EventTarget {
       typeof worldUpdate.tickIntervalMs === "number" &&
       Number.isFinite(worldUpdate.tickIntervalMs) && worldUpdate.tickIntervalMs > 0
         ? worldUpdate.tickIntervalMs : SERVER_TICK_MILLISECONDS;
-    this.entityRenderSystem.clearTransientEffects();
-    this.resetServerClock();
     this.world?.dispose();
     this.clearEntities();
     this.entityRenderSystem.update(this.orderedEntities, 0);
@@ -707,10 +705,6 @@ class Game extends EventTarget {
 
   getActiveConversation(): ConversationPayload | null {
     return this.activeConversation;
-  }
-
-  isInConversation(): boolean {
-    return this.activeConversation !== null;
   }
 
   getConversationTargetEntityId(): string | null {

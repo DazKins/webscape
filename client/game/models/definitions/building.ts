@@ -73,7 +73,6 @@ export const createBuildingModel: ModelFactory = (options = {}) => {
   doorFrame.position.set(0, 0.71, depth * 0.457);
   root.add(doorFrame);
   const latch = box(0.03, 0.055, 0.018, 0xc4a05b, { metalness: 0.5 });
-  latch.position.set(0.09, 0.36, depth * 0.455 + 0.024);
   root.add(latch);
 
   const doorWidth = Math.min(0.34, width * 0.3);

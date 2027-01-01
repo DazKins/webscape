@@ -12,7 +12,6 @@ export const createRockModel: ModelFactory = () => {
   const rock = dodecahedron(0.42, 0x8b9296);
   rock.scale.set(1.1, 0.65, 0.9);
   rock.rotation.set(0.08, 0.31, -0.05);
-  rock.position.y = 0.25;
   // Flatten the base so this reads as an embedded boulder, not a hovering gem.
   rock.geometry = sharedGeometry("embeddedRock", () => {
     const geometry = rock.geometry.clone();

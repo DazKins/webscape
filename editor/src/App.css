@@ -499,10 +499,6 @@ label {
     grid-template-columns: 240px minmax(320px, 1fr);
   }
 
-  .singleWorkspace {
-    grid-template-columns: 240px minmax(320px, 1fr);
-  }
-
   .panel:last-child {
     grid-column: 1 / -1;
     border-left: 0;

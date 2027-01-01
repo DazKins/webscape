@@ -63,7 +63,6 @@ try {
       camera.position.z += 3;
       renderer.render(scene, camera);
       icons[id] = renderer.domElement.toDataURL("image/webp", 0.97);
-      scene.remove(root);
       model.dispose();
     }
     renderer.dispose();

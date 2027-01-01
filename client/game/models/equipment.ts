@@ -52,7 +52,6 @@ const equipmentPresentations = {
     equipped: {
       socket: "rightHand",
       position: [0, -0.78, 0],
-      rotation: [0, 0, 0],
     },
     dropped: {
       rotation: [Math.PI / 2, 0, Math.PI / 2],
@@ -61,7 +60,6 @@ const equipmentPresentations = {
   woodenBow: {
     equipped: {
       socket: "leftHand",
-      position: [0, 0, 0],
       rotation: [0, -Math.PI / 2, 0],
       scale: [0.85, 0.85, 0.85],
     },
@@ -73,9 +71,6 @@ const equipmentPresentations = {
     equipped: {
       socket: "headwear",
       hideParts: ["hair"],
-    },
-    dropped: {
-      rotation: [0, 0, 0],
     },
   },
   chainmailChestplate: {
